@@ -3,8 +3,8 @@
 use std::io::Read;
 use std::sync::Arc;
 
-use gridcraft_core::CellRef;
-use gridcraft_model::{Anchor, Image, Sheet, Workbook};
+use alt_xlsx_core::CellRef;
+use alt_xlsx_model::{Anchor, Image, Sheet, Workbook};
 
 use crate::{read_xlsx, write_xlsx};
 

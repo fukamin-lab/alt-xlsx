@@ -2,9 +2,9 @@
 //! its icon does.
 
 use egui::{Event, Shape, vec2};
-use gridcraft_engine::Session;
-use gridcraft_ui_egui::SheetApp;
-use gridcraft_ui_egui::i18n::Language;
+use alt_xlsx_engine::Session;
+use alt_xlsx_ui_egui::SheetApp;
+use alt_xlsx_ui_egui::i18n::Language;
 use serde_json::json;
 
 #[test]

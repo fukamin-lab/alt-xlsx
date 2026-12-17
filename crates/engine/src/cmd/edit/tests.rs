@@ -60,7 +60,7 @@ fn go_to_workbook() -> Session {
     define(&mut s, "Rate", "=0.07", "Workbook");
     define(&mut s, "Total", "=SUM(Sheet1!$B$2:$B$5)", "Workbook");
     let wb = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().wb);
-    wb.names.push(gridcraft_model::DefinedName {
+    wb.names.push(alt_xlsx_model::DefinedName {
         name: "Secret".into(),
         scope: None,
         formula: "Sheet1!$Z$9".into(),
@@ -90,7 +90,7 @@ fn go_to_lists_the_named_ranges_of_every_sheet() {
 fn go_to_lists_many_aliases_and_follows_them() {
     let mut s = go_to_workbook();
     let wb = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().wb);
-    let alias = |name: String, formula: String| gridcraft_model::DefinedName { name, scope: None, formula, comment: String::new(), hidden: false };
+    let alias = |name: String, formula: String| alt_xlsx_model::DefinedName { name, scope: None, formula, comment: String::new(), hidden: false };
     wb.names.push(alias("Chain0".into(), "Areas".into()));
     for i in 1..20_000 {
         wb.names.push(alias(format!("Chain{i}"), format!("Chain{},price", i - 1)));
@@ -389,7 +389,7 @@ fn an_array_entered_outside_the_selection_covers_only_its_cell() {
 /// The value a full recalculation from scratch gives `a1` on the active sheet.
 fn fully_recalculated(s: &Session, a1: &str) -> Value {
     let mut fresh = (*s.doc().unwrap().wb).clone();
-    gridcraft_calc::Calc::new().recalc_all(&mut fresh);
+    alt_xlsx_calc::Calc::new().recalc_all(&mut fresh);
     fresh.active().unwrap().value(CellRef::parse(a1).unwrap())
 }
 

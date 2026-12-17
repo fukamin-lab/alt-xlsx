@@ -1,14 +1,14 @@
 //! UI formula syntax boundary. Engine commands, control/API callers and XLSX keep English.
 use crate::i18n::Language;
-use gridcraft_engine::formula::{self, FormulaLocale, ParseError};
-use gridcraft_engine::model::Workbook;
+use alt_xlsx_engine::formula::{self, FormulaLocale, ParseError};
+use alt_xlsx_engine::model::Workbook;
 
 pub(crate) fn canonical(
     text: &str,
     locale: FormulaLocale,
     wb: &Workbook,
     sheet: usize,
-    cell: gridcraft_engine::core::CellRef,
+    cell: alt_xlsx_engine::core::CellRef,
 ) -> Result<String, ParseError> {
     // The editor hid the `_xludf.` prefixes of this cell's formula; confirming it unchanged keeps
     // the user-defined calls instead of binding them to the built-ins of the same name.
@@ -30,7 +30,7 @@ pub(crate) fn canonical(
     // or `-` entry is a formula when it reads as one and text when it doesn't, and a signed number
     // in this locale (`-1,5`) is a number. The apostrophe keeps the engine from reading such text
     // again in English syntax.
-    if !body.starts_with('=') && !is_number && gridcraft_engine::core::parse::starts_formula(body) {
+    if !body.starts_with('=') && !is_number && alt_xlsx_engine::core::parse::starts_formula(body) {
         return Ok(canonical(&format!("={body}"), locale, wb, sheet, cell).unwrap_or_else(|_| format!("'{body}")));
     }
     if body.starts_with('=') {
@@ -149,7 +149,7 @@ pub(crate) fn display_template(text: &str, locale: FormulaLocale, wb: &Workbook,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gridcraft_engine::core::CellRef;
+    use alt_xlsx_engine::core::CellRef;
 
     /// The hint for `name`, empty when there is none.
     fn sig(name: &str, locale: FormulaLocale, language: Language) -> String {

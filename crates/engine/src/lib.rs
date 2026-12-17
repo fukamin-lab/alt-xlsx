@@ -1,4 +1,4 @@
-//! The GridCraft engine façade.
+//! The Alt-Xlsx engine façade.
 //!
 //! Every user-visible action is a command with a stable id (`cell.set`, `home.bold`,
 //! `data.sortAscending`…) and JSON parameters. The egui UI, the CLI, the control channel and MCP
@@ -31,20 +31,20 @@ pub mod windows;
 
 use std::sync::Arc;
 
-use gridcraft_calc::Calc;
-use gridcraft_core::{CellRef, RangeRef};
-use gridcraft_model::Workbook;
+use alt_xlsx_calc::Calc;
+use alt_xlsx_core::{CellRef, RangeRef};
+use alt_xlsx_model::Workbook;
 use serde::Serialize;
 use serde_json::Value as Json;
 
 pub use cmd::{CommandInfo, CommandSpec, command_specs, find_command, register_test_command};
-pub use gridcraft_calc as calc;
-pub use gridcraft_core as core;
-pub use gridcraft_formula as formula;
-pub use gridcraft_functions as functions;
-pub use gridcraft_math as math;
-pub use gridcraft_model as model;
-pub use gridcraft_numfmt as numfmt;
+pub use alt_xlsx_calc as calc;
+pub use alt_xlsx_core as core;
+pub use alt_xlsx_formula as formula;
+pub use alt_xlsx_functions as functions;
+pub use alt_xlsx_math as math;
+pub use alt_xlsx_model as model;
+pub use alt_xlsx_numfmt as numfmt;
 pub use selection::Selection;
 pub use windows::{Target, TargetGuard, WindowState, WindowView};
 
@@ -226,7 +226,7 @@ pub struct DocState {
     pub touched: Option<Vec<(String, CellRef)>>,
     /// While a macro step runs: the structural edits its command made (the sheet's name, the
     /// edit), so the macro's inputs, output and Repeat ranges follow their cells as formulas do.
-    pub edits: Option<Vec<(String, gridcraft_formula::adjust::Edit)>>,
+    pub edits: Option<Vec<(String, alt_xlsx_formula::adjust::Edit)>>,
     /// The references `edit.goTo` with `record: true` went to in this document, newest first,
     /// without names, each area written with its sheet (`Sheet1!B14:C22,Sheet1!F19:G30`).
     pub go_to_recent: Vec<String>,
@@ -248,17 +248,17 @@ const UNDO_BYTES_LIMIT: usize = 128 * 1024 * 1024;
 
 /// Comment and hyperlink text of a sheet: a changed sheet's snapshot keeps its own copy of these
 /// strings (an edit deep-copies them), so they count against the history budget with the cells.
-fn sheet_text_bytes(sheet: &gridcraft_model::Sheet) -> usize {
+fn sheet_text_bytes(sheet: &alt_xlsx_model::Sheet) -> usize {
     let comments = sheet.comments.values().fold(0usize, |sum, c| {
         // The vectors' own storage counts too: an empty reply still takes an element.
         let replies = c.replies.iter().fold(0usize, |n, (a, t)| n.saturating_add(a.len()).saturating_add(t.len()));
         let replies = replies.saturating_add(c.replies.capacity().saturating_mul(std::mem::size_of::<(String, String)>()));
         let dates = c.dates.iter().fold(0usize, |n, d| n.saturating_add(d.len()));
         let dates = dates.saturating_add(c.dates.capacity().saturating_mul(std::mem::size_of::<String>()));
-        sum.saturating_add(std::mem::size_of::<gridcraft_model::Comment>() + c.author.len() + c.text.len() + replies + dates)
+        sum.saturating_add(std::mem::size_of::<alt_xlsx_model::Comment>() + c.author.len() + c.text.len() + replies + dates)
     });
     sheet.hyperlinks.values().fold(comments, |sum, h| {
-        sum.saturating_add(std::mem::size_of::<gridcraft_model::Hyperlink>() + h.target.len() + h.tooltip.as_ref().map_or(0, String::len))
+        sum.saturating_add(std::mem::size_of::<alt_xlsx_model::Hyperlink>() + h.target.len() + h.tooltip.as_ref().map_or(0, String::len))
     })
 }
 
@@ -269,8 +269,8 @@ fn history_retained_bytes(older: &Workbook, newer: &Workbook) -> usize {
         if newer.sheets.iter().any(|next| Arc::ptr_eq(sheet, next)) {
             continue;
         }
-        bytes = bytes.saturating_add(std::mem::size_of::<gridcraft_model::Sheet>());
-        let empty = gridcraft_model::CellStore::new();
+        bytes = bytes.saturating_add(std::mem::size_of::<alt_xlsx_model::Sheet>());
+        let empty = alt_xlsx_model::CellStore::new();
         let next = newer.sheets.get(index).map_or(&empty, |next| &next.cells);
         bytes = bytes.saturating_add(sheet.cells.retained_bytes_against(next));
         bytes = bytes.saturating_add(sheet_text_bytes(sheet));
@@ -332,7 +332,7 @@ impl DocState {
     /// read from bytes (a file, a download, a recovery copy), [`Trust::Local`] only for a workbook
     /// made in this session.
     pub fn new(mut wb: Workbook, path: Option<String>, title: String, trust: Trust) -> DocState {
-        let _ = gridcraft_model::PIVOT_INDEXER.set(pivot::index_cells);
+        let _ = alt_xlsx_model::PIVOT_INDEXER.set(pivot::index_cells);
         let mut calc = Calc::new();
         calc.recalc_all(&mut wb);
         Self::with_calc(wb, calc, path, title, trust)
@@ -470,9 +470,9 @@ impl Default for Prefs {
         Prefs {
             enter_direction: "down".into(),
             autocomplete: true,
-            user_name: "GridCraft User".into(),
-            default_font: gridcraft_model::DEFAULT_FONT.into(),
-            default_font_size: gridcraft_model::DEFAULT_FONT_SIZE,
+            user_name: "Alt-Xlsx User".into(),
+            default_font: alt_xlsx_model::DEFAULT_FONT.into(),
+            default_font_size: alt_xlsx_model::DEFAULT_FONT_SIZE,
             sheets_in_new_workbook: 1,
             r1c1: false,
             user_dictionary: vec![],
@@ -659,7 +659,7 @@ impl Session {
         wb.props.author = self.prefs.user_name.clone();
         for _ in 1..self.prefs.sheets_in_new_workbook.clamp(1, 255) {
             let name = wb.next_sheet_name();
-            wb.sheets.push(Arc::new(gridcraft_model::Sheet::new(name)));
+            wb.sheets.push(Arc::new(alt_xlsx_model::Sheet::new(name)));
         }
         self.add_document(DocState::new(wb, None, format!("Book{n}"), Trust::Local))
     }
@@ -1180,7 +1180,7 @@ impl Session {
 }
 
 /// Convenience: the active workbook's active sheet.
-pub fn active_sheet(s: &Session) -> Option<&gridcraft_model::Sheet> {
+pub fn active_sheet(s: &Session) -> Option<&alt_xlsx_model::Sheet> {
     s.active().and_then(|d| d.wb.active())
 }
 

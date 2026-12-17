@@ -1,31 +1,31 @@
 [package]
-name = "gridcraft-engine"
+name = "alt-xlsx-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "GridCraft engine: sessions, commands, history, clipboard, fill, sort, filter"
+description = "Alt-Xlsx engine: sessions, commands, history, clipboard, fill, sort, filter"
 
 [lints]
 workspace = true
 
 [dependencies]
-gridcraft-core = { workspace = true }
-gridcraft-numfmt = { workspace = true }
-gridcraft-formula = { workspace = true }
-gridcraft-functions = { workspace = true }
-gridcraft-model = { workspace = true }
-gridcraft-calc = { workspace = true }
+alt-xlsx-core = { workspace = true }
+alt-xlsx-numfmt = { workspace = true }
+alt-xlsx-formula = { workspace = true }
+alt-xlsx-functions = { workspace = true }
+alt-xlsx-model = { workspace = true }
+alt-xlsx-calc = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 web-time = { workspace = true }
 thiserror = { workspace = true }
 log = { workspace = true }
-gridcraft-xlsx = { workspace = true }
+alt-xlsx-xlsx = { workspace = true }
 craft-csv = { workspace = true }
 craft-gridcraft-format = { workspace = true }
-gridcraft-chart = { workspace = true }
-gridcraft-pdf = { workspace = true }
-gridcraft-math = { workspace = true }
+alt-xlsx-chart = { workspace = true }
+alt-xlsx-pdf = { workspace = true }
+alt-xlsx-math = { workspace = true }
 image = { workspace = true }
 unicode-segmentation = "=1.13.3"
 
@@ -34,8 +34,8 @@ cap-std = "4.0.3"
 getrandom = "0.4"
 
 [dev-dependencies]
-gridcraft-xlsx = { workspace = true, features = ["test-support"] }
-gridcraft-model = { workspace = true, features = ["test-support"] }
+alt-xlsx-xlsx = { workspace = true, features = ["test-support"] }
+alt-xlsx-model = { workspace = true, features = ["test-support"] }
 zip = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]

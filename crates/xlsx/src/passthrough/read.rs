@@ -473,7 +473,7 @@ impl KeptReader {
             }
         }
         // Header and footer pictures (`&G`): a VML drawing of their own and the images it shows,
-        // kept byte for byte (GridCraft writes the header text, not the pictures).
+        // kept byte for byte (Alt-Xlsx writes the header text, not the pictures).
         if let Some(id) = scan.legacy_drawing_hf.as_deref()
             && scan.legacy_drawing.as_deref() != Some(id)
             && let Some(r) = rels.iter().find(|r| r.id == id && is_kind(r, &["vmlDrawing"]))
@@ -533,7 +533,7 @@ impl KeptReader {
     }
 
     /// The sheet's VML drawing without its notes and the form controls read into the model
-    /// (GridCraft writes those), and the parts its shapes refer to (preview images).
+    /// (Alt-Xlsx writes those), and the parts its shapes refer to (preview images).
     fn vml(
         &mut self,
         cx: &mut Ctx<'_>,
@@ -599,9 +599,9 @@ fn attr_values(data: &[u8], local: &[&[u8]], mut f: impl FnMut(&[u8], &str)) -> 
 
 /// The differential formats (`dxfId`) and custom number formats (`numFmtId`) of the source
 /// styles part a kept PivotTable or pivot cache refers to. `None` when its XML is damaged.
-type StyleRefs = (Vec<(u32, gridcraft_model::Style)>, Vec<(u32, String)>);
+type StyleRefs = (Vec<(u32, alt_xlsx_model::Style)>, Vec<(u32, String)>);
 fn style_refs(cx: &Ctx<'_>, data: &[u8]) -> Option<StyleRefs> {
-    let mut dxfs: Vec<(u32, gridcraft_model::Style)> = vec![];
+    let mut dxfs: Vec<(u32, alt_xlsx_model::Style)> = vec![];
     let mut fmts: Vec<(u32, String)> = vec![];
     // Membership sets: a crafted part can name many distinct ids, so scanning the vectors would be quadratic.
     let (mut seen_dxfs, mut seen_fmts) = (HashSet::new(), HashSet::new());
@@ -802,13 +802,13 @@ pub(super) fn vml_block_max(vml: &str) -> u64 {
     used.max(claimed)
 }
 
-/// The first shape block free in kept VML: GridCraft's own shapes (notes, then form controls) are
+/// The first shape block free in kept VML: Alt-Xlsx's own shapes (notes, then form controls) are
 /// numbered from `block * 1024 + 1` when they join it ([`merge_vml`]).
 pub(super) fn first_free_block(kept: &str) -> u64 {
     shape_numbers(kept).into_iter().max().unwrap_or(0) / 1024 + 1
 }
 
-/// Kept VML (controls, OLE objects) plus GridCraft's note and form control shapes: ours get ids
+/// Kept VML (controls, OLE objects) plus Alt-Xlsx's note and form control shapes: ours get ids
 /// in fresh shape blocks so they can't collide with the kept shapes the sheet XML refers to.
 pub(super) fn merge_vml(kept: &str, ours: &str) -> String {
     let Some(close) = kept.rfind("</xml>") else { return ours.to_string() };

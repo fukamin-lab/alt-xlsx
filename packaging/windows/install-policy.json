@@ -1,147 +1,147 @@
 {
-  "id": "gridcraft",
-  "name": "GridCraft",
-  "upgradeCode": "5511327B-F305-41BE-92D0-EB84944E7C4D",
+  "id": "alt-xlsx",
+  "name": "Alt-Xlsx",
+  "upgradeCode": "4A39FB50-D19F-4856-AC71-BD9F96751CCA",
   "sources": [
-    "gridcraft.wxs"
+    "alt-xlsx.wxs"
   ],
-  "icon": "assets/app-icon/gridcraft.ico",
+  "icon": "assets/app-icon/alt-xlsx.ico",
   "localization": [],
   "extensions": [],
   "payloads": [
-    "gridcraft-cli.exe",
-    "gridcraft.exe"
+    "alt-xlsx-cli.exe",
+    "alt-xlsx.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\gridcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\alt-xlsx.exe",
       "",
-      "[#GridcraftExe]"
+      "[#AltXlsxExe]"
     ],
     [
       "-1",
-      "Software\\Classes\\GridCraft.Workbook",
+      "Software\\Classes\\AltXlsx.Workbook",
       "",
-      "GridCraft Workbook"
+      "Alt-Xlsx Workbook"
     ],
     [
       "-1",
-      "Software\\Classes\\GridCraft.Workbook\\DefaultIcon",
+      "Software\\Classes\\AltXlsx.Workbook\\DefaultIcon",
       "",
-      "\"[#GridcraftExe]\",0"
+      "\"[#AltXlsxExe]\",0"
     ],
     [
       "-1",
-      "Software\\Classes\\GridCraft.Workbook\\shell\\open\\command",
+      "Software\\Classes\\AltXlsx.Workbook\\shell\\open\\command",
       "",
-      "\"[#GridcraftExe]\" \"%1\""
+      "\"[#AltXlsxExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\GridCraft.TextData",
+      "Software\\Classes\\AltXlsx.TextData",
       "",
-      "GridCraft Text Data"
+      "Alt-Xlsx Text Data"
     ],
     [
       "-1",
-      "Software\\Classes\\GridCraft.TextData\\DefaultIcon",
+      "Software\\Classes\\AltXlsx.TextData\\DefaultIcon",
       "",
-      "\"[#GridcraftExe]\",0"
+      "\"[#AltXlsxExe]\",0"
     ],
     [
       "-1",
-      "Software\\Classes\\GridCraft.TextData\\shell\\open\\command",
+      "Software\\Classes\\AltXlsx.TextData\\shell\\open\\command",
       "",
-      "\"[#GridcraftExe]\" \"%1\""
+      "\"[#AltXlsxExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.xlsx\\OpenWithProgids",
-      "GridCraft.Workbook",
-      "GridCraft.Workbook"
+      "AltXlsx.Workbook",
+      "AltXlsx.Workbook"
     ],
     [
       "-1",
       "Software\\Classes\\.xlsm\\OpenWithProgids",
-      "GridCraft.Workbook",
-      "GridCraft.Workbook"
+      "AltXlsx.Workbook",
+      "AltXlsx.Workbook"
     ],
     [
       "-1",
       "Software\\Classes\\.xlsb\\OpenWithProgids",
-      "GridCraft.Workbook",
-      "GridCraft.Workbook"
+      "AltXlsx.Workbook",
+      "AltXlsx.Workbook"
     ],
     [
       "-1",
       "Software\\Classes\\.ods\\OpenWithProgids",
-      "GridCraft.Workbook",
-      "GridCraft.Workbook"
+      "AltXlsx.Workbook",
+      "AltXlsx.Workbook"
     ],
     [
       "-1",
       "Software\\Classes\\.csv\\OpenWithProgids",
-      "GridCraft.TextData",
-      "GridCraft.TextData"
+      "AltXlsx.TextData",
+      "AltXlsx.TextData"
     ],
     [
       "-1",
       "Software\\Classes\\.tsv\\OpenWithProgids",
-      "GridCraft.TextData",
-      "GridCraft.TextData"
+      "AltXlsx.TextData",
+      "AltXlsx.TextData"
     ],
     [
       "-1",
-      "Software\\GridCraft\\Capabilities",
+      "Software\\Alt-Xlsx\\Capabilities",
       "ApplicationName",
-      "GridCraft"
+      "Alt-Xlsx"
     ],
     [
       "-1",
-      "Software\\GridCraft\\Capabilities",
+      "Software\\Alt-Xlsx\\Capabilities",
       "ApplicationDescription",
       "Open-source spreadsheet for .xlsx, CSV and TSV files"
     ],
     [
       "-1",
-      "Software\\GridCraft\\Capabilities\\FileAssociations",
+      "Software\\Alt-Xlsx\\Capabilities\\FileAssociations",
       ".xlsx",
-      "GridCraft.Workbook"
+      "AltXlsx.Workbook"
     ],
     [
       "-1",
-      "Software\\GridCraft\\Capabilities\\FileAssociations",
+      "Software\\Alt-Xlsx\\Capabilities\\FileAssociations",
       ".xlsm",
-      "GridCraft.Workbook"
+      "AltXlsx.Workbook"
     ],
     [
       "-1",
-      "Software\\GridCraft\\Capabilities\\FileAssociations",
+      "Software\\Alt-Xlsx\\Capabilities\\FileAssociations",
       ".csv",
-      "GridCraft.TextData"
+      "AltXlsx.TextData"
     ],
     [
       "-1",
-      "Software\\GridCraft\\Capabilities\\FileAssociations",
+      "Software\\Alt-Xlsx\\Capabilities\\FileAssociations",
       ".tsv",
-      "GridCraft.TextData"
+      "AltXlsx.TextData"
     ],
     [
       "-1",
       "Software\\RegisteredApplications",
-      "GridCraft",
-      "Software\\GridCraft\\Capabilities"
+      "Alt-Xlsx",
+      "Software\\Alt-Xlsx\\Capabilities"
     ],
     [
       "-1",
-      "Software\\GridCraft\\Installer",
+      "Software\\Alt-Xlsx\\Installer",
       "DesktopShortcut",
       "[DESKTOPSHORTCUT]"
     ],
     [
       "-1",
-      "Software\\GridCraft\\Installer",
+      "Software\\Alt-Xlsx\\Installer",
       "DesktopShortcutComponent",
       "#1"
     ]

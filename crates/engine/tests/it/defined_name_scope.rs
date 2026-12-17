@@ -1,5 +1,5 @@
-use gridcraft_core::{CellRef, Value};
-use gridcraft_engine::Session;
+use alt_xlsx_core::{CellRef, Value};
+use alt_xlsx_engine::Session;
 use serde_json::json;
 
 fn define(s: &mut Session, name: &str, refers_to: &str, scope: &str) {

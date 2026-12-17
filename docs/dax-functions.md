@@ -1,6 +1,6 @@
-# DAX functions implemented in GridCraft
+# DAX functions implemented in Alt-Xlsx
 
-This list is generated from the `gridcraft-dax` catalog and evaluator. **Parsed** means the
+This list is generated from the `alt-xlsx-dax` catalog and evaluator. **Parsed** means the
 function is in the catalog with arity/parameter validation and round-trips through the parser
 and printer. **Evaluated** means the evaluator has a dispatch path for it.
 
@@ -119,4 +119,4 @@ adds its dispatch and its own suite under `crates/dax/tests/`. The lists below a
   references throughout.
 - The catalog is the dax.guide aggregation/data-type/statement/operator surface plus every
   function category in `crates/dax/src/functions/`; see `docs/parity-checklist.md` for the
-  GridCraft command surface.
+  Alt-Xlsx command surface.

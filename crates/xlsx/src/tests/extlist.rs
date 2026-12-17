@@ -133,7 +133,7 @@ fn a_modelled_extension_with_an_unmodelled_child_is_reported_dropped() {
 
 #[test]
 fn libreoffice_reference_string_syntax_round_trips_separately_from_ref_mode() {
-    use gridcraft_core::CellRef;
+    use alt_xlsx_core::CellRef;
 
     const URI: &str = "{7626C862-2A13-11E5-B345-FEFF819CDC9F}";
     const LOEXT: &str = "http://schemas.libreoffice.org/";
@@ -157,7 +157,7 @@ fn libreoffice_reference_string_syntax_round_trips_separately_from_ref_mode() {
         assert_eq!(wb.calc.r1c1, mode == "R1C1");
         assert_eq!(report.warnings.iter().any(|warning| warning.contains(URI)), syntax.is_some() && !kept);
         let expected_warning = kept && syntax == Some("ExcelR1C1");
-        assert_eq!(report.warnings.iter().any(|warning| warning.contains("GridCraft uses A1 for INDIRECT")), expected_warning);
+        assert_eq!(report.warnings.iter().any(|warning| warning.contains("Alt-Xlsx uses A1 for INDIRECT")), expected_warning);
 
         let saved = write_xlsx(&wb).unwrap();
         let (reopened, _) = read_xlsx(&saved).unwrap();
@@ -186,7 +186,7 @@ fn libreoffice_reference_string_syntax_round_trips_separately_from_ref_mode() {
 
 #[test]
 fn a_new_workbook_has_no_ext_lists() {
-    let saved = write_xlsx(&gridcraft_model::Workbook::new()).unwrap();
+    let saved = write_xlsx(&alt_xlsx_model::Workbook::new()).unwrap();
     assert!(!part(&saved, "xl/workbook.xml").contains("extLst"));
     assert!(!part(&saved, "xl/worksheets/sheet1.xml").contains("extLst"));
 }

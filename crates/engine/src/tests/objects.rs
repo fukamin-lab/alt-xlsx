@@ -1,7 +1,7 @@
 //! Floating objects of every kind: found, moved, listed, stacked and deleted by `{kind, id}`.
 
-use gridcraft_core::CellRef;
-use gridcraft_model::{Anchor, AnchorMode, ObjKind, ObjRef, Sheet};
+use alt_xlsx_core::CellRef;
+use alt_xlsx_model::{Anchor, AnchorMode, ObjKind, ObjRef, Sheet};
 use serde_json::json;
 
 use super::s;

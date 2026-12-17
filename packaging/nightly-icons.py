@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the GridCraft Nightly icon set from assets/app-icon/gridcraft-nightly.svg.
+"""Render the Alt-Xlsx Nightly icon set from assets/app-icon/alt-xlsx-nightly.svg.
 
 The stable set is made by packaging/icons.sh (resvg + `cargo xtask ico` + iconutil). This does the
 same for the Nightly channel, with the same geometry: Windows and Linux use the full-bleed tile,
@@ -29,7 +29,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 ICONS = ROOT / "assets" / "app-icon"
-SVG = ICONS / "gridcraft-nightly.svg"
+SVG = ICONS / "alt-xlsx-nightly.svg"
 # The macOS tile is the full-bleed 512-square viewBox widened so the body fills 824 of 1024 px.
 MAC_VIEWBOX = 'viewBox="-62.136 -62.136 636.272 636.272"'
 ICO_SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
@@ -127,7 +127,7 @@ def pack_icns(members):
 
 def mac_svg(svg_text):
     if 'viewBox="0 0 512 512"' not in svg_text:
-        die("gridcraft-nightly.svg must keep the full-bleed 0 0 512 512 viewBox")
+        die("alt-xlsx-nightly.svg must keep the full-bleed 0 0 512 512 viewBox")
     return svg_text.replace('viewBox="0 0 512 512"', MAC_VIEWBOX)
 
 
@@ -157,24 +157,24 @@ def render_all(kind):
 
         # Full-bleed tile: the Linux tar icon (256) and the Windows ICO frames.
         tile = {size: draw(svg_text, size, f"tile-{size}.png") for size in sorted({256} | set(ICO_SIZES))}
-        (ICONS / "gridcraft-nightly.png").write_bytes(tile[256])
-        (ICONS / "gridcraft-nightly.ico").write_bytes(pack_ico([tile[size] for size in ICO_SIZES]))
+        (ICONS / "alt-xlsx-nightly.png").write_bytes(tile[256])
+        (ICONS / "alt-xlsx-nightly.ico").write_bytes(pack_ico([tile[size] for size in ICO_SIZES]))
         # Padded macOS tile: the 1024 master, the ICNS slots and the runtime Dock render.
         mac = {size: draw(padded, size, f"mac-{size}.png") for size in MAC_PNG_SIZES}
-        (ICONS / "gridcraft-nightly-1024.png").write_bytes(mac[1024])
-        (ICONS / "gridcraft-nightly.icns").write_bytes(pack_icns([(kind, mac[size]) for kind, size in ICNS_SLOTS]))
+        (ICONS / "alt-xlsx-nightly-1024.png").write_bytes(mac[1024])
+        (ICONS / "alt-xlsx-nightly.icns").write_bytes(pack_icns([(kind, mac[size]) for kind, size in ICNS_SLOTS]))
     write_provenance(renderer)
 
 
 def write_provenance(renderer):
-    outputs = ("gridcraft-nightly.png", "gridcraft-nightly-1024.png", "gridcraft-nightly.ico", "gridcraft-nightly.icns")
+    outputs = ("alt-xlsx-nightly.png", "alt-xlsx-nightly-1024.png", "alt-xlsx-nightly.ico", "alt-xlsx-nightly.icns")
     provenance = {
-        "title": "GridCraft nightly deep-background icons",
+        "title": "Alt-Xlsx nightly deep-background icons",
         "author": "@skylartaylor",
         "license": "MIT OR Apache-2.0",
         "inputs": [
-            {"path": "assets/app-icon/gridcraft-nightly.svg", "sha256": digest(SVG), "purpose": "vector master for every frame"},
-            {"path": "assets/app-icon/gridcraft.svg", "sha256": digest(ICONS / "gridcraft.svg"), "purpose": "stable artwork this is derived from"},
+            {"path": "assets/app-icon/alt-xlsx-nightly.svg", "sha256": digest(SVG), "purpose": "vector master for every frame"},
+            {"path": "assets/app-icon/alt-xlsx.svg", "sha256": digest(ICONS / "alt-xlsx.svg"), "purpose": "stable artwork this is derived from"},
         ],
         "method": {
             "kind": "vector render of the project-owned artwork with only its field colour deepened",
@@ -200,12 +200,12 @@ def check():
         if actual != expected:
             print(f"mismatch: assets/app-icon/{name} is {actual}, provenance says {expected}", file=sys.stderr)
             ok = False
-    ico = (ICONS / "gridcraft-nightly.ico").read_bytes()
+    ico = (ICONS / "alt-xlsx-nightly.ico").read_bytes()
     count = struct.unpack("<H", ico[4:6])[0]
     if count != len(ICO_SIZES):
         print(f"mismatch: the ICO holds {count} frames, expected {len(ICO_SIZES)}", file=sys.stderr)
         ok = False
-    icns = (ICONS / "gridcraft-nightly.icns").read_bytes()
+    icns = (ICONS / "alt-xlsx-nightly.icns").read_bytes()
     if icns[:4] != b"icns" or struct.unpack(">I", icns[4:8])[0] != len(icns):
         print("mismatch: the ICNS header does not cover the file", file=sys.stderr)
         ok = False

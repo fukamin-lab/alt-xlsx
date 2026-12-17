@@ -125,7 +125,7 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
         // Styles from another workbook must be re-interned.
         let dest_name = cx.wb.sheet(dest_sheet).map(|sh| sh.name.clone()).unwrap_or_default();
         let mut style_map = std::collections::HashMap::new();
-        let mut map_style = |id: StyleId, wb: &mut gridcraft_model::Workbook| -> StyleId {
+        let mut map_style = |id: StyleId, wb: &mut alt_xlsx_model::Workbook| -> StyleId {
             if same_doc {
                 return id;
             }
@@ -222,9 +222,9 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
                             // those references before the workbook-wide move adjustment below.
                             let e = if dest_sheet != clip.sheet {
                                 e.map(&mut |x| match x {
-                                    gridcraft_formula::Expr::Ref(mut r) if r.sheet == gridcraft_formula::SheetSel::Current => {
-                                        r.sheet = gridcraft_formula::SheetSel::Named(src_sheet_name.clone());
-                                        gridcraft_formula::Expr::Ref(r)
+                                    alt_xlsx_formula::Expr::Ref(mut r) if r.sheet == alt_xlsx_formula::SheetSel::Current => {
+                                        r.sheet = alt_xlsx_formula::SheetSel::Named(src_sheet_name.clone());
+                                        alt_xlsx_formula::Expr::Ref(r)
                                     }
                                     other => other,
                                 })
@@ -240,30 +240,30 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
                         }
                         let moved = if transpose {
                             // A transposed paste turns the references instead of shifting them (#2450).
-                            gridcraft_formula::adjust::transpose_relative(e, sc, dest)
+                            alt_xlsx_formula::adjust::transpose_relative(e, sc, dest)
                         } else {
-                            gridcraft_formula::adjust::shift_relative(e, dest.row as i64 - sc.row as i64, dest.col as i64 - sc.col as i64)
+                            alt_xlsx_formula::adjust::shift_relative(e, dest.row as i64 - sc.row as i64, dest.col as i64 - sc.col as i64)
                         };
                         Some(std::sync::Arc::new(Formula { dynamic: f.dynamic, ..Formula::from_expr(moved) }))
                     };
-                    let moved_py = |cell: &Cell| -> Result<Option<std::sync::Arc<gridcraft_model::PyCode>>> {
+                    let moved_py = |cell: &Cell| -> Result<Option<std::sync::Arc<alt_xlsx_model::PyCode>>> {
                         let Some(py) = cell.py.clone() else { return Ok(None) };
                         if !cut_move || dest_sheet == clip.sheet {
                             return Ok(Some(py));
                         }
-                        let qualified = gridcraft_model::python::rewrite_xl(&py.code, |reference| {
-                            let e = gridcraft_formula::parse(reference).ok()?.map(&mut |x| match x {
-                                gridcraft_formula::Expr::Ref(mut r) if r.sheet == gridcraft_formula::SheetSel::Current => {
-                                    r.sheet = gridcraft_formula::SheetSel::Named(src_sheet_name.clone());
-                                    gridcraft_formula::Expr::Ref(r)
+                        let qualified = alt_xlsx_model::python::rewrite_xl(&py.code, |reference| {
+                            let e = alt_xlsx_formula::parse(reference).ok()?.map(&mut |x| match x {
+                                alt_xlsx_formula::Expr::Ref(mut r) if r.sheet == alt_xlsx_formula::SheetSel::Current => {
+                                    r.sheet = alt_xlsx_formula::SheetSel::Named(src_sheet_name.clone());
+                                    alt_xlsx_formula::Expr::Ref(r)
                                 }
                                 other => other,
                             });
-                            Some(gridcraft_formula::print(&e))
+                            Some(alt_xlsx_formula::print(&e))
                         });
                         Ok(Some(match qualified {
                             Some(code) => {
-                                let moved = gridcraft_model::PyCode { code, ..(*py).clone() };
+                                let moved = alt_xlsx_model::PyCode { code, ..(*py).clone() };
                                 check_python_fits(&moved, &dest_name, dest)?;
                                 std::sync::Arc::new(moved)
                             }
@@ -274,7 +274,7 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
                         let sheet_prefix = if dest_sheet == clip.sheet && same_doc {
                             String::new()
                         } else {
-                            format!("{}!", gridcraft_formula::quote_sheet(&src_sheet_name))
+                            format!("{}!", alt_xlsx_formula::quote_sheet(&src_sheet_name))
                         };
                         new.formula = Some(std::sync::Arc::new(Formula::new(&format!("={sheet_prefix}{}", sc.a1()))));
                         new.value = Value::Empty;
@@ -327,7 +327,7 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
                         {
                             if old_picture.is_some() || new_picture.is_some() {
                                 new_picture = None;
-                                new.value = Value::Error(gridcraft_core::CellError::Value);
+                                new.value = Value::Error(alt_xlsx_core::CellError::Value);
                             }
                             let a = old.value.clone();
                             let b = new.value.clone();
@@ -343,7 +343,7 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
                                     "multiply" => Value::number(x * y),
                                     "divide" => {
                                         if y == 0.0 {
-                                            Value::Error(gridcraft_core::CellError::Div0)
+                                            Value::Error(alt_xlsx_core::CellError::Div0)
                                         } else {
                                             Value::number(x / y)
                                         }
@@ -365,7 +365,7 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
                                     _ => None,
                                 }
                             {
-                                let text = format!("=({}){sym}{}", f.text, gridcraft_core::number_to_text(y));
+                                let text = format!("=({}){sym}{}", f.text, alt_xlsx_core::number_to_text(y));
                                 new.formula = Some(std::sync::Arc::new(Formula::new(&text)));
                                 new.value = Value::Empty;
                             }
@@ -438,9 +438,9 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
             move_cut_rules(cx, live, (clip.sheet, dest_sheet), src, at)?;
             // References elsewhere to the moved block now point to its new place.
             let e = if dest_sheet == clip.sheet {
-                gridcraft_formula::adjust::Edit::Move { from: src, to_row: at.row, to_col: at.col }
+                alt_xlsx_formula::adjust::Edit::Move { from: src, to_row: at.row, to_col: at.col }
             } else {
-                gridcraft_formula::adjust::Edit::MoveToSheet { from: src, to_sheet: dest_name.clone(), to_row: at.row, to_col: at.col }
+                alt_xlsx_formula::adjust::Edit::MoveToSheet { from: src, to_sheet: dest_name.clone(), to_row: at.row, to_col: at.col }
             };
             rewrite_all_formulas(&mut cx.wb, &src_sheet_name, &e)?;
             cx.structural = true;
@@ -503,7 +503,7 @@ fn without_rows(range: RangeRef, skip: &std::collections::BTreeSet<u32>) -> Vec<
 /// `size` is one tile's (height, width) at the destination; `pasted` is all the tiles together.
 fn paste_validations(
     cx: &mut crate::cmd::Ctx<'_>,
-    src_sheet: &gridcraft_model::Sheet,
+    src_sheet: &alt_xlsx_model::Sheet,
     src: RangeRef,
     dest_sheet: usize,
     pasted: RangeRef,
@@ -627,24 +627,24 @@ fn paste_validations(
 /// shifts those into the block once. `snapshot` is the source sheet before the block moved.
 pub(crate) fn move_cut_rules(
     cx: &mut crate::cmd::Ctx,
-    snapshot: &gridcraft_model::Sheet,
+    snapshot: &alt_xlsx_model::Sheet,
     (from, to): (usize, usize),
     src: RangeRef,
     at: CellRef,
 ) -> Result<()> {
-    let mut cfs: Vec<gridcraft_model::CondFormat> = crate::cmd::data::moved_rule_parts(&snapshot.cond_formats, src, at);
-    let mut dvs: Vec<gridcraft_model::Validation> = crate::cmd::data::moved_rule_parts(&snapshot.validations, src, at);
+    let mut cfs: Vec<alt_xlsx_model::CondFormat> = crate::cmd::data::moved_rule_parts(&snapshot.cond_formats, src, at);
+    let mut dvs: Vec<alt_xlsx_model::Validation> = crate::cmd::data::moved_rule_parts(&snapshot.validations, src, at);
     if from != to {
         let name = |t: &mut String| {
-            if let Ok(e) = gridcraft_formula::parse(t.trim_start_matches('=')) {
+            if let Ok(e) = alt_xlsx_formula::parse(t.trim_start_matches('=')) {
                 let e = e.map(&mut |x| match x {
-                    gridcraft_formula::Expr::Ref(mut r) if r.sheet == gridcraft_formula::SheetSel::Current => {
-                        r.sheet = gridcraft_formula::SheetSel::Named(snapshot.name.clone());
-                        gridcraft_formula::Expr::Ref(r)
+                    alt_xlsx_formula::Expr::Ref(mut r) if r.sheet == alt_xlsx_formula::SheetSel::Current => {
+                        r.sheet = alt_xlsx_formula::SheetSel::Named(snapshot.name.clone());
+                        alt_xlsx_formula::Expr::Ref(r)
                     }
                     other => other,
                 });
-                *t = format!("{}{}", if t.starts_with('=') { "=" } else { "" }, gridcraft_formula::print(&e));
+                *t = format!("{}{}", if t.starts_with('=') { "=" } else { "" }, alt_xlsx_formula::print(&e));
             }
         };
         // Every formula, thresholds included: an unnamed reference would read the destination sheet.
@@ -662,7 +662,7 @@ pub(crate) fn place_moved_rules(
     (from, to): (usize, usize),
     src: RangeRef,
     at: CellRef,
-    (cfs, dvs): (Vec<gridcraft_model::CondFormat>, Vec<gridcraft_model::Validation>),
+    (cfs, dvs): (Vec<alt_xlsx_model::CondFormat>, Vec<alt_xlsx_model::Validation>),
 ) -> Result<()> {
     let source = cx.sheet_mut(from)?;
     crate::cmd::data::remove_rule_cells(&mut source.cond_formats, &[src]);
@@ -680,16 +680,16 @@ pub(crate) fn place_moved_rules(
 /// ([`Workbook::rewrite_references`]) and its Python cells, and moves the legacy array ranges
 /// on `target`.
 ///
-/// [`Workbook::rewrite_references`]: gridcraft_model::Workbook::rewrite_references
-pub(crate) fn rewrite_all_formulas(wb: &mut gridcraft_model::Workbook, target: &str, e: &gridcraft_formula::adjust::Edit) -> Result<()> {
+/// [`Workbook::rewrite_references`]: alt_xlsx_model::Workbook::rewrite_references
+pub(crate) fn rewrite_all_formulas(wb: &mut alt_xlsx_model::Workbook, target: &str, e: &alt_xlsx_formula::adjust::Edit) -> Result<()> {
     rewrite_all_formulas_many(wb, target, std::slice::from_ref(e))
 }
 
 /// [`rewrite_all_formulas`] for several edits applied in order, visiting each formula once.
-pub(crate) fn rewrite_all_formulas_many(wb: &mut gridcraft_model::Workbook, target: &str, edits: &[gridcraft_formula::adjust::Edit]) -> Result<()> {
-    use gridcraft_formula::adjust::Edit;
+pub(crate) fn rewrite_all_formulas_many(wb: &mut alt_xlsx_model::Workbook, target: &str, edits: &[alt_xlsx_formula::adjust::Edit]) -> Result<()> {
+    use alt_xlsx_formula::adjust::Edit;
     let adjust_all =
-        |host: &str, expr: gridcraft_formula::Expr| edits.iter().fold(expr, |expr, e| gridcraft_formula::adjust::adjust(expr, host, target, e));
+        |host: &str, expr: alt_xlsx_formula::Expr| edits.iter().fold(expr, |expr, e| alt_xlsx_formula::adjust::adjust(expr, host, target, e));
     wb.rewrite_references(&|host, expr| adjust_all(host.name, expr));
     // Rows and columns inserted or deleted on the target sheet move its legacy array ranges too
     // (a cut moves its arrays itself).
@@ -723,8 +723,8 @@ pub(crate) fn rewrite_all_formulas_many(wb: &mut gridcraft_model::Workbook, targ
 /// make a cell's code longer than one cell holds (a longer sheet name, `Z1` becoming `AA1`) refuses
 /// the whole edit, which then changes nothing: see [`check_python_fits`].
 pub(crate) fn rewrite_python_refs(
-    wb: &mut gridcraft_model::Workbook,
-    f: &impl Fn(&str, gridcraft_formula::Expr) -> gridcraft_formula::Expr,
+    wb: &mut alt_xlsx_model::Workbook,
+    f: &impl Fn(&str, alt_xlsx_formula::Expr) -> alt_xlsx_formula::Expr,
 ) -> Result<()> {
     for si in 0..wb.sheets.len() {
         let Some(sh) = wb.sheets.get(si) else { continue };
@@ -733,15 +733,15 @@ pub(crate) fn rewrite_python_refs(
         for (c, cell) in sh.cells.iter() {
             let Some(py) = &cell.py else { continue };
             let mut lost = false;
-            let changed = gridcraft_model::python::rewrite_xl(&py.code, |reference| {
-                let expr = gridcraft_formula::parse(reference).ok()?;
-                let before = gridcraft_formula::print(&expr);
-                let after = gridcraft_formula::print(&f(&host, expr));
+            let changed = alt_xlsx_model::python::rewrite_xl(&py.code, |reference| {
+                let expr = alt_xlsx_formula::parse(reference).ok()?;
+                let before = alt_xlsx_formula::print(&expr);
+                let after = alt_xlsx_formula::print(&f(&host, expr));
                 lost |= (after.contains("#REF!") && !before.contains("#REF!")) || area_shape(&before) != area_shape(&after);
                 (after != before).then_some(after)
             });
             if let Some(code) = changed {
-                check_python_fits(&gridcraft_model::PyCode { code: code.clone(), object: py.object, ..Default::default() }, &host, c)?;
+                check_python_fits(&alt_xlsx_model::PyCode { code: code.clone(), object: py.object, ..Default::default() }, &host, c)?;
                 new_code.push((c, code, lost));
             }
         }
@@ -757,7 +757,7 @@ pub(crate) fn rewrite_python_refs(
                 py.code = code;
                 if lost {
                     py.output = None;
-                    cell.value = Value::Error(gridcraft_core::CellError::Blocked);
+                    cell.value = Value::Error(alt_xlsx_core::CellError::Blocked);
                 }
             }
         }
@@ -775,14 +775,14 @@ fn area_shape(reference: &str) -> Option<(u32, u32)> {
 /// Refuses Python code an edit has made longer than one cell holds: the limit `python.set`
 /// enforces and opening a file applies (code over it is dropped to its value on open). The edit
 /// is refused rather than made, so no code is lost and none keeps a reference the edit moved.
-pub(crate) fn check_python_fits(py: &gridcraft_model::PyCode, sheet: &str, at: CellRef) -> Result<()> {
+pub(crate) fn check_python_fits(py: &alt_xlsx_model::PyCode, sheet: &str, at: CellRef) -> Result<()> {
     if py.fits() {
         return Ok(());
     }
     Err(EngineError::Other(format!(
         "The edit would make the Python code in {}!{} longer than Excel's {}-character formula limit, so nothing was changed. Shorten the code first.",
-        gridcraft_formula::quote_sheet(sheet),
+        alt_xlsx_formula::quote_sheet(sheet),
         at.a1(),
-        gridcraft_model::python::MAX_FORMULA_CHARS
+        alt_xlsx_model::python::MAX_FORMULA_CHARS
     )))
 }

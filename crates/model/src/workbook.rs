@@ -3,8 +3,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use gridcraft_core::{DateSystem, RangeRef};
-use gridcraft_formula::{BinOp, Expr, SheetSel};
+use alt_xlsx_core::{DateSystem, RangeRef};
+use alt_xlsx_formula::{BinOp, Expr, SheetSel};
 use serde::{Deserialize, Serialize};
 
 use crate::cell::Formula;
@@ -96,7 +96,7 @@ pub struct CalcSettings {
     /// Use precision as displayed.
     pub precision_as_displayed: bool,
     /// R1C1 reference style (`<calcPr refMode="R1C1"/>`): kept with the file and written back;
-    /// GridCraft itself shows and takes A1 references.
+    /// Alt-Xlsx itself shows and takes A1 references.
     #[serde(default)]
     pub r1c1: bool,
 }
@@ -257,7 +257,7 @@ pub struct Workbook {
     pub show_objects: ShowObjects,
     /// Trust Center › Privacy Options › "Remove personal information from file properties on save"
     /// (`<workbookPr filterPrivacy="1"/>`): kept with the file, and while it is on the author and
-    /// company are left out of the XLSX files GridCraft writes, as Excel leaves them empty. Other
+    /// company are left out of the XLSX files Alt-Xlsx writes, as Excel leaves them empty. Other
     /// formats aren't filtered: the workbook's own serialization still holds them.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub remove_personal_info: bool,
@@ -292,7 +292,7 @@ pub struct Workbook {
     /// which holds unmodelled parts), so it is saved to JSON as well as to XLSX.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub phonetics: Vec<PhoneticString>,
-    /// VBA project (`xl/vbaProject.bin`) carried through unchanged. GridCraft does not run
+    /// VBA project (`xl/vbaProject.bin`) carried through unchanged. Alt-Xlsx does not run
     /// macros; the blob is preserved so that saving a macro-enabled workbook never destroys the
     /// macros it arrived with. base64 in JSON. `None` = the workbook has no macros. Shared, so a
     /// copy of the workbook (every edit's undo step) doesn't copy it.
@@ -302,7 +302,7 @@ pub struct Workbook {
     /// separator back (a `;` file stays a `;` file). `None` = not read from CSV: CSV saves use `,`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub csv_delimiter: Option<u8>,
-    /// GridCraft macros (typed command lists, not VBA), in the order the macro list shows them.
+    /// Alt-Xlsx macros (typed command lists, not VBA), in the order the macro list shows them.
     /// The JSON format keeps them as this field; xlsx keeps them in hidden defined names.
     #[serde(default, skip_serializing_if = "crate::macros::Macros::is_empty", skip_deserializing)]
     pub macros: crate::macros::Macros,
@@ -331,8 +331,8 @@ pub struct Workbook {
     /// The region whose formats this workbook is typed and shown in (Options › Region). A runtime
     /// setting of the application, not of the file: it is not saved, and the engine session sets
     /// it on every document it holds. en-US until then.
-    #[serde(skip, default = "gridcraft_core::region::default_region")]
-    pub region: &'static gridcraft_core::Region,
+    #[serde(skip, default = "alt_xlsx_core::region::default_region")]
+    pub region: &'static alt_xlsx_core::Region,
     /// The file this workbook reports as its own, which is what `CELL("filename")` returns.
     /// `None` = no file yet, which Excel reports as an empty string until the workbook has been
     /// saved once. Deliberately separate from `source_dir`: that one names the folder relative
@@ -432,8 +432,8 @@ pub const NAME_HOST: &str = "[]";
 fn rewrite_with<E>(t: &mut String, f: &dyn Fn(Expr) -> Expr, parse: fn(&str) -> Result<Expr, E>) -> bool {
     let body = t.trim_start_matches('=');
     let Ok(e) = parse(body) else { return false };
-    let before = gridcraft_formula::print(&e);
-    let after = gridcraft_formula::print(&f(e));
+    let before = alt_xlsx_formula::print(&e);
+    let after = alt_xlsx_formula::print(&f(e));
     if after == before {
         return false;
     }
@@ -442,12 +442,12 @@ fn rewrite_with<E>(t: &mut String, f: &dyn Fn(Expr) -> Expr, parse: fn(&str) -> 
 }
 
 fn rewrite_text(t: &mut String, f: &dyn Fn(Expr) -> Expr) -> bool {
-    rewrite_with(t, f, gridcraft_formula::parse)
+    rewrite_with(t, f, alt_xlsx_formula::parse)
 }
 
 /// A parsed name reference, allowing parentheses but excluding quoted labels.
 fn reference_name(formula: &str) -> Option<String> {
-    let mut expr = gridcraft_formula::parse(formula.trim()).ok()?;
+    let mut expr = alt_xlsx_formula::parse(formula.trim()).ok()?;
     loop {
         match expr {
             Expr::Paren(inner) => expr = *inner,
@@ -477,7 +477,7 @@ impl Workbook {
         for n in &mut self.names {
             let name = n.scope.and_then(|i| sheet_names.get(i)).map_or(NAME_HOST, String::as_str);
             let host = RefHost { sheet: n.scope, name };
-            rewrite_with(&mut n.formula, &|e| f(host, e), gridcraft_formula::parse_name);
+            rewrite_with(&mut n.formula, &|e| f(host, e), alt_xlsx_formula::parse_name);
         }
         // A series name is read by the chart as a reference when it starts with `=`, names a
         // sheet (`!`) or is a defined name (possibly parenthesized) its sheet sees; anything else (a word, a table's
@@ -503,8 +503,8 @@ impl Workbook {
             let sh: &Sheet = shared;
             let host = RefHost { sheet: Some(si), name: &sh.name };
             let f = |e: Expr| f(host, e);
-            let changes = |t: &str| rewrite_with(&mut t.to_string(), &f, gridcraft_formula::parse);
-            let cells: Vec<(gridcraft_core::CellRef, Formula)> = sh
+            let changes = |t: &str| rewrite_with(&mut t.to_string(), &f, alt_xlsx_formula::parse);
+            let cells: Vec<(alt_xlsx_core::CellRef, Formula)> = sh
                 .cells
                 .iter()
                 .filter_map(|(c, cell)| {
@@ -532,9 +532,9 @@ impl Workbook {
             // A chart's source block that no longer exists is dropped.
             // (Read from the tree: a sheet may be named `#REF!`.)
             let dead = |src: Option<&str>| {
-                src.and_then(|s| gridcraft_formula::parse(s.trim_start_matches('=')).ok()).is_some_and(|e| {
+                src.and_then(|s| alt_xlsx_formula::parse(s.trim_start_matches('=')).ok()).is_some_and(|e| {
                     let mut hit = false;
-                    e.walk(&mut |x| hit |= matches!(x, Expr::Error(gridcraft_core::CellError::Ref)));
+                    e.walk(&mut |x| hit |= matches!(x, Expr::Error(alt_xlsx_core::CellError::Ref)));
                     hit
                 })
             };
@@ -660,7 +660,7 @@ impl Workbook {
             text_defaults: TextDefaults::default(),
             preserved: None,
             source_dir: None,
-            region: gridcraft_core::region::default_region(),
+            region: alt_xlsx_core::region::default_region(),
             source_path: None,
         }
     }
@@ -733,7 +733,7 @@ impl Workbook {
 
     /// Resolve the spelling of a parsed name. Workbook qualification bypasses sheet shadowing.
     pub fn parsed_name_reference<'a>(&self, sheet: usize, name: &'a str) -> Option<(Option<usize>, &'a str, Option<&DefinedName>)> {
-        if let Some(bare) = name.strip_prefix(gridcraft_formula::WORKBOOK_NAME_PREFIX) {
+        if let Some(bare) = name.strip_prefix(alt_xlsx_formula::WORKBOOK_NAME_PREFIX) {
             let definition = self.names.iter().find(|n| n.scope.is_none() && n.name.eq_ignore_ascii_case(bare));
             return Some((None, bare, definition));
         }
@@ -755,7 +755,7 @@ impl Workbook {
         const MAX_NAME_DEPTH: u8 = 8;
         const MAX_NAMES_FOLLOWED: usize = 64;
         let mut names_left = MAX_NAMES_FOLLOWED;
-        let mut pending = vec![(sheet, gridcraft_formula::parse(formula.trim()).ok()?, 0u8)];
+        let mut pending = vec![(sheet, alt_xlsx_formula::parse(formula.trim()).ok()?, 0u8)];
         let mut areas = Vec::new();
         while let Some((home, e, depth)) = pending.pop() {
             match e {
@@ -780,7 +780,7 @@ impl Workbook {
                     names_left -= 1;
                     let (_, _, def) = self.parsed_name_reference(home, &n)?;
                     let def = def?;
-                    let expr = gridcraft_formula::parse_name(&def.formula).ok()?;
+                    let expr = alt_xlsx_formula::parse_name(&def.formula).ok()?;
                     pending.push((def.scope.unwrap_or(home), expr, depth + 1));
                 }
                 _ => return None,
@@ -822,10 +822,10 @@ impl Workbook {
             }
         }
         for n in self.names.iter_mut() {
-            if let Ok(e) = gridcraft_formula::parse_name(&n.formula) {
+            if let Ok(e) = alt_xlsx_formula::parse_name(&n.formula) {
                 let ne = spell_calls(e.clone(), &lambdas);
                 if ne != e {
-                    n.formula = gridcraft_formula::print(&ne);
+                    n.formula = alt_xlsx_formula::print(&ne);
                 }
             }
         }
@@ -961,10 +961,10 @@ mod tests {
     fn rewrite_references_leaves_untouched_sheets_shared() -> Result<(), Box<dyn std::error::Error>> {
         let mut wb = Workbook::new();
         let mut other = Sheet::new("Other");
-        other.set_cell(gridcraft_core::CellRef::new(0, 0), crate::Cell::formula(Formula::new("Sheet1!A1+1")));
+        other.set_cell(alt_xlsx_core::CellRef::new(0, 0), crate::Cell::formula(Formula::new("Sheet1!A1+1")));
         wb.sheets.push(Arc::new(other));
         let mut third = Sheet::new("Third");
-        third.set_cell(gridcraft_core::CellRef::new(0, 0), crate::Cell::formula(Formula::new("A1+1")));
+        third.set_cell(alt_xlsx_core::CellRef::new(0, 0), crate::Cell::formula(Formula::new("A1+1")));
         // A rule that doesn't name the sheet leaves its sheet shared; one that does is rewritten.
         third.validations.push(crate::Validation { f1: "=A1>0".into(), ..Default::default() });
         wb.sheets.push(Arc::new(third));
@@ -972,7 +972,7 @@ mod tests {
         fourth.validations.push(crate::Validation { f1: "=Sheet1!A1>0".into(), ..Default::default() });
         wb.sheets.push(Arc::new(fourth));
         let snapshot = wb.clone();
-        wb.rewrite_references(&|_, e| gridcraft_formula::adjust::rename_sheet(e, "Sheet1", "Data"));
+        wb.rewrite_references(&|_, e| alt_xlsx_formula::adjust::rename_sheet(e, "Sheet1", "Data"));
         let shared = |i: usize| -> Result<bool, Box<dyn std::error::Error>> {
             Ok(Arc::ptr_eq(wb.sheets.get(i).ok_or("sheet")?, snapshot.sheets.get(i).ok_or("sheet")?))
         };
@@ -981,7 +981,7 @@ mod tests {
         assert!(shared(2)?, "Third's formula and rule are unqualified");
         assert!(!shared(3)?, "Fourth's rule names Sheet1");
         assert_eq!(wb.sheets.get(3).and_then(|s| s.validations.first()).map(|v| v.f1.as_str()), Some("=Data!A1>0"));
-        let f = wb.sheets.get(1).and_then(|s| s.cell(gridcraft_core::CellRef::new(0, 0))).and_then(|c| c.formula.clone()).ok_or("formula")?;
+        let f = wb.sheets.get(1).and_then(|s| s.cell(alt_xlsx_core::CellRef::new(0, 0))).and_then(|c| c.formula.clone()).ok_or("formula")?;
         assert_eq!(f.text, "Data!A1+1");
         Ok(())
     }

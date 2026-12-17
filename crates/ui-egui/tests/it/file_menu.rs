@@ -3,9 +3,9 @@
 use std::sync::{Arc, Mutex};
 
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use gridcraft_engine::{Session, core::CellRef, core::Value};
-use gridcraft_ui_egui::i18n::Language;
-use gridcraft_ui_egui::{Services, SheetApp};
+use alt_xlsx_engine::{Session, core::CellRef, core::Value};
+use alt_xlsx_ui_egui::i18n::Language;
+use alt_xlsx_ui_egui::{Services, SheetApp};
 
 fn harness(services: Services) -> egui_kittest::Harness<'static, SheetApp> {
     crate::support::services_harness(services, 4)
@@ -218,7 +218,7 @@ fn escape_leaves_file_fields_before_closing_the_view() {
         let copies = h.state().printing.settings.copies;
 
         h.key_press(egui::Key::Escape);
-        // With GridCraft's frame input, as the shells give it: Escape leaves the framework's fields too.
+        // With Alt-Xlsx's frame input, as the shells give it: Escape leaves the framework's fields too.
         crate::support::frames(&mut h, 3);
         assert_eq!(page(&h), Some(page_id), "Esc in {label} keeps File open");
         assert!(!h.ctx.text_edit_focused(), "Esc leaves {label}");
@@ -230,7 +230,7 @@ fn escape_leaves_file_fields_before_closing_the_view() {
         }
 
         h.key_press(egui::Key::Escape);
-        // With GridCraft's frame input, as the shells give it: Escape leaves the framework's fields too.
+        // With Alt-Xlsx's frame input, as the shells give it: Escape leaves the framework's fields too.
         crate::support::frames(&mut h, 3);
         assert_eq!(page(&h), None, "the next Esc returns to the sheet");
     }
@@ -259,7 +259,7 @@ fn save_actions_include_the_cell_draft_and_close_keeps_the_unsaved_prompt() {
     let saved = downloads.lock().unwrap();
     assert_eq!(saved.len(), 3);
     for (_, bytes) in saved.iter().take(2) {
-        let (wb, _) = gridcraft_engine::io::open_bytes("saved.xlsx", bytes).unwrap();
+        let (wb, _) = alt_xlsx_engine::io::open_bytes("saved.xlsx", bytes).unwrap();
         assert_eq!(wb.active().unwrap().value(CellRef::new(0, 0)), Value::Number(123.0));
     }
     assert!(saved[2].0.ends_with(".csv"));
@@ -296,7 +296,7 @@ fn title_bar_button(h: &mut egui_kittest::Harness<'static, SheetApp>, name: &str
 fn the_title_bar_save_button_saves_the_cell_being_typed() {
     // Regression test for #223: the title bar's Save button saved the file without the cell the
     // user was still typing in.
-    let dir = std::env::temp_dir().join(format!("gridcraft-title-bar-save-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-title-bar-save-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Book.xlsx").to_string_lossy().into_owned();
     let mut h = harness(Services::default());
@@ -317,7 +317,7 @@ fn the_title_bar_save_button_saves_the_cell_being_typed() {
     }
     h.run_steps(2);
     assert!(h.state().editor.is_none(), "Save commits the cell draft");
-    let (wb, _) = gridcraft_engine::io::open_bytes("Book.xlsx", &std::fs::read(&path).unwrap()).unwrap();
+    let (wb, _) = alt_xlsx_engine::io::open_bytes("Book.xlsx", &std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(wb.active().unwrap().value(CellRef::new(0, 0)), Value::Number(123.0), "the saved file has the typed value");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -403,7 +403,7 @@ fn file_account_shows_the_version_and_opens_about() {
     // The About dialog also shows the version; it must not be open yet.
     h.get_by_label(env!("CARGO_PKG_VERSION"));
     h.get_by_label(env!("CARGO_PKG_LICENSE"));
-    click(&mut h, "About GridCraft");
+    click(&mut h, "About Alt-Xlsx");
     assert_eq!(h.state().dialog.as_ref().map(|d| d.name()), Some("about"));
     assert_eq!(page(&h), Some("account"), "About opens over the File view, like Protect Workbook on Info");
 }
@@ -425,7 +425,7 @@ fn export_as_pdf_is_delivered_as_a_download() {
 
 #[test]
 fn save_as_offers_pdf_and_leaves_the_workbook_file_alone() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-save-as-type-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-save-as-type-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let asked = Arc::new(Mutex::new(Vec::<String>::new()));
     let (capture, target) = (asked.clone(), dir.clone());
@@ -499,7 +499,7 @@ fn closing_the_window_asks_about_every_unsaved_workbook() {
 
 #[test]
 fn closing_the_window_can_save_first_and_a_saved_workbook_closes_at_once() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-close-window-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-close-window-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Book.xlsx").to_string_lossy().into_owned();
     let mut h = harness(Services::default());
@@ -517,7 +517,7 @@ fn closing_the_window_can_save_first_and_a_saved_workbook_closes_at_once() {
     assert!(sent.contains(&egui::ViewportCommand::CancelClose), "{sent:?}");
     let sent = click_commands(&mut h, "Save");
     assert!(sent.contains(&egui::ViewportCommand::Close), "{sent:?}");
-    let (wb, _) = gridcraft_engine::io::open_bytes("Book.xlsx", &std::fs::read(&path).unwrap()).unwrap();
+    let (wb, _) = alt_xlsx_engine::io::open_bytes("Book.xlsx", &std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(wb.active().unwrap().value(CellRef::new(0, 0)), Value::Number(123.0), "Save wrote the change before closing");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -609,7 +609,7 @@ fn a_draft_its_workbook_refuses_stops_the_switch_and_stays_open() {
 
 #[test]
 fn an_untouched_f2_draft_leaves_the_workbook_clean_on_a_file_command() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-f2-draft-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-f2-draft-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Book.xlsx").to_string_lossy().into_owned();
     let mut h = harness(Services::default());
@@ -644,7 +644,7 @@ fn pdf_picker_harness(dir: &std::path::Path) -> (Arc<Mutex<Vec<String>>>, egui_k
 
 #[test]
 fn the_palette_export_as_pdf_asks_where_to_save() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-export-pdf-palette-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-export-pdf-palette-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (asked, mut h) = pdf_picker_harness(&dir);
     h.state_mut().run("cell.set", serde_json::json!({"cell": "A1", "input": "42"})).unwrap();
@@ -791,7 +791,7 @@ fn options_sets_maximum_iterations_and_change_only_while_iteration_is_on() {
 /// directory, where nobody looks for it (#1212). The save picker chooses the folder instead.
 #[test]
 fn save_a_copy_with_a_bare_name_asks_where_to_save_it() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-save-copy-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-save-copy-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let asked = Arc::new(Mutex::new(Vec::<String>::new()));
     let (capture, target) = (asked.clone(), dir.clone());
@@ -811,7 +811,7 @@ fn save_a_copy_with_a_bare_name_asks_where_to_save_it() {
         h.get_by_label("   OK   ").click();
         h.run_steps(3);
     };
-    let name = format!("gridcraft-save-copy-{}", std::process::id());
+    let name = format!("alt-xlsx-save-copy-{}", std::process::id());
     save_copy(&mut h, &name);
     let stray = std::path::PathBuf::from(format!("{name}.html"));
     let written_in_cwd = stray.exists();
@@ -864,7 +864,7 @@ fn new_window_shows_the_same_workbook_and_a_draft_settles_in_its_own_window() {
 
 #[test]
 fn control_requests_route_to_a_window_and_list_windows() {
-    use gridcraft_ui_egui::control::{Outcome, handle};
+    use alt_xlsx_ui_egui::control::{Outcome, handle};
     let mut h = harness(Services::default());
     let first = h.state().session.active_window().unwrap();
     h.state_mut().run_or_alert("file.new", serde_json::json!({}));
@@ -906,7 +906,7 @@ fn dialog(h: &egui_kittest::Harness<'static, SheetApp>) -> Option<String> {
 
 #[test]
 fn saving_asks_before_it_drops_a_print_exclusion() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-save-loss-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-save-loss-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (path, kept) = (dir.join("Book.xlsx").to_string_lossy().into_owned(), dir.join("Kept.json").to_string_lossy().into_owned());
     let target = kept.clone();
@@ -925,11 +925,11 @@ fn saving_asks_before_it_drops_a_print_exclusion() {
     // The other format keeps the mark and becomes the workbook's file.
     h.state_mut().run_or_alert("file.save", serde_json::json!({}));
     h.run_steps(3);
-    click(&mut h, "Save as GridCraft Workbook…");
+    click(&mut h, "Save as Alt-Xlsx Workbook…");
     assert_eq!(dialog(&h), None);
     let d = h.state().session.active().unwrap();
     assert!(!d.is_dirty() && d.path.as_deref() == Some(kept.as_str()));
-    let (wb, _) = gridcraft_engine::io::open_bytes("Kept.json", &std::fs::read(&kept).unwrap()).unwrap();
+    let (wb, _) = alt_xlsx_engine::io::open_bytes("Kept.json", &std::fs::read(&kept).unwrap()).unwrap();
     assert!(wb.active().unwrap().print.excluded);
 
     // Going ahead saves the .xlsx, and the same loss isn't asked about again.
@@ -952,7 +952,7 @@ fn saving_asks_before_it_drops_a_print_exclusion() {
 
 #[test]
 fn closing_goes_on_once_the_save_loss_is_answered() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-close-loss-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-close-loss-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Book.xlsx").to_string_lossy().into_owned();
     let mut h = marked_after_saving(Services::default(), &path);
@@ -971,7 +971,7 @@ fn closing_goes_on_once_the_save_loss_is_answered() {
 
 #[test]
 fn autosave_waits_instead_of_dropping_a_print_exclusion() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-autosave-loss-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-autosave-loss-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Book.xlsx").to_string_lossy().into_owned();
     let mut h = marked_after_saving(Services::default(), &path);
@@ -1008,7 +1008,7 @@ fn an_autosave_hold_ends_with_its_notice() {
     let exclude = |h: &mut egui_kittest::Harness<'_, SheetApp>, on: bool| {
         h.state_mut().run("pageLayout.pageSetup", serde_json::json!({"excluded": on})).unwrap();
     };
-    let dir = std::env::temp_dir().join(format!("gridcraft-autosave-resume-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-autosave-resume-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Book.xlsx").to_string_lossy().into_owned();
     let mut h = marked_after_saving(Services::default(), &path);
@@ -1022,7 +1022,7 @@ fn an_autosave_hold_ends_with_its_notice() {
     exclude(&mut h, true);
     assert!(until(&mut h, held), "a later hold is said again");
     // Turning AutoSave off ends the hold, but not a notice about something else.
-    let other = gridcraft_ui_egui::Notice { text: "Macros were kept.".into(), kind: gridcraft_ui_egui::NoticeKind::Info, action: None };
+    let other = alt_xlsx_ui_egui::Notice { text: "Macros were kept.".into(), kind: alt_xlsx_ui_egui::NoticeKind::Info, action: None };
     h.state_mut().notice = Some(other.clone());
     h.state_mut().ui.autosave = false;
     h.run_steps(2);
@@ -1043,7 +1043,7 @@ fn an_autosave_hold_ends_with_its_notice() {
 /// Save As asks about the file that was picked, and leaves the workbook's own file alone.
 #[test]
 fn save_as_asks_about_the_picked_file_and_keeps_the_first_one() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-save-as-loss-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-save-as-loss-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let at = |n: &str| dir.join(n).to_string_lossy().into_owned();
     let (path, other) = (at("Book.xlsx"), at("Other.xlsx"));
@@ -1064,11 +1064,11 @@ fn save_as_asks_about_the_picked_file_and_keeps_the_first_one() {
 /// channel changes what Save Anyway writes.
 #[test]
 fn save_anyway_writes_what_was_asked_about() {
-    use gridcraft_ui_egui::control::handle;
-    let dir = std::env::temp_dir().join(format!("gridcraft-loss-bound-{}", std::process::id()));
+    use alt_xlsx_ui_egui::control::handle;
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-loss-bound-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let at = |n: &str| dir.join(n).to_string_lossy().into_owned();
-    let inbox: gridcraft_ui_egui::Inbox = Default::default();
+    let inbox: alt_xlsx_ui_egui::Inbox = Default::default();
     let mut h = marked_after_saving(Services { inbox: Some(inbox.clone()), ..Default::default() }, &at("Book.xlsx"));
     let window = h.state().session.active_window().unwrap();
     h.state_mut().run_or_alert("file.save", serde_json::json!({}));
@@ -1092,7 +1092,7 @@ fn save_anyway_writes_what_was_asked_about() {
 /// Agreeing is to exactly the sheets that lose the mark, also those the question only counts.
 #[test]
 fn another_excluded_sheet_is_asked_about_also_past_the_names_shown() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-loss-many-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-loss-many-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Book.xlsx").to_string_lossy().into_owned();
     let mut h = harness(Services::default());
@@ -1126,14 +1126,14 @@ fn another_excluded_sheet_is_asked_about_also_past_the_names_shown() {
 /// A question that another one replaces hands its close and quit on.
 #[test]
 fn closing_goes_on_after_a_second_save_loss_question() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-loss-again-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-loss-again-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let at = |n: &str| dir.join(n).to_string_lossy().into_owned();
     let target = at("Other.xlsx");
     let mut h = marked_after_saving(Services { pick_save: Some(Box::new(move |_| Some(target.clone()))), ..Default::default() }, &at("Book.xlsx"));
     request_window_close(&mut h);
     click_commands(&mut h, "Save");
-    let sent = click_commands(&mut h, "Save as GridCraft Workbook…");
+    let sent = click_commands(&mut h, "Save as Alt-Xlsx Workbook…");
     assert!(!sent.contains(&egui::ViewportCommand::Close), "an .xlsx was picked: asked again");
     assert_eq!(dialog(&h).as_deref(), Some("saveLoss"));
     let sent = click_commands(&mut h, "Save Anyway");
@@ -1145,7 +1145,7 @@ fn closing_goes_on_after_a_second_save_loss_question() {
 /// A workbook with no file goes through Save As first, and the close still follows the answer.
 #[test]
 fn closing_a_new_workbook_goes_on_after_save_as_asks() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-loss-new-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-loss-new-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("New.xlsx").to_string_lossy().into_owned();
     let target = path.clone();
@@ -1167,7 +1167,7 @@ fn a_download_asks_before_it_drops_a_print_exclusion() {
     let sink = got.clone();
     let mut h = harness(Services { download: Some(Box::new(move |name, _| sink.lock().unwrap().push(name.to_string()))), ..Default::default() });
     h.state_mut().run("pageLayout.pageSetup", serde_json::json!({"excluded": true})).unwrap();
-    for (answer, kind) in [("Cancel", None), ("Save as GridCraft Workbook…", Some(".json")), ("Save Anyway", Some(".xlsx"))] {
+    for (answer, kind) in [("Cancel", None), ("Save as Alt-Xlsx Workbook…", Some(".json")), ("Save Anyway", Some(".xlsx"))] {
         h.state_mut().run_or_alert("file.save", serde_json::json!({}));
         h.run_steps(3);
         assert_eq!(dialog(&h).as_deref(), Some("saveLoss"));

@@ -1,14 +1,14 @@
 {
-  "title": "SheetCraft temporary Nightly icons",
+  "title": "Alt-Xlsx temporary Nightly icons",
   "license": "MIT OR Apache-2.0",
   "inputs": [
     {
-      "path": "assets/app-icon/gridcraft-nightly.svg",
+      "path": "assets/app-icon/alt-xlsx-nightly.svg",
       "sha256": "78fd20d61640214bb7c297b85a4a76b32a845011dafd059386467fd0fdd7d42d",
       "purpose": "solid-color SVG master"
     },
     {
-      "path": "assets/app-icon/gridcraft.svg",
+      "path": "assets/app-icon/alt-xlsx.svg",
       "sha256": "1847c018ae119ed439d43142d7ebe55fd7d2a43c8ad31dba80f09ae6cefed74f",
       "purpose": "solid-color SVG master"
     }
@@ -21,10 +21,10 @@
     "encoder": "Python standard library PNG encoding and upstream ICO/ICNS packers"
   },
   "outputs": {
-    "gridcraft-nightly.png": "21c8a264f3be2d01b7c880e5f556599e7530d4781600c244d47a7af6191647dd",
-    "gridcraft-nightly-1024.png": "03c546ea026802c6713ac49f03bb11039a340ef3dfa16b828dfcda6105c37521",
-    "gridcraft-nightly.ico": "bd33a62fcad70a6b56d50ffd3dabc7f959fe20f7509a37932fa27f615c5d5191",
-    "gridcraft-nightly.icns": "f7e6b5f44588d24a6d863f9d656c93f65d95fd6bc5fd7eaa8a5dd6c3726caa92"
+    "alt-xlsx-nightly.png": "21c8a264f3be2d01b7c880e5f556599e7530d4781600c244d47a7af6191647dd",
+    "alt-xlsx-nightly-1024.png": "03c546ea026802c6713ac49f03bb11039a340ef3dfa16b828dfcda6105c37521",
+    "alt-xlsx-nightly.ico": "bd33a62fcad70a6b56d50ffd3dabc7f959fe20f7509a37932fa27f615c5d5191",
+    "alt-xlsx-nightly.icns": "f7e6b5f44588d24a6d863f9d656c93f65d95fd6bc5fd7eaa8a5dd6c3726caa92"
   },
   "ico_frame_sizes": [
     16,

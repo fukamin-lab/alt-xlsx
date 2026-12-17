@@ -1,8 +1,8 @@
 //! Evaluator tests for `AVERAGEA`, `MAXA`, `MINA` and `DISTINCTCOUNTNOBLANK`.
 
-use gridcraft_dax::model::{DataModel, ModelColumn, ModelTable};
-use gridcraft_dax::value::Scalar;
-use gridcraft_dax::{Binder, Evaluator, parse_expression};
+use alt_xlsx_dax::model::{DataModel, ModelColumn, ModelTable};
+use alt_xlsx_dax::value::Scalar;
+use alt_xlsx_dax::{Binder, Evaluator, parse_expression};
 
 fn model() -> DataModel {
     let mut model = DataModel {

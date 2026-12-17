@@ -1,9 +1,9 @@
 //! Sheet Right-to-Left: the grid is mirrored on screen and pointer/keyboard input follows it.
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
-use gridcraft_engine::Session;
-use gridcraft_engine::core::{CellRef, RangeRef};
-use gridcraft_ui_egui::{SheetApp, grid::Geo};
+use alt_xlsx_engine::Session;
+use alt_xlsx_engine::core::{CellRef, RangeRef};
+use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

@@ -4,19 +4,19 @@
 //! split into bands of rows and columns that fit the printable area at the page scale, honouring
 //! manual breaks, repeated title rows/columns, headings, Fit To and centring, and the pages follow
 //! the sheet's page order ("down, then over" by default, or "over, then down"). Each page is
-//! drawn into a PDF with `gridcraft-pdf`: fills, gridlines, borders, formatted text (fonts mapped
+//! drawn into a PDF with `alt-xlsx-pdf`: fills, gridlines, borders, formatted text (fonts mapped
 //! to the standard 14 PDF fonts), merged cells, wrapping, overflow into empty neighbours,
 //! conditional formats, table styles, charts, images, shapes and sparklines. Headers and footers
 //! support `&L`/`&C`/`&R` sections and the `&P &N &D &T &A &F &Z` codes.
 
-use gridcraft_core::{CellRef, MAX_COLS, MAX_ROWS, RangeRef, Value};
+use alt_xlsx_core::{CellRef, MAX_COLS, MAX_ROWS, RangeRef, Value};
 #[cfg(test)]
-use gridcraft_model::{Alignment, CellPicture, Image, SheetViewMode};
-use gridcraft_model::{
+use alt_xlsx_model::{Alignment, CellPicture, Image, SheetViewMode};
+use alt_xlsx_model::{
     Anchor, BorderLine, BorderStyle, Borders, Color, HAlign, Orientation, PageOrder, PatternType, PrintSettings, ReadingOrder, ShapeKind, Sheet,
     Style, StyleId, StyleTable, Underline, VAlign, Visibility, Workbook,
 };
-use gridcraft_pdf::{Baseline, Font, Page, PdfDoc, Point, Rect, Rgb, TextDirection};
+use alt_xlsx_pdf::{Baseline, Font, Page, PdfDoc, Point, Rect, Rgb, TextDirection};
 use serde_json::{Value as Json, json};
 
 use super::{
@@ -37,8 +37,8 @@ pub use header_footer::{
 
 /// What a chart's drawing costs in the PDF: one unit per primitive plus one per path point (a
 /// smoothed line holds thousands of points, each written out) and per point of a wedge's outline.
-fn chart_cost(prims: &[gridcraft_chart::Prim]) -> usize {
-    use gridcraft_chart::Prim;
+fn chart_cost(prims: &[alt_xlsx_chart::Prim]) -> usize {
+    use alt_xlsx_chart::Prim;
     prims
         .iter()
         .map(|p| match p {
@@ -119,7 +119,7 @@ const MISSING_ARABIC_FONT: &str = "Some Arabic text could not be drawn in this P
 
 /// Renders laid-out sheets to a PDF.
 pub fn render_pdf(wb: &Workbook, layouts: &[SheetLayout], file: &str, path: &str) -> Result<RenderedPdf> {
-    render_pdf_with_image_budget(wb, layouts, file, path, gridcraft_pdf::MAX_DOC_IMAGE_BYTES)
+    render_pdf_with_image_budget(wb, layouts, file, path, alt_xlsx_pdf::MAX_DOC_IMAGE_BYTES)
 }
 
 /// [`render_pdf`] keeping at most `image_bytes` of picture data in the document (tests lower it
@@ -269,7 +269,7 @@ fn print_preview(s: &mut Session, p: &Json) -> Result<Json> {
                 "sheet": name,
                 "range": r.a1(),
                 "rows": format!("{}:{}", rb.0 + 1, rb.1 + 1),
-                "columns": format!("{}:{}", gridcraft_core::col_to_letters(cb.0), gridcraft_core::col_to_letters(cb.1)),
+                "columns": format!("{}:{}", alt_xlsx_core::col_to_letters(cb.0), alt_xlsx_core::col_to_letters(cb.1)),
                 "scale": (lay.scale * 1000.0).round() / 10.0,
                 "paper": lay.settings.paper,
                 "orientation": if lay.settings.orientation == Orientation::Landscape { "landscape" } else { "portrait" },
@@ -310,7 +310,7 @@ fn page_setup(s: &mut Session, p: &Json) -> Result<Json> {
         None => None,
         Some(name) => {
             // Stored under its table name, which every file format knows.
-            let paper = gridcraft_model::paper::canonical(name).ok_or_else(|| bad(CMD, format!("unknown paper size `{name}`")))?;
+            let paper = alt_xlsx_model::paper::canonical(name).ok_or_else(|| bad(CMD, format!("unknown paper size `{name}`")))?;
             Some(paper.to_string())
         }
     };
@@ -373,7 +373,7 @@ fn page_setup(s: &mut Session, p: &Json) -> Result<Json> {
         let mut v: Vec<u32> = a
             .iter()
             .filter_map(|x| match x {
-                Json::String(t) => gridcraft_core::letters_to_col(t.trim().trim_start_matches('$')),
+                Json::String(t) => alt_xlsx_core::letters_to_col(t.trim().trim_start_matches('$')),
                 Json::Number(n) => n.as_u64().filter(|c| *c >= 2 && *c <= MAX_COLS as u64).map(|c| c as u32 - 1),
                 _ => None,
             })

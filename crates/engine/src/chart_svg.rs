@@ -2,8 +2,8 @@
 
 use std::fmt::Write as _;
 
-use gridcraft_chart::{HAlign, Prim, Rgba, VAlign};
-use gridcraft_model::{Chart, Workbook};
+use alt_xlsx_chart::{HAlign, Prim, Rgba, VAlign};
+use alt_xlsx_model::{Chart, Workbook};
 
 use crate::io::esc;
 
@@ -16,9 +16,9 @@ pub(crate) const MAX_PAGE_SVG_BYTES: usize = 64 * 1024 * 1024;
 
 struct HelveticaMeasure;
 
-impl gridcraft_chart::Measure for HelveticaMeasure {
+impl alt_xlsx_chart::Measure for HelveticaMeasure {
     fn text_width(&self, text: &str, size: f32, bold: bool) -> f32 {
-        gridcraft_pdf::text_width(if bold { gridcraft_pdf::Font::HelveticaBold } else { gridcraft_pdf::Font::Helvetica }, size, text)
+        alt_xlsx_pdf::text_width(if bold { alt_xlsx_pdf::Font::HelveticaBold } else { alt_xlsx_pdf::Font::Helvetica }, size, text)
     }
 }
 
@@ -29,8 +29,8 @@ pub(crate) fn chart_svg(wb: &Workbook, sheet: usize, chart: &Chart, style: &str,
     if !(w >= 1.0 && h >= 1.0) {
         return Ok(None);
     }
-    let data = gridcraft_chart::resolve(wb, sheet, chart);
-    let prims = gridcraft_chart::render(chart, &data, w, h, &HelveticaMeasure);
+    let data = alt_xlsx_chart::resolve(wb, sheet, chart);
+    let prims = alt_xlsx_chart::render(chart, &data, w, h, &HelveticaMeasure);
     match prims_svg_within(&prims, w, h, style, budget) {
         Some(svg) => Ok(Some(svg)),
         None => Err(crate::EngineError::Other(format!(

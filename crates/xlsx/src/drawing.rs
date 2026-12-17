@@ -3,14 +3,14 @@
 //!
 //! An equation is written as `mc:AlternateContent`: the `a14` choice is a text box holding the
 //! equation as Office Math (`a14:m`), the fallback the same text box holding the LaTeX as plain
-//! text. Both carry the source in `descr="gridcraft:latex:…"`, which wins on reading; without it,
+//! text. Both carry the source in `descr="alt-xlsx:latex:…"`, which wins on reading; without it,
 //! Office Math in the subset `omml` reads is converted back to LaTeX.
 
 use std::fmt::Write as _;
 
 use craft_xlsx::{Anchor as CraftAnchor, Drawing as CraftDrawing, Item as CraftItem, Marker as CraftMarker, Placement as CraftPlacement};
-use gridcraft_core::{CellRef, MAX_COLS, MAX_ROWS};
-use gridcraft_model::{Anchor, AnchorMode, Color, Image, Shape, ShapeFormat, ShapeKind, ShapeTextAlign, ShapeTextAnchor, Sheet, Theme};
+use alt_xlsx_core::{CellRef, MAX_COLS, MAX_ROWS};
+use alt_xlsx_model::{Anchor, AnchorMode, Color, Image, Shape, ShapeFormat, ShapeKind, ShapeTextAlign, ShapeTextAnchor, Sheet, Theme};
 
 use crate::IoError;
 use crate::read::Ctx;
@@ -289,7 +289,7 @@ fn read_shape(obj: &El, anchor: Anchor) -> Option<Shape> {
         "rightArrow" => ShapeKind::Arrow,
         _ => ShapeKind::Rectangle,
     };
-    // An equation: GridCraft's own source while the marker in the description still matches the
+    // An equation: Alt-Xlsx's own source while the marker in the description still matches the
     // body (another application that edits the Office Math, or the text of a box without Office
     // Math, leaves the description alone, as Excel does), else the Office Math converted back to
     // LaTeX. A box without Office Math whose text was edited is a text box with the edited text,
@@ -298,7 +298,7 @@ fn read_shape(obj: &El, anchor: Anchor) -> Option<Shape> {
     let descr = obj.path(&["nvSpPr", "cNvPr"]).and_then(|c| c.attr("descr")).unwrap_or("");
     let tb = obj.child("txBody");
     let has_math = tb.is_some_and(|tb| crate::omml::find_math(tb, 0).is_some());
-    // The description's source is GridCraft's own only while its marker matches; the saved frame
+    // The description's source is Alt-Xlsx's own only while its marker matches; the saved frame
     // ink belongs to that body alone, not to Office Math another application rewrote.
     let mut own = false;
     let source = match (has_math, described_source(descr)) {
@@ -375,11 +375,11 @@ fn read_text_format(body: Option<&El>) -> ShapeFormat {
 }
 
 /// The `descr` prefix that carries an equation's LaTeX source, as
-/// `gridcraft:latex:<marker>:<source>`: the marker is [`crate::omml::body_marker`] of the text
+/// `alt-xlsx:latex:<marker>:<source>`: the marker is [`crate::omml::body_marker`] of the text
 /// body written beside it, 16 hex digits.
-const LATEX_DESCR: &str = "gridcraft:latex:";
+const LATEX_DESCR: &str = "alt-xlsx:latex:";
 
-/// The marker and source of a `gridcraft:latex:<marker>:<source>` description; `None` for any
+/// The marker and source of a `alt-xlsx:latex:<marker>:<source>` description; `None` for any
 /// other description, a malformed marker or a blank source.
 fn described_source(descr: &str) -> Option<(&str, &str)> {
     let rest = descr.strip_prefix(LATEX_DESCR)?;
@@ -388,10 +388,10 @@ fn described_source(descr: &str) -> Option<(&str, &str)> {
 }
 
 /// The colour an equation's frame carries (its "ink": the colour of everything the source does
-/// not colour itself). GridCraft saves it on its own Office Math paragraph's `a:endParaRPr`;
+/// not colour itself). Alt-Xlsx saves it on its own Office Math paragraph's `a:endParaRPr`;
 /// another writer's paragraph-end formatting is not that convention, so its first run's colour
 /// stands in, as do the runs of a body without Office Math (one colour throughout: the plain-text
-/// box of an equation outside the subset). The runs of GridCraft's own Office Math cannot stand
+/// box of an equation outside the subset). The runs of Alt-Xlsx's own Office Math cannot stand
 /// in when the source colours some of them (`{\color{green}a}+d` would read back green), so such
 /// a source with no saved ink reads as Automatic, unless every run carries the same colour: that
 /// is how earlier versions saved an explicit ink (on each run, with no paragraph-end fill).
@@ -504,7 +504,7 @@ fn write_equation(s: &mut String, sh: &Shape, id: usize, theme: &Theme) {
     // default for a text box), smaller only when the frame itself is.
     let plain_sz = (size_pt.min(PLAIN_TEXT_PT) * 100.0).round() as u32;
     let plain = plain_paragraphs(&sh.text, &format!("<a:rPr lang=\"en-US\" sz=\"{plain_sz}\">{fill}</a:rPr>"));
-    match gridcraft_math::to_omml(&sh.text, size_pt, sh.line.resolve(theme)) {
+    match alt_xlsx_math::to_omml(&sh.text, size_pt, sh.line.resolve(theme)) {
         Ok(omml) => {
             let math = format!(
                 "<a:p><a:pPr algn=\"ctr\"/><a14:m><m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:oMathParaPr><m:jc m:val=\"centerGroup\"/></m:oMathParaPr>{omml}</m:oMathPara></a14:m><a:endParaRPr lang=\"en-US\" sz=\"{sz}\">{fill}</a:endParaRPr></a:p>"
@@ -640,7 +640,7 @@ pub fn srgb(c: &Color, theme: &Theme) -> Option<String> {
 /// One drawing object to write.
 pub enum Obj<'a> {
     Image(&'a Image, String),
-    Chart(&'a gridcraft_model::Chart, String),
+    Chart(&'a alt_xlsx_model::Chart, String),
     Shape(&'a Shape),
 }
 

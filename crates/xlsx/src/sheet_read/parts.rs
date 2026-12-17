@@ -122,7 +122,7 @@ fn filter_op(s: Option<&str>) -> &'static str {
 
 const GC_FILTER_EXT_URI: &str = "{D7C4E9A1-2943-4B8E-9A11-6F8B2C4D5E01}";
 
-/// Parses an `<autoFilter>` element into model criteria, restoring any GridCraft checklist identity extension.
+/// Parses an `<autoFilter>` element into model criteria, restoring any Alt-Xlsx checklist identity extension.
 pub fn read_autofilter(cx: &mut Ctx<'_>, e: &El) -> Option<AutoFilter> {
     let range = e.attr("ref").and_then(RangeRef::parse)?;
     let mut ext_identities: HashMap<u32, Vec<String>> = HashMap::new();

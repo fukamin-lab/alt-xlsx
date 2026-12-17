@@ -1,17 +1,17 @@
 [package]
-name = "gridcraft-calc"
+name = "alt-xlsx-calc"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "GridCraft calculation engine: dependency graph, recalculation, evaluator, dynamic arrays"
+description = "Alt-Xlsx calculation engine: dependency graph, recalculation, evaluator, dynamic arrays"
 
 [lints]
 workspace = true
 
 [dependencies]
-gridcraft-core = { workspace = true }
-gridcraft-formula = { workspace = true }
-gridcraft-functions = { workspace = true }
-gridcraft-numfmt = { workspace = true }
-gridcraft-model = { workspace = true }
+alt-xlsx-core = { workspace = true }
+alt-xlsx-formula = { workspace = true }
+alt-xlsx-functions = { workspace = true }
+alt-xlsx-numfmt = { workspace = true }
+alt-xlsx-model = { workspace = true }
 log = { workspace = true }

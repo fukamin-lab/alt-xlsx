@@ -1,4 +1,4 @@
-use gridcraft_model::{Sparkline, SparklineKind};
+use alt_xlsx_model::{Sparkline, SparklineKind};
 use serde_json::json;
 
 use super::*;
@@ -17,7 +17,7 @@ fn contains(hay: &[u8], needle: &str) -> bool {
     hay.windows(needle.len()).any(|w| w == needle.as_bytes())
 }
 fn arabic_face_available() -> bool {
-    let mut doc = gridcraft_pdf::PdfDoc::new();
+    let mut doc = alt_xlsx_pdf::PdfDoc::new();
     doc.add_page(100.0, 100.0).text(0.0, 50.0, 10.0, Font::Helvetica, [0, 0, 0], "مرحبا");
     !doc.missing_arabic_font()
 }
@@ -229,8 +229,8 @@ fn arabic_cells_headers_and_charts_export_searchable_shaped_text() {
     let lines = wrap_lines("العَرَبِيَّةالعَرَبِيَّة", Font::Helvetica, 20.0, 40.0, TextDirection::Auto);
     assert_eq!(lines.iter().map(|line| line.text.as_str()).collect::<String>(), "العَرَبِيَّةالعَرَبِيَّة");
     assert!(lines.iter().all(|line| !line.text.starts_with(['َ', 'ِ', 'ُ', 'ّ', 'ْ'])));
-    assert!(lines.iter().all(|line| gridcraft_pdf::text_width_with_direction(Font::Helvetica, 20.0, &line.text, line.direction) <= 40.0));
-    let path = std::env::temp_dir().join(format!("gridcraft-arabic-export-{}.pdf", std::process::id()));
+    assert!(lines.iter().all(|line| alt_xlsx_pdf::text_width_with_direction(Font::Helvetica, 20.0, &line.text, line.direction) <= 40.0));
+    let path = std::env::temp_dir().join(format!("alt-xlsx-arabic-export-{}.pdf", std::process::id()));
     std::fs::write(&path, &pdf).unwrap();
     eprintln!("Arabic PDF artifact: {}", path.display());
 }
@@ -255,7 +255,7 @@ fn arabic_reading_order_export_artifact() {
         let utf16 = text.encode_utf16().map(|unit| format!("{unit:04X}")).collect::<String>();
         assert!(contains(&pdf, &format!("/ActualText <FEFF{utf16}>")));
     }
-    let path = std::env::temp_dir().join(format!("gridcraft-arabic-reading-order-{}.pdf", std::process::id()));
+    let path = std::env::temp_dir().join(format!("alt-xlsx-arabic-reading-order-{}.pdf", std::process::id()));
     std::fs::write(&path, &pdf).unwrap();
     eprintln!("Arabic reading-order PDF artifact: {}", path.display());
 }
@@ -335,7 +335,7 @@ fn explicit_left_and_right_keep_their_side_on_a_right_to_left_sheet() {
     let (ltr, _) = pdf_of(&mut s, json!({}));
     s.execute("view.rightToLeft", json!({"on": true})).unwrap();
     let (rtl, _) = pdf_of(&mut s, json!({}));
-    let width = |label| gridcraft_pdf::text_width(Font::Helvetica, 11.0, label);
+    let width = |label| alt_xlsx_pdf::text_width(Font::Helvetica, 11.0, label);
     let (left, right) = (width("LEFT"), width("RIGHT"));
     let ltr_gap = exported_text_x(&ltr, "RIGHT") + right - exported_text_x(&ltr, "LEFT");
     let rtl_gap = exported_text_x(&rtl, "RIGHT") + right - exported_text_x(&rtl, "LEFT");
@@ -357,13 +357,13 @@ fn rtl_sheet_pdf_mirrors_cells_merges_headings_and_object_anchors() {
         let left = exported_text_x(&ltr, label);
         let right = exported_text_x(&rtl, label);
         let font_size = if ["A", "B", "C", "D", "1", "2"].contains(&label) { 9.0 } else { 11.0 };
-        let width = gridcraft_pdf::text_width(Font::Helvetica, font_size, label);
+        let width = alt_xlsx_pdf::text_width(Font::Helvetica, font_size, label);
         assert!((left + right + width - 612.0).abs() < 0.01, "{label}: {left}, {right}, {width}");
     }
     assert!(exported_text_x(&ltr, "FIRST") < exported_text_x(&ltr, "SECOND"));
     assert!(exported_text_x(&rtl, "FIRST") > exported_text_x(&rtl, "SECOND"));
     for (name, pdf) in [("ltr", ltr), ("rtl", rtl)] {
-        let path = std::env::temp_dir().join(format!("gridcraft-print-direction-{name}-{}.pdf", std::process::id()));
+        let path = std::env::temp_dir().join(format!("alt-xlsx-print-direction-{name}-{}.pdf", std::process::id()));
         std::fs::write(&path, pdf).unwrap();
         eprintln!("Print direction PDF artifact: {}", path.display());
     }
@@ -397,7 +397,7 @@ fn header_sections_split_join_and_field_names() {
 fn header_footer_date_follows_the_workbook_date_system() {
     let mut wb = Workbook::new();
     let date_1900 = hf_date_time(&wb).0;
-    wb.date_system = gridcraft_core::DateSystem::D1904;
+    wb.date_system = alt_xlsx_core::DateSystem::D1904;
     assert_eq!(hf_date_time(&wb).0, date_1900);
 }
 
@@ -587,7 +587,7 @@ fn page_order_sets_the_sequence_of_the_pages_as_measured_in_excel() {
 fn page_order_without_breaks_and_with_print_titles() {
     let mut s = s();
     // Every cell shows its own address: 60 rows and 15 columns are two pages tall and two wide.
-    let rows: Vec<Vec<Json>> = (1..=60).map(|r| (0..15).map(|c| json!(format!("{}{r}", gridcraft_core::col_to_letters(c)))).collect()).collect();
+    let rows: Vec<Vec<Json>> = (1..=60).map(|r| (0..15).map(|c| json!(format!("{}{r}", alt_xlsx_core::col_to_letters(c)))).collect()).collect();
     s.execute("range.setValues", json!({"range": "A1", "values": rows})).unwrap();
     for titles in [false, true] {
         if titles {
@@ -762,7 +762,7 @@ fn pdf_uses_indexed_number_format_palette_color() {
 fn export_writes_file() {
     let mut s = s();
     s.execute("cell.set", json!({"cell": "B2", "input": "hello"})).unwrap();
-    let dir = std::env::temp_dir().join(format!("gridcraft-print-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-print-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("out.pdf");
     let r = s.execute("file.exportPdf", json!({"path": path.to_str().unwrap()})).unwrap();
@@ -779,7 +779,7 @@ fn export_writes_file() {
 fn save_as_pdf_writes_a_pdf_and_keeps_the_workbook_file() {
     let mut s = s();
     s.execute("cell.set", json!({"cell": "B2", "input": "hello"})).unwrap();
-    let dir = std::env::temp_dir().join(format!("gridcraft-save-pdf-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-save-pdf-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Out.PDF");
     let r = s.execute("file.saveAs", json!({"path": path.to_str().unwrap()})).unwrap();
@@ -825,7 +825,7 @@ fn charts_and_images_are_drawn() {
     let id = wb.next_object_id();
     wb.sheet_mut(0).unwrap().images.push(Image {
         id,
-        anchor: Anchor { cell: CellRef::new(5, 5), dx: 0.0, dy: 0.0, width: 40.0, height: 40.0, mode: gridcraft_model::AnchorMode::MoveAndSize },
+        anchor: Anchor { cell: CellRef::new(5, 5), dx: 0.0, dy: 0.0, width: 40.0, height: 40.0, mode: alt_xlsx_model::AnchorMode::MoveAndSize },
         data: png.into(),
         mime: "image/png".into(),
         alt: String::new(),
@@ -897,7 +897,7 @@ fn picture_copies_across_pages_stay_within_the_image_budget() {
     // A floating picture over some 20 pages, and a cell picture in the title row on every page.
     sh.images.push(Image {
         id,
-        anchor: Anchor { cell: CellRef::new(1, 1), dx: 0.0, dy: 0.0, width: 200.0, height: 19_990.0, mode: gridcraft_model::AnchorMode::MoveAndSize },
+        anchor: Anchor { cell: CellRef::new(1, 1), dx: 0.0, dy: 0.0, width: 200.0, height: 19_990.0, mode: alt_xlsx_model::AnchorMode::MoveAndSize },
         data: std::sync::Arc::new(png.clone()),
         mime: "image/png".into(),
         alt: String::new(),
@@ -965,8 +965,8 @@ fn page_setup_keeps_explicit_fit_dimensions_when_enabled() {
     let settings = s.execute("pageLayout.pageSetup", json!({"fitToPage": true, "fitWidth": 1, "fitHeight": 0})).unwrap();
     assert_eq!(settings["fit_to"], json!([1, 0]));
 
-    let bytes = gridcraft_xlsx::write_xlsx(&s.doc().unwrap().wb).unwrap();
-    let (reopened, _) = gridcraft_xlsx::read_xlsx(&bytes).unwrap();
+    let bytes = alt_xlsx_xlsx::write_xlsx(&s.doc().unwrap().wb).unwrap();
+    let (reopened, _) = alt_xlsx_xlsx::read_xlsx(&bytes).unwrap();
     assert_eq!(reopened.active().unwrap().print.fit_to, Some((1, 0)));
 
     let settings = s.execute("pageLayout.pageSetup", json!({"fitToPage": true, "fitWidth": 2})).unwrap();
@@ -1058,8 +1058,8 @@ fn page_setup_paper_sizes_reach_the_pdf_page() {
 /// An empty paper name means no paper is stated; it prints on Letter.
 #[test]
 fn an_unstated_paper_prints_on_letter() {
-    let mut wb = gridcraft_model::Workbook::new();
-    std::sync::Arc::make_mut(&mut wb.sheets[0]).set_value(CellRef::new(0, 0), gridcraft_core::Value::Text("x".into()));
+    let mut wb = alt_xlsx_model::Workbook::new();
+    std::sync::Arc::make_mut(&mut wb.sheets[0]).set_value(CellRef::new(0, 0), alt_xlsx_core::Value::Text("x".into()));
     std::sync::Arc::make_mut(&mut wb.sheets[0]).print.paper = String::new();
     let layouts = super::layout::layouts(&wb, &super::layout::PrintOptions::default());
     let l = &layouts[0];
@@ -1094,7 +1094,7 @@ fn paper_size_commands_store_the_table_name() {
         assert!(close(&page["width"], w) && close(&page["height"], h), "{cmd} {given}: {page}");
     }
     // A new workbook still prints on Letter.
-    assert_eq!(gridcraft_model::Workbook::new().sheets[0].print.paper, "Letter");
+    assert_eq!(alt_xlsx_model::Workbook::new().sheets[0].print.paper, "Letter");
 }
 
 #[test]
@@ -1162,17 +1162,17 @@ fn bands_unit() {
     assert_eq!(bands(0, 1_000_000, |_| 10.0, |_| 5.0, &[], 3).len(), 3);
     let w = wrap_lines("the quick brown fox jumps", Font::Helvetica, 10.0, 50.0, TextDirection::Auto);
     assert!(w.len() >= 2);
-    assert!(w.iter().all(|l| gridcraft_pdf::text_width_with_direction(Font::Helvetica, 10.0, &l.text, l.direction) <= 50.0 || !l.text.contains(' ')));
+    assert!(w.iter().all(|l| alt_xlsx_pdf::text_width_with_direction(Font::Helvetica, 10.0, &l.text, l.direction) <= 50.0 || !l.text.contains(' ')));
     let w = wrap_lines("Supercalifragilistic", Font::Helvetica, 10.0, 20.0, TextDirection::Auto);
     assert!(w.len() > 2);
     let long = "abcdefghij".repeat(300);
     let w = wrap_lines(&long, Font::Helvetica, 10.0, 50.0, TextDirection::Auto);
     assert_eq!(w.iter().map(|l| l.text.as_str()).collect::<String>(), long);
-    assert!(w.iter().all(|l| gridcraft_pdf::text_width_with_direction(Font::Helvetica, 10.0, &l.text, l.direction) <= 50.0));
+    assert!(w.iter().all(|l| alt_xlsx_pdf::text_width_with_direction(Font::Helvetica, 10.0, &l.text, l.direction) <= 50.0));
     let mut at = 0;
     for l in &w[..w.len() - 1] {
         let one_more = &long[at..at + l.text.len() + 1];
-        assert!(gridcraft_pdf::text_width_with_direction(Font::Helvetica, 10.0, one_more, l.direction) > 50.0, "each split is as long as fits");
+        assert!(alt_xlsx_pdf::text_width_with_direction(Font::Helvetica, 10.0, one_more, l.direction) > 50.0, "each split is as long as fits");
         at += l.text.len();
     }
 }
@@ -1184,7 +1184,7 @@ fn wrapped_text(text: &str, font: Font, size: f32, width: f32) -> Vec<String> {
 #[test]
 fn wrapping_ignores_the_width_of_undrawn_bidi_marks() {
     let word = "i\u{200e}".repeat(20);
-    assert!(gridcraft_pdf::text_width(Font::Helvetica, 10.0, &word) <= 50.0);
+    assert!(alt_xlsx_pdf::text_width(Font::Helvetica, 10.0, &word) <= 50.0);
     assert_eq!(wrapped_text(&word, Font::Helvetica, 10.0, 50.0), vec![word.clone()]);
 }
 
@@ -1195,19 +1195,19 @@ fn wrap_lines_remeasuring(text: &str, font: Font, size: f32, width: f32) -> Vec<
         let mut line = String::new();
         for word in para.split(' ') {
             let cand = if line.is_empty() { word.to_string() } else { format!("{line} {word}") };
-            if line.is_empty() || gridcraft_pdf::text_width(font, size, &cand) <= width {
+            if line.is_empty() || alt_xlsx_pdf::text_width(font, size, &cand) <= width {
                 line = cand;
             } else {
                 out.push(std::mem::take(&mut line));
                 line = word.to_string();
             }
-            while gridcraft_pdf::text_width(font, size, &line) > width && line.chars().count() > 1 {
+            while alt_xlsx_pdf::text_width(font, size, &line) > width && line.chars().count() > 1 {
                 let chars: Vec<char> = line.chars().collect();
                 let (mut lo, mut hi) = (1usize, chars.len());
                 while lo < hi {
                     let mid = lo + (hi - lo).div_ceil(2);
                     let cut: String = chars[..mid].iter().collect();
-                    if gridcraft_pdf::text_width(font, size, &cut) <= width {
+                    if alt_xlsx_pdf::text_width(font, size, &cut) <= width {
                         lo = mid;
                     } else {
                         hi = mid - 1;
@@ -1273,7 +1273,7 @@ fn wrapping_a_long_arabic_word_measures_pieces_not_the_rest_of_the_word() {
     }
     let lines = wrapped_text(&word, Font::Helvetica, 10.0, 20.0);
     assert!(lines.len() > 2000 && lines.len() <= 2002, "{}", lines.len());
-    assert!(lines.iter().take(2000).all(|line| gridcraft_pdf::text_width(Font::Helvetica, 10.0, line) <= 20.0));
+    assert!(lines.iter().take(2000).all(|line| alt_xlsx_pdf::text_width(Font::Helvetica, 10.0, line) <= 20.0));
     assert!(word.starts_with(&lines.concat()));
 }
 
@@ -1380,7 +1380,7 @@ fn the_fallback_text_is_clipped_to_the_equation_frame() {
     s.execute("insert.textBox", json!({"at": "B12", "text": "later box"})).unwrap();
     let mut wb = (*s.doc().unwrap().wb).clone();
     if let Some(sh) = wb.sheet_mut(0) {
-        for x in sh.shapes.iter_mut().filter(|x| x.kind == gridcraft_model::ShapeKind::Equation) {
+        for x in sh.shapes.iter_mut().filter(|x| x.kind == alt_xlsx_model::ShapeKind::Equation) {
             x.text = format!("frac{{{}", "l".repeat(200));
             x.anchor.width = 40.0;
             x.anchor.height = 100.0;
@@ -1421,7 +1421,7 @@ fn an_equation_source_of_a_megabyte_prints_a_bounded_excerpt() {
     let took = start.elapsed();
     let text = String::from_utf8_lossy(&pdf);
     let longest = text.split(|c| c != 'l').map(str::len).max().unwrap_or(0);
-    assert_eq!(longest, gridcraft_math::MAX_SOURCE_BYTES, "the run is the excerpt and no more");
+    assert_eq!(longest, alt_xlsx_math::MAX_SOURCE_BYTES, "the run is the excerpt and no more");
     assert!(pdf.len() < 64 * 1024, "the PDF holds the excerpt, not the megabyte: {} bytes", pdf.len());
     assert!(took < std::time::Duration::from_secs(5), "{took:?}");
 }
@@ -1445,16 +1445,16 @@ fn equations_print_with_the_symbol_font() {
 /// Printing the workbook leaves out sheets marked not to print, unless every sheet is.
 #[test]
 fn workbook_printing_skips_excluded_sheets() {
-    use gridcraft_core::Value;
-    let mut wb = gridcraft_model::Workbook::new();
+    use alt_xlsx_core::Value;
+    let mut wb = alt_xlsx_model::Workbook::new();
     wb.sheets.clear();
     for name in ["One", "Two"] {
-        let mut sh = gridcraft_model::Sheet::new(name);
+        let mut sh = alt_xlsx_model::Sheet::new(name);
         sh.set_value(CellRef::new(0, 0), Value::Text(name.into()));
         wb.sheets.push(std::sync::Arc::new(sh));
     }
     let all = super::layout::PrintOptions { all_sheets: true, ..Default::default() };
-    let printed = |wb: &gridcraft_model::Workbook| super::layout::layouts(wb, &all).iter().map(|l| l.sheet).collect::<Vec<_>>();
+    let printed = |wb: &alt_xlsx_model::Workbook| super::layout::layouts(wb, &all).iter().map(|l| l.sheet).collect::<Vec<_>>();
     assert_eq!(printed(&wb), vec![0, 1]);
     std::sync::Arc::make_mut(&mut wb.sheets[0]).print.excluded = true;
     assert_eq!(printed(&wb), vec![1]);
@@ -1488,14 +1488,14 @@ fn page_setup_excluded_leaves_the_sheet_out_of_workbook_export() {
 /// range given for an excluded active sheet still prints.
 #[test]
 fn excluded_active_sheet_is_not_the_empty_fallback_but_prints_an_explicit_range() {
-    use gridcraft_core::Value;
-    let mut wb = gridcraft_model::Workbook::new();
+    use alt_xlsx_core::Value;
+    let mut wb = alt_xlsx_model::Workbook::new();
     wb.sheets.clear();
-    let mut one = gridcraft_model::Sheet::new("One");
+    let mut one = alt_xlsx_model::Sheet::new("One");
     one.set_value(CellRef::new(0, 0), Value::Text("One".into()));
     one.print.excluded = true;
     wb.sheets.push(std::sync::Arc::new(one));
-    wb.sheets.push(std::sync::Arc::new(gridcraft_model::Sheet::new("Two")));
+    wb.sheets.push(std::sync::Arc::new(alt_xlsx_model::Sheet::new("Two")));
     assert_eq!(wb.active_sheet(), 0);
     let sheets_of = |opts: &super::layout::PrintOptions| super::layout::layouts(&wb, opts).iter().map(|l| l.sheet).collect::<Vec<_>>();
     // One is excluded, Two is blank: Two's blank page, not One.
@@ -1504,21 +1504,21 @@ fn excluded_active_sheet_is_not_the_empty_fallback_but_prints_an_explicit_range(
     // An explicit range for the (excluded) active sheet prints it.
     let ranged = super::layout::PrintOptions {
         all_sheets: true,
-        ranges: gridcraft_core::RangeRef::parse("A1:B2").into_iter().collect(),
+        ranges: alt_xlsx_core::RangeRef::parse("A1:B2").into_iter().collect(),
         ..Default::default()
     };
     let lays = super::layout::layouts(&wb, &ranged);
-    assert_eq!(lays.iter().map(|l| (l.sheet, l.area)).collect::<Vec<_>>(), vec![(0, gridcraft_core::RangeRef::parse("A1:B2").unwrap())]);
+    assert_eq!(lays.iter().map(|l| (l.sheet, l.area)).collect::<Vec<_>>(), vec![(0, alt_xlsx_core::RangeRef::parse("A1:B2").unwrap())]);
 }
 
 /// When every visible sheet is excluded they all print, with or without a range for the active one.
 #[test]
 fn every_sheet_excluded_prints_them_all_also_with_a_range() {
-    use gridcraft_core::Value;
-    let mut wb = gridcraft_model::Workbook::new();
+    use alt_xlsx_core::Value;
+    let mut wb = alt_xlsx_model::Workbook::new();
     wb.sheets.clear();
     for name in ["One", "Two"] {
-        let mut sh = gridcraft_model::Sheet::new(name);
+        let mut sh = alt_xlsx_model::Sheet::new(name);
         sh.set_value(CellRef::new(0, 0), Value::Text(name.into()));
         sh.print.excluded = true;
         wb.sheets.push(std::sync::Arc::new(sh));
@@ -1527,7 +1527,7 @@ fn every_sheet_excluded_prints_them_all_also_with_a_range() {
     assert_eq!(sheets_of(&super::layout::PrintOptions { all_sheets: true, ..Default::default() }), vec![0, 1]);
     let ranged = super::layout::PrintOptions {
         all_sheets: true,
-        ranges: gridcraft_core::RangeRef::parse("A1:B2").into_iter().collect(),
+        ranges: alt_xlsx_core::RangeRef::parse("A1:B2").into_iter().collect(),
         ..Default::default()
     };
     assert_eq!(sheets_of(&ranged), vec![0, 1]);
@@ -1535,7 +1535,7 @@ fn every_sheet_excluded_prints_them_all_also_with_a_range() {
 
 #[test]
 fn chart_budget_counts_path_points_and_drops_charts_that_do_not_fit() {
-    use gridcraft_chart::Prim;
+    use alt_xlsx_chart::Prim;
     let line = |n: usize| Prim::Line { pts: vec![[0.0, 0.0]; n], color: [0, 0, 0, 255], width: 1.0, dash: false };
     // A smoothed line is its points, not one unit.
     assert_eq!(chart_cost(&[line(4000), Prim::Circle { cx: 0.0, cy: 0.0, r: 1.0, fill: None, stroke: None }]), 4002);
@@ -1563,7 +1563,7 @@ fn chart_budget_counts_path_points_and_drops_charts_that_do_not_fit() {
 /// keeps it, a plain copy, and a workbook without the mark save quietly.
 #[test]
 fn saving_reports_an_excluded_mark_the_format_drops() {
-    let dir = std::env::temp_dir().join(format!("gridcraft-save-losses-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("alt-xlsx-save-losses-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let at = |name: &str| dir.join(name).to_string_lossy().into_owned();
     let excluded = |path: &str| {
@@ -1592,7 +1592,7 @@ fn saving_reports_an_excluded_mark_the_format_drops() {
     assert!(s.take_ui_requests().is_empty(), "a programmatic save never asks");
     assert!(s.execute("file.saveAs", json!({"path": at("copy.csv")})).unwrap().get("warnings").is_none());
     assert!(s.execute("file.saveAs", json!({"path": at("kept.json")})).unwrap().get("warnings").is_none());
-    assert!(excluded(&at("kept.json")), "GridCraft's own format keeps it");
+    assert!(excluded(&at("kept.json")), "Alt-Xlsx's own format keeps it");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1632,10 +1632,10 @@ fn a_sheet_qualifier_on_a_later_area_does_not_swallow_the_earlier_ones() {
 #[test]
 fn imported_xlsx_b5_envelope_uses_iso_b5_print_dimensions() {
     use std::io::{Cursor, Read, Write};
-    let mut wb = gridcraft_model::Workbook::new();
-    wb.sheet_mut(0).unwrap().set_value(CellRef::new(0, 0), gridcraft_core::Value::Text("x".into()));
+    let mut wb = alt_xlsx_model::Workbook::new();
+    wb.sheet_mut(0).unwrap().set_value(CellRef::new(0, 0), alt_xlsx_core::Value::Text("x".into()));
     wb.sheet_mut(0).unwrap().print.paper = "Legal".into();
-    let bytes = gridcraft_xlsx::write_xlsx(&wb).unwrap();
+    let bytes = alt_xlsx_xlsx::write_xlsx(&wb).unwrap();
     let mut input = zip::ZipArchive::new(Cursor::new(&bytes)).unwrap();
     let mut output = zip::ZipWriter::new(Cursor::new(Vec::new()));
     for i in 0..input.len() {

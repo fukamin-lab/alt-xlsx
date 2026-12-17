@@ -40,7 +40,7 @@ impl SaveLosses {
             list.push_str(&format!(" (and {more} more)"));
         }
         vec![format!(
-            "An .xlsx file can't keep that a sheet is left out of whole-workbook printing. Once the file is opened again, these sheets print with the others: {list}. A GridCraft workbook (.json) keeps it."
+            "An .xlsx file can't keep that a sheet is left out of whole-workbook printing. Once the file is opened again, these sheets print with the others: {list}. A Alt-Xlsx workbook (.json) keeps it."
         )]
     }
 }
@@ -61,7 +61,7 @@ pub fn xlsx_save_losses(s: &Session) -> SaveLosses {
     s.active().map(|d| xlsx_losses(&d.wb)).unwrap_or_default()
 }
 
-fn xlsx_losses(wb: &gridcraft_model::Workbook) -> SaveLosses {
+fn xlsx_losses(wb: &alt_xlsx_model::Workbook) -> SaveLosses {
     SaveLosses { excluded: wb.sheets.iter().filter(|sh| sh.print.excluded).map(|sh| (sh.uid.get(), sh.name.clone())).collect() }
 }
 

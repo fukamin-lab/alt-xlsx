@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Build and package GridCraft for FreeBSD (<arch> is x86_64 or aarch64):
+# Build and package Alt-Xlsx for FreeBSD (<arch> is x86_64 or aarch64):
 #
-#   $DIST/gridcraft-<version>-freebsd-<arch>.tar.gz   bin/ + share/ (desktop entry, icons,
+#   $DIST/alt-xlsx-<version>-freebsd-<arch>.tar.gz   bin/ + share/ (desktop entry, icons,
 #                                                      AppStream, MIME), extract under /usr/local
 #
 # Usage: packaging/freebsd/package.sh [--skip-build]
@@ -12,7 +12,7 @@
 set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
-APP_ID=ai.storyteller.gridcraft
+APP_ID=io.github.fukaminlab.altxlsx
 LINUX="$ROOT/packaging/linux"
 
 SKIP_BUILD=0
@@ -39,12 +39,12 @@ else
     *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
   esac
 fi
-BASENAME="gridcraft-$VERSION-freebsd-$ARCH"
+BASENAME="alt-xlsx-$VERSION-freebsd-$ARCH"
 
-echo "==> GridCraft $VERSION for FreeBSD $ARCH"
+echo "==> Alt-Xlsx $VERSION for FreeBSD $ARCH"
 
 if [[ "$SKIP_BUILD" = 0 ]]; then
-  (cd "$ROOT" && cargo build --release --locked -p gridcraft -p gridcraft-cli ${CARGO_BUILD_TARGET:+--target "$CARGO_BUILD_TARGET"})
+  (cd "$ROOT" && cargo build --release --locked -p alt-xlsx -p alt-xlsx-cli ${CARGO_BUILD_TARGET:+--target "$CARGO_BUILD_TARGET"})
 fi
 BIN="$CARGO_TARGET_DIR/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}release"
 WORK="$CARGO_TARGET_DIR/freebsd-package"
@@ -52,20 +52,20 @@ TREE="$WORK/$BASENAME"
 rm -rf "$WORK"
 
 install -d "$TREE/bin" "$TREE/share/applications" "$TREE/share/metainfo" "$TREE/share/mime/packages" \
-  "$TREE/share/icons" "$TREE/share/doc/gridcraft"
-install -m 755 "$BIN/gridcraft" "$BIN/gridcraft-cli" "$TREE/bin/"
-strip "$TREE/bin/gridcraft" "$TREE/bin/gridcraft-cli" 2>/dev/null || true
+  "$TREE/share/icons" "$TREE/share/doc/alt-xlsx"
+install -m 755 "$BIN/alt-xlsx" "$BIN/alt-xlsx-cli" "$TREE/bin/"
+strip "$TREE/bin/alt-xlsx" "$TREE/bin/alt-xlsx-cli" 2>/dev/null || true
 install -m 644 "$LINUX/$APP_ID.desktop" "$TREE/share/applications/$APP_ID.desktop"
 install -m 644 "$LINUX/$APP_ID.mime.xml" "$TREE/share/mime/packages/$APP_ID.xml"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$GRIDCRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$ALT_XLSX_BUILD_DATE/g" \
   "$LINUX/$APP_ID.metainfo.xml.in" >"$TREE/share/metainfo/$APP_ID.metainfo.xml"
 cp -R "$ROOT/assets/app-icon/hicolor" "$TREE/share/icons/"
-copy_docs "$TREE/share/doc/gridcraft"
+copy_docs "$TREE/share/doc/alt-xlsx"
 
 tar -C "$WORK" -czf "$DIST/$BASENAME.tar.gz" "$BASENAME"
 echo "wrote $DIST/$BASENAME.tar.gz"
 
 # A cross-built binary cannot run on the x86_64 host.
-if [[ -z "${CARGO_BUILD_TARGET:-}" ]]; then "$TREE/bin/gridcraft-cli" --version; fi
+if [[ -z "${CARGO_BUILD_TARGET:-}" ]]; then "$TREE/bin/alt-xlsx-cli" --version; fi
 echo "==> done"
 ls -lh "$DIST/$BASENAME.tar.gz"

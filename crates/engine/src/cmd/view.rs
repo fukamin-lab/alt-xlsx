@@ -1,7 +1,7 @@
 //! View tab (sheet view state that's saved with the file) and Page Layout settings.
 
-use gridcraft_core::RangeRef;
-use gridcraft_model::{Orientation, Workbook};
+use alt_xlsx_core::RangeRef;
+use alt_xlsx_model::{Orientation, Workbook};
 use serde_json::{Value as Json, json};
 
 use super::{
@@ -256,7 +256,7 @@ fn show_page_breaks(s: &mut Session, p: &Json) -> Result<Json> {
 
 /// Ctrl+6: hides every object, or shows them again. Placeholders (from a file) count as shown.
 fn show_objects(s: &mut Session, p: &Json) -> Result<Json> {
-    use gridcraft_model::ShowObjects;
+    use alt_xlsx_model::ShowObjects;
     edit(s, |cx| {
         let on = bool_param(p, "on").unwrap_or(cx.wb.show_objects == ShowObjects::None);
         cx.wb.show_objects = if on { ShowObjects::All } else { ShowObjects::None };
@@ -358,7 +358,7 @@ fn orientation(s: &mut Session, p: &Json) -> Result<Json> {
 fn paper(s: &mut Session, p: &Json) -> Result<Json> {
     // A known paper is stored under its table name; any other name is kept (it prints on Letter).
     let name = str_param(p, "paper").unwrap_or("Letter");
-    let paper = gridcraft_model::paper::canonical(name).unwrap_or(name).to_string();
+    let paper = alt_xlsx_model::paper::canonical(name).unwrap_or(name).to_string();
     edit(s, |cx| {
         let si = cx.sheet_index();
         cx.sheet_mut(si)?.print.paper = paper.clone();
@@ -496,8 +496,8 @@ fn header_footer(s: &mut Session, p: &Json) -> Result<Json> {
                 other => return Err(bad(CMD, format!("`section` must be left, center or right, not `{other}`"))),
             };
             let page = match str_param(p, "page") {
-                None => gridcraft_model::HfPage::Odd,
-                Some(id) => gridcraft_model::HfPage::parse(id).ok_or_else(|| bad(CMD, format!("`page` must be odd, even or first, not `{id}`")))?,
+                None => alt_xlsx_model::HfPage::Odd,
+                Some(id) => alt_xlsx_model::HfPage::parse(id).ok_or_else(|| bad(CMD, format!("`page` must be odd, even or first, not `{id}`")))?,
             };
             Some((page, footer, idx, super::print::fields_to_codes(str_param(p, "text").unwrap_or(""))))
         }
@@ -555,7 +555,7 @@ fn header_footer(s: &mut Session, p: &Json) -> Result<Json> {
     })
 }
 
-/// GridCraft's own theme set (original palettes).
+/// Alt-Xlsx's own theme set (original palettes).
 pub fn themes() -> Vec<(&'static str, [u32; 12])> {
     vec![
         ("Craft", [0xFFFFFF, 0x000000, 0xE8E8E8, 0x0E2841, 0x156082, 0xE97132, 0x196B24, 0x0F9ED5, 0xA02B93, 0x4EA72E, 0x467886, 0x96607D]),
@@ -597,7 +597,7 @@ fn theme(s: &mut Session, p: &Json) -> Result<Json> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gridcraft_core::CellRef;
+    use alt_xlsx_core::CellRef;
 
     #[test]
     fn zoom_100_resets_the_active_sheet_zoom() {

@@ -1,8 +1,8 @@
 //! The 100% stacked area chart: `insert.chart` and `chart.set` take type `area` with subtype
 //! `stacked100`.
 
-use gridcraft_engine::Session;
-use gridcraft_model::ChartKind;
+use alt_xlsx_engine::Session;
+use alt_xlsx_model::ChartKind;
 use serde_json::json;
 
 fn session() -> Session {

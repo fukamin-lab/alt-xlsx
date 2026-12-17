@@ -70,9 +70,9 @@
 //! faithful.
 //!
 //! ```
-//! use gridcraft_dax::model::{ModelColumn, ModelTable, DataModel};
-//! use gridcraft_dax::storage::ModelStorage;
-//! use gridcraft_dax::value::Scalar;
+//! use alt_xlsx_dax::model::{ModelColumn, ModelTable, DataModel};
+//! use alt_xlsx_dax::storage::ModelStorage;
+//! use alt_xlsx_dax::value::Scalar;
 //!
 //! let model = DataModel {
 //!     tables: vec![ModelTable {
@@ -85,9 +85,9 @@
 //! let storage = ModelStorage::from_model(&model)?;
 //! let table = storage.table(0).expect("table exists");
 //! let column = table.column_index("Amount").expect("column exists");
-//! assert_eq!(table.columns()[column].data().kind(), gridcraft_dax::storage::ColumnKind::Integer);
+//! assert_eq!(table.columns()[column].data().kind(), alt_xlsx_dax::storage::ColumnKind::Integer);
 //! assert_eq!(table.sum(column, &[0, 1, 2])?, Scalar::Integer(5));
-//! # Ok::<(), gridcraft_dax::storage::StorageError>(())
+//! # Ok::<(), alt_xlsx_dax::storage::StorageError>(())
 //! ```
 
 use std::cmp::Ordering;

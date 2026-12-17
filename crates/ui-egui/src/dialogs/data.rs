@@ -16,7 +16,7 @@ pub(super) fn from_clipboard_form(app: &mut SheetApp, at: Option<&str>) -> Optio
             return None;
         }
     };
-    let separator = match gridcraft_engine::io::guess_separator(&text) {
+    let separator = match alt_xlsx_engine::io::guess_separator(&text) {
         '\t' => "tab",
         ';' => "semicolon",
         _ => "comma",
@@ -81,14 +81,14 @@ pub(super) fn remove_duplicates_range(app: &SheetApp, sel: &str) -> String {
         return sel.to_string();
     }
     let range = match sh.table_at(d.selection.active) {
-        Some(t) => t.data_range().map(|dr| gridcraft_engine::core::RangeRef::new(t.range.start, dr.end)).unwrap_or(t.range),
-        None => gridcraft_engine::selection::current_region(sh, d.selection.active),
+        Some(t) => t.data_range().map(|dr| alt_xlsx_engine::core::RangeRef::new(t.range.start, dr.end)).unwrap_or(t.range),
+        None => alt_xlsx_engine::selection::current_region(sh, d.selection.active),
     };
     range.a1()
 }
 
-pub(super) fn abs(r: &gridcraft_engine::core::RangeRef) -> String {
-    let a = |c: gridcraft_engine::core::CellRef| format!("${}${}", gridcraft_engine::core::col_to_letters(c.col), c.row + 1);
+pub(super) fn abs(r: &alt_xlsx_engine::core::RangeRef) -> String {
+    let a = |c: alt_xlsx_engine::core::CellRef| format!("${}${}", alt_xlsx_engine::core::col_to_letters(c.col), c.row + 1);
     if r.is_single() { a(r.start) } else { format!("{}:{}", a(r.start), a(r.end)) }
 }
 

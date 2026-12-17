@@ -5,19 +5,19 @@ nightly_die() { printf 'error: %s\n' "$*" >&2; exit 2; }
 
 nightly_init() {
   local os="$1" arch="$2" target="$3" date_digits
-  [[ "${GRIDCRAFT_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'GRIDCRAFT_BUILD_CHANNEL must be nightly-v1'
-  [[ "${GRIDCRAFT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
-  [[ "${GRIDCRAFT_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
-  [[ "${GRIDCRAFT_VERSION##*.g}" == "${GRIDCRAFT_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
-  [[ "${GRIDCRAFT_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
-  date_digits="${GRIDCRAFT_VERSION#*-nightly.}"
+  [[ "${ALT_XLSX_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'ALT_XLSX_BUILD_CHANNEL must be nightly-v1'
+  [[ "${ALT_XLSX_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
+  [[ "${ALT_XLSX_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
+  [[ "${ALT_XLSX_VERSION##*.g}" == "${ALT_XLSX_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
+  [[ "${ALT_XLSX_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
+  date_digits="${ALT_XLSX_VERSION#*-nightly.}"
   date_digits="${date_digits%%.*}"
-  [[ "${GRIDCRAFT_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
+  [[ "${ALT_XLSX_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
   [[ "${CARGO_TARGET_DIR:-}" == /* && "$CARGO_TARGET_DIR" != / ]] || nightly_die 'an absolute owned CARGO_TARGET_DIR base is required'
   [[ "${DIST:-}" == /* && "$DIST" != / ]] || nightly_die 'an absolute DIST output directory is required'
   [[ "/$CARGO_TARGET_DIR/" != *'/../'* && "/$DIST/" != *'/../'* ]] || nightly_die 'output paths must not contain parent traversal'
   ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$GRIDCRAFT_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$ALT_XLSX_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
   [[ -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'nightly packaging requires the frozen clean source'
   if [[ -n "${CRAFT_FONTS_DIR:-}" && ! -d "$CRAFT_FONTS_DIR/fonts" ]]; then
     nightly_die 'declared CRAFT_FONTS_DIR has no fonts directory'
@@ -34,25 +34,25 @@ nightly_init() {
 
 # Compile only: macOS runs the version query after signing (packaging/macos/nightly-verify.sh).
 nightly_compile_gui() {
-  # `build.rs` reads GRIDCRAFT_VERSION (it bakes it as GRIDCRAFT_BUILT_VERSION, the value the
+  # `build.rs` reads ALT_XLSX_VERSION (it bakes it as ALT_XLSX_BUILT_VERSION, the value the
   # binary answers `--version` with), so the prepared identity is passed explicitly here as well as
   # through the inherited environment; VERSION is that same value (see env.sh).
   nightly_refuse_signing_env
-  (cd "$ROOT" && GRIDCRAFT_VERSION="$VERSION" GRIDCRAFT_OVERRIDE_VERSION="$VERSION" cargo build --release --locked -p gridcraft --target "$NIGHTLY_RUST_TARGET")
-  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/gridcraft"
+  (cd "$ROOT" && ALT_XLSX_VERSION="$VERSION" ALT_XLSX_OVERRIDE_VERSION="$VERSION" cargo build --release --locked -p alt-xlsx --target "$NIGHTLY_RUST_TARGET")
+  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/alt-xlsx"
   [[ -f "$NIGHTLY_GUI" && ! -L "$NIGHTLY_GUI" ]] || nightly_die 'the owned GUI build did not produce a regular executable'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$GRIDCRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$ALT_XLSX_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
 }
 
 nightly_build_gui() {
   nightly_compile_gui
   local actual
   actual="$("$NIGHTLY_GUI" --version)" || nightly_die 'side-effect-free nightly version verification failed'
-  # Exactly what the flavor prints (`build_flavor::version` in apps/gridcraft): the prepared
+  # Exactly what the flavor prints (`build_flavor::version` in apps/alt-xlsx): the prepared
   # version followed by the build channel. A stable build prints the Cargo version instead.
-  [[ "$actual" == "GridCraft $VERSION (nightly-v1)" ]] \
-    || nightly_die "the built identity is '$actual', not 'GridCraft $VERSION (nightly-v1)'"
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$GRIDCRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
+  [[ "$actual" == "Alt-Xlsx $VERSION (nightly-v1)" ]] \
+    || nightly_die "the built identity is '$actual', not 'Alt-Xlsx $VERSION (nightly-v1)'"
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$ALT_XLSX_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
 }
 
 # Signing material never reaches compilation (the Windows -CheckBuildEnvironment rule).

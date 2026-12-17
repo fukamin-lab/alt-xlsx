@@ -1,4 +1,4 @@
-use gridcraft_engine::cf::CfCache;
+use alt_xlsx_engine::cf::CfCache;
 
 use super::{
     Align2, Backstage, Icon, Json, Outcome, PrintScope, Rect, Sense, SheetApp, Stroke, StrokeKind, Tokens, Ui, dim, json, pos2, square_button, theme,
@@ -117,8 +117,8 @@ const PREVIEW_COLS: u32 = 60;
 
 /// Draws one printed page in miniature: the cells' displayed text at the page's print scale,
 /// inside the sheet's margins. `paper_w` is the page width in points.
-fn paint_page(p: &egui::Painter, rect: Rect, paper_w: f32, page: &Json, wb: &gridcraft_engine::model::Workbook, t: &Tokens) {
-    let Some(range) = page.get("range").and_then(Json::as_str).and_then(gridcraft_engine::core::RangeRef::parse) else { return };
+fn paint_page(p: &egui::Painter, rect: Rect, paper_w: f32, page: &Json, wb: &alt_xlsx_engine::model::Workbook, t: &Tokens) {
+    let Some(range) = page.get("range").and_then(Json::as_str).and_then(alt_xlsx_engine::core::RangeRef::parse) else { return };
     let Some(sheet_index) = page.get("sheet").and_then(Json::as_str).and_then(|name| wb.sheet_index(name)) else { return };
     let Some(sh) = wb.sheet(sheet_index) else { return };
     let mut cf = CfCache::new();
@@ -157,12 +157,12 @@ fn paint_page(p: &egui::Painter, rect: Rect, paper_w: f32, page: &Json, wb: &gri
             if x >= body.right() {
                 break;
             }
-            let cell = gridcraft_engine::core::CellRef::new(row, col);
-            let text = gridcraft_engine::display::cell_text(wb, sh, cell);
+            let cell = alt_xlsx_engine::core::CellRef::new(row, col);
+            let text = alt_xlsx_engine::display::cell_text(wb, sh, cell);
             let value = sh.value(cell);
             let checkbox = match &value {
-                gridcraft_engine::core::Value::Bool(on) => Some(*on),
-                gridcraft_engine::core::Value::Empty => Some(false),
+                alt_xlsx_engine::core::Value::Bool(on) => Some(*on),
+                alt_xlsx_engine::core::Value::Empty => Some(false),
                 _ => None,
             };
             if let Some(on) = checkbox
@@ -179,7 +179,7 @@ fn paint_page(p: &egui::Painter, rect: Rect, paper_w: f32, page: &Json, wb: &gri
                 if !numeric {
                     let mut next = col.saturating_add(1);
                     while next <= last_col && x + span < body.right() {
-                        let neighbour = gridcraft_engine::core::CellRef::new(row, next);
+                        let neighbour = alt_xlsx_engine::core::CellRef::new(row, next);
                         let next_width = sh.col_width(next);
                         if !sh.value(neighbour).is_empty()
                             || (next_width > 0.0 && crate::grid::has_checkbox_format(wb, sheet_index, sh, neighbour, &mut cf))

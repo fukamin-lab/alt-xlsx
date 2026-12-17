@@ -1,8 +1,8 @@
 //! Evaluator tests for the non-metadata information functions.
 
-use gridcraft_dax::model::{DataModel, Measure, ModelColumn, ModelTable, Relationship};
-use gridcraft_dax::value::{Scalar, ScalarKey, TableValue};
-use gridcraft_dax::{Binder, Evaluator, FilterContext, parse_expression};
+use alt_xlsx_dax::model::{DataModel, Measure, ModelColumn, ModelTable, Relationship};
+use alt_xlsx_dax::value::{Scalar, ScalarKey, TableValue};
+use alt_xlsx_dax::{Binder, Evaluator, FilterContext, parse_expression};
 
 fn model() -> DataModel {
     let mut model = DataModel {

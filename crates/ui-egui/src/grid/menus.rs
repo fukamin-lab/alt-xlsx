@@ -25,7 +25,7 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
             if let Some(d) = d {
                 let wbm = Arc::make_mut(&mut d.wb);
                 if let Some(s) = wbm.sheet_mut(si) {
-                    s.autofilter = Some(gridcraft_engine::model::AutoFilter { range: r, criteria: vec![] });
+                    s.autofilter = Some(alt_xlsx_engine::model::AutoFilter { range: r, criteria: vec![] });
                 }
             }
         }
@@ -52,7 +52,7 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
             }
             ui.separator();
             ui.label(egui::RichText::new("Filter").strong());
-            let mut checks = app.grid.filter_checks.clone().unwrap_or_else(|| gridcraft_engine::cmd::data::filter_choices(&wb, si, col));
+            let mut checks = app.grid.filter_checks.clone().unwrap_or_else(|| alt_xlsx_engine::cmd::data::filter_choices(&wb, si, col));
             // A search narrows the list; Select All and Apply then only cover the matches.
             let mut search = app.grid.filter_search.clone();
             let field = ui.add(egui::TextEdit::singleline(&mut search).hint_text("Search").desired_width(f32::INFINITY));
@@ -78,7 +78,7 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
             });
             app.grid.filter_checks = Some(checks.clone());
             app.grid.filter_search.clone_from(&search);
-            let visible_checks: Vec<gridcraft_engine::cmd::data::FilterChoice> = checks
+            let visible_checks: Vec<alt_xlsx_engine::cmd::data::FilterChoice> = checks
                 .iter()
                 .cloned()
                 .map(|mut c| {
@@ -98,12 +98,12 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
                 let apply = ui.button("Apply");
                 app.grid.filter_buttons = vec![ascending.id, descending.id, clear.id, apply.id];
                 if apply.clicked() || (enter && any) {
-                    let mut merged = gridcraft_engine::cmd::data::filter_choices_selection(&wb, si, col, &visible_checks);
+                    let mut merged = alt_xlsx_engine::cmd::data::filter_choices_selection(&wb, si, col, &visible_checks);
                     for c in &mut merged {
                         c.checked &= matches(&c.label);
                     }
                     let active_checks: Vec<_> = merged.iter().map(|c| (c, c.checked)).collect();
-                    let p = gridcraft_engine::cmd::data::filter_choices_params(&col_to_letters(col), &active_checks);
+                    let p = alt_xlsx_engine::cmd::data::filter_choices_params(&col_to_letters(col), &active_checks);
                     let _ = app.run("data.filterBy", p);
                     close = true;
                 }
@@ -207,7 +207,7 @@ pub(super) fn context_menu(app: &mut SheetApp, ui: &mut egui::Ui) {
                                 let col = col_to_letters(a.col);
                                 let params =
                                     d.wb.active()
-                                        .map(|sh| gridcraft_engine::cmd::data::filter_by_cell_params(&d.wb, sh, a, &col))
+                                        .map(|sh| alt_xlsx_engine::cmd::data::filter_by_cell_params(&d.wb, sh, a, &col))
                                         .unwrap_or_else(|| json!({"column": col, "values": [], "blanks": true}));
                                 let has = d.wb.active().is_some_and(|sh| sh.autofilter.is_some());
                                 if !has {
@@ -264,7 +264,7 @@ fn show_details_offered(app: &mut SheetApp) -> bool {
     {
         return cells.as_ref().is_none_or(|c| c.contains(&cell));
     }
-    let cells = gridcraft_engine::pivot::detail_cells(&d.wb, pt, si).ok();
+    let cells = alt_xlsx_engine::pivot::detail_cells(&d.wb, pt, si).ok();
     let on = cells.as_ref().is_none_or(|c| c.contains(&cell));
     app.grid.show_details_cells = Some((key, cells));
     on
@@ -280,7 +280,7 @@ const DATE_FILL_MODES: [(&str, &str); 4] = [("Fill Days", "days"), ("Fill Weekda
 
 /// The fill modes the menus list for a fill from `src` on the active sheet.
 fn fill_modes(app: &SheetApp, src: RangeRef) -> Vec<(&'static str, &'static str)> {
-    let dates = app.session.active().is_some_and(|d| gridcraft_engine::fill::starts_with_date(&d.wb, d.wb.active_sheet(), src));
+    let dates = app.session.active().is_some_and(|d| alt_xlsx_engine::fill::starts_with_date(&d.wb, d.wb.active_sheet(), src));
     FILL_MODES.into_iter().chain(DATE_FILL_MODES.into_iter().filter(|_| dates)).collect()
 }
 
@@ -294,7 +294,7 @@ fn trend_fill_modes(app: &mut SheetApp, src: RangeRef, target: RangeRef) -> Vec<
     {
         return modes.clone();
     }
-    let (linear, growth) = gridcraft_engine::fill::trends_that_apply(&d.wb, d.wb.active_sheet(), src, target);
+    let (linear, growth) = alt_xlsx_engine::fill::trends_that_apply(&d.wb, d.wb.active_sheet(), src, target);
     let modes: Vec<(&'static str, &'static str)> = [("Linear Trend", "linearTrend", linear), ("Growth Trend", "growthTrend", growth)]
         .into_iter()
         .filter(|(_, _, applies)| *applies)
@@ -340,7 +340,7 @@ pub(super) fn fill_options_tag(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo,
         return;
     }
     let lang = crate::i18n::current(ui.ctx());
-    let resp = ui.interact(button, egui::Id::unique("gridcraft.fill_options_tag"), Sense::click()).on_hover_text(lang.tr("Auto Fill Options"));
+    let resp = ui.interact(button, egui::Id::unique("alt-xlsx.fill_options_tag"), Sense::click()).on_hover_text(lang.tr("Auto Fill Options"));
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, lang.tr("Auto Fill Options")));
     let t = Tokens::get(ui.ctx());
     let p = ui.painter();
@@ -369,14 +369,14 @@ pub(super) fn fill_options_tag(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo,
     if let Some(mode) = chosen {
         if let Err(e) = app.run("edit.undo", json!({})) {
             app.grid.fill_tag = None;
-            app.message = Some(("GridCraft".into(), crate::clean_error(&e)));
+            app.message = Some(("Alt-Xlsx".into(), crate::clean_error(&e)));
             return;
         }
         match app.run("edit.autoFill", json!({"source": tag.src.a1(), "target": tag.target.a1(), "mode": mode})) {
             Ok(_) => set_fill_tag(app, tag.src, tag.target),
             Err(e) => {
                 app.grid.fill_tag = None;
-                app.message = Some(("GridCraft".into(), crate::clean_error(&e)));
+                app.message = Some(("Alt-Xlsx".into(), crate::clean_error(&e)));
             }
         }
     }
@@ -405,7 +405,7 @@ pub(super) fn fill_menu(app: &mut SheetApp, ui: &mut egui::Ui, was_open: bool) {
                         let direction = if target.width() != src.width() { "rows" } else { "columns" };
                         app.open_dialog("series", json!({"direction": direction}));
                     } else if let Err(e) = app.run("edit.autoFill", json!({"source": src.a1(), "target": target.a1(), "mode": mode})) {
-                        app.message = Some(("GridCraft".into(), crate::clean_error(&e)));
+                        app.message = Some(("Alt-Xlsx".into(), crate::clean_error(&e)));
                     }
                 }
             }
@@ -476,7 +476,7 @@ pub(super) fn error_check_tag(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, 
         return;
     }
     let Some(active) = app.session.active().map(|d| d.selection.active) else { return };
-    if sh.cell(active).and_then(gridcraft_engine::cmd::formulas::number_stored_as_text).is_none() {
+    if sh.cell(active).and_then(alt_xlsx_engine::cmd::formulas::number_stored_as_text).is_none() {
         return;
     }
     let cell = geo.cell_rect(sh, active);
@@ -488,7 +488,7 @@ pub(super) fn error_check_tag(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, 
         return;
     }
     let lang = crate::i18n::current(ui.ctx());
-    let resp = ui.interact(tag, egui::Id::unique("gridcraft.error_check_tag"), Sense::click()).on_hover_text(lang.tr("Number Stored as Text"));
+    let resp = ui.interact(tag, egui::Id::unique("alt-xlsx.error_check_tag"), Sense::click()).on_hover_text(lang.tr("Number Stored as Text"));
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, lang.tr("Error checking options")));
     let t = Tokens::get(ui.ctx());
     let p = ui.painter();

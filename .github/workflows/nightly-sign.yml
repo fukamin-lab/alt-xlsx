@@ -1,4 +1,4 @@
-name: GridCraft release-ref nightly signer
+name: Alt-Xlsx release-ref nightly signer
 
 # Enabled for supervised manual dispatch on the dedicated nightly-signer branch, which only ever
 # fast-forwards to reviewed main commits (never the stable release branch).
@@ -18,7 +18,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: gridcraft-nightly-release
+  group: alt-xlsx-nightly-release
   cancel-in-progress: false
 
 jobs:
@@ -38,7 +38,7 @@ jobs:
     uses: storytold/craft-common-actions/.github/workflows/nightly-release.yml@main
     with:
       tooling-revision: main
-      app-name: gridcraft
+      app-name: alt-xlsx
       producer_run_id: ${{ inputs.producer_run_id }}
       producer_run_attempt: ${{ inputs.producer_run_attempt }}
     # Forward exactly the secrets the signer's sign steps read, named explicitly (never `inherit`),

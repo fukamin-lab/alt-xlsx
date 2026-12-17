@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nightly source-contract regression tests for GridCraft; local checks, not live API/crypto evidence."""
+"""Nightly source-contract regression tests for Alt-Xlsx; local checks, not live API/crypto evidence."""
 import base64
 import copy
 import hashlib
@@ -111,7 +111,7 @@ def assert_nightly_serialization(source):
         if row is None or row[1] in values:
             raise ValueError("malformed or duplicate nightly concurrency entry")
         values[row[1]] = row[2].rstrip()
-    if values != {"group": "gridcraft-nightly-release", "cancel-in-progress": "false"}:
+    if values != {"group": "alt-xlsx-nightly-release", "cancel-in-progress": "false"}:
         raise ValueError("nightly serialization must use its stable group and no cancellation")
 
 
@@ -241,8 +241,8 @@ class TrustedSourcePreparation(unittest.TestCase):
             ("cancel-in-progress: false", "cancel-in-progress: true"),
             ("cancel-in-progress: false", "cancel-in-progress: ${{ github.event_name == 'push' }}"),
             ("cancel-in-progress: false\n", ""),
-            ("group: gridcraft-nightly-release", "group: ${{ github.run_id }}"),
-            ("group: gridcraft-nightly-release", "group: release-${{ github.ref }}"),
+            ("group: alt-xlsx-nightly-release", "group: ${{ github.run_id }}"),
+            ("group: alt-xlsx-nightly-release", "group: release-${{ github.ref }}"),
             ("concurrency:\n", "concurrency: ${{ github.run_id }}\n"),
             ("concurrency:\n", "  concurrency:\n"),
         ):
@@ -820,7 +820,7 @@ class NightlySignerBranchTrustClosure(unittest.TestCase):
         (_, guard), = job_conditions(sign.split("\njobs:\n", 1)[1])
         self.assertIn("github.ref == 'refs/heads/" + SIGNER_BRANCH + "'", guard)
         self.assertNotIn("refs/heads/release", sign, "the signer no longer runs on the stable branch")
-        self.assertEqual(re.findall(r"(?m)^      app-name: (\S+)$", sign), ["gridcraft"], "the shared signer needs the reviewed registry app")
+        self.assertEqual(re.findall(r"(?m)^      app-name: (\S+)$", sign), ["alt-xlsx"], "the shared signer needs the reviewed registry app")
         self.assertTrue(DISPATCHER.exists(), "scheduled nightly requires the completion dispatcher")
         dispatcher = DISPATCHER.read_text()
         producer_name = re.findall(r"(?m)^name: (.+)$", (ROOT / ".github/workflows/nightly.yml").read_text())[0]

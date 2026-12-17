@@ -5,10 +5,10 @@
 
 use egui::{Event, Shape, pos2, vec2};
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use gridcraft_engine::Session;
-use gridcraft_ui_egui::SheetApp;
-use gridcraft_ui_egui::i18n::Language;
-use gridcraft_ui_egui::theme::Tokens;
+use alt_xlsx_engine::Session;
+use alt_xlsx_ui_egui::SheetApp;
+use alt_xlsx_ui_egui::i18n::Language;
+use alt_xlsx_ui_egui::theme::Tokens;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

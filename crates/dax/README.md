@@ -1,22 +1,22 @@
-# gridcraft-dax
+# alt-xlsx-dax
 
-The DAX language for GridCraft: a tokenizer, a Pratt parser, a syntax tree, a canonical printer,
+The DAX language for Alt-Xlsx: a tokenizer, a Pratt parser, a syntax tree, a canonical printer,
 the function catalog for every dax.guide category with static call validation, the static type surface (types,
 literals, inference and operator result tables), the full DAX statement/query grammar, a model
 evaluator, a columnar model store and a model-backed PivotTable renderer. It has no dependency on
-the GridCraft engine.
+the Alt-Xlsx engine.
 
 ```rust
-use gridcraft_dax::{ParseError, parse_expression, print_expression};
+use alt_xlsx_dax::{ParseError, parse_expression, print_expression};
 
 fn main() -> Result<(), ParseError> {
     let expr = parse_expression("1 + 2 * 3")?;
     assert_eq!(print_expression(&expr), "1 + 2 * 3");
 
-    let query = gridcraft_dax::parse_query(
+    let query = alt_xlsx_dax::parse_query(
         "DEFINE MEASURE Sales[Margin] = [Sales Amount] - [Total Cost] EVALUATE Sales ORDER BY [Margin] DESC",
     )?;
-    assert!(gridcraft_dax::print_query(&query).starts_with("DEFINE\n    MEASURE Sales[Margin] ="));
+    assert!(alt_xlsx_dax::print_query(&query).starts_with("DEFINE\n    MEASURE Sales[Margin] ="));
     Ok(())
 }
 ```
@@ -293,7 +293,7 @@ markers), exact `overloads` (fixed or variadic), `return_type`, `flags` (`iterat
 `not_recommended`, `excel_compatible`, `direct_query_limited`), `sugar_of`, `blank_policy`,
 `description` and `examples`. Every example in the catalog parses with `parse_expression`.
 
-Descriptions and examples are original summaries written for GridCraft. Microsoft's DAX function
+Descriptions and examples are original summaries written for Alt-Xlsx. Microsoft's DAX function
 documentation is a behavioural reference only: no sentence, definition or sample argument list is
 copied from it (or from dax.guide, which republishes Microsoft's wording). Write what the function
 returns, what its arguments mean and which edge case it handles, in the project's own voice.
@@ -423,8 +423,8 @@ array; a family that is not linked reports the catalogued call as not implemente
 ## Example
 
 ```sh
-cargo run -p gridcraft-dax --example parse -- "1 + 2 * 3"
-cargo run -p gridcraft-dax --example parse -- "EVALUATE SUM('Sales'[Amount])"
-cargo run -p gridcraft-dax --example parse -- "DEFINE MEASURE Sales[M] = SUM(Sales[Amount]) EVALUATE Sales ORDER BY [M] DESC"
-echo 'NOT TRUE || FALSE && TRUE' | cargo run -p gridcraft-dax --example parse
+cargo run -p alt-xlsx-dax --example parse -- "1 + 2 * 3"
+cargo run -p alt-xlsx-dax --example parse -- "EVALUATE SUM('Sales'[Amount])"
+cargo run -p alt-xlsx-dax --example parse -- "DEFINE MEASURE Sales[M] = SUM(Sales[Amount]) EVALUATE Sales ORDER BY [M] DESC"
+echo 'NOT TRUE || FALSE && TRUE' | cargo run -p alt-xlsx-dax --example parse
 ```

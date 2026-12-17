@@ -2,8 +2,8 @@
 
 use std::collections::HashMap;
 
-use gridcraft_core::parse::parse_number_text_in;
-use gridcraft_core::{CellError, Value, number_to_text};
+use alt_xlsx_core::parse::parse_number_text_in;
+use alt_xlsx_core::{CellError, Value, number_to_text};
 
 use crate::criteria::wildcard_find;
 use crate::util::{
@@ -58,7 +58,7 @@ fn concatenate(a: &[Arg], _c: &mut dyn Ctx) -> R<Value> {
             out.push_str(&piece);
         }
     }
-    text_val(gridcraft_core::cap_text(out))
+    text_val(alt_xlsx_core::cap_text(out))
 }
 
 fn check_calc(s: String) -> R<Value> {
@@ -1150,7 +1150,7 @@ pub(crate) fn specs() -> Vec<FnSpec> {
 
 #[cfg(test)]
 mod tests {
-    use gridcraft_core::{CellError, Value};
+    use alt_xlsx_core::{CellError, Value};
 
     /// The pieces expand exactly as `regex::Captures::expand` does.
     #[test]
@@ -1246,7 +1246,7 @@ mod tests {
     /// win, in argument order.
     #[test]
     fn textjoin_stops_at_the_text_cap() {
-        use gridcraft_core::Array;
+        use alt_xlsx_core::Array;
         let long = tv(&"x".repeat(32_767));
         let many = || av(Array::filled(100_000, 1, long.clone()).into());
         is_err(ev("TEXTJOIN", vec![t(","), b(true), many()]), CellError::Calc);

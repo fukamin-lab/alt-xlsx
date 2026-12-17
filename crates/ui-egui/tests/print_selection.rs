@@ -2,8 +2,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use egui_kittest::kittest::Queryable as _;
-use gridcraft_engine::Session;
-use gridcraft_ui_egui::{Services, SheetApp};
+use alt_xlsx_engine::Session;
+use alt_xlsx_ui_egui::{Services, SheetApp};
 use serde_json::json;
 
 fn contains(hay: &[u8], needle: &str) -> bool {

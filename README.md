@@ -1,4 +1,4 @@
-# SheetCraft（仮名）
+# Alt-Xlsx
 
 本ソフトは、ArtCraft Team が作成した GridCraft（MIT OR Apache-2.0 ライセンス）を基にした改変版です。ArtCraft の製品ではありません。
 

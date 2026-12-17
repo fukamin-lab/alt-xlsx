@@ -1,7 +1,7 @@
 //! Integration tests for the date and time catalog.
 
-use gridcraft_dax::functions::{FunctionCategory, FunctionSpec, ParamKind, ReturnType, catalog, lookup};
-use gridcraft_dax::{Expr, ExprKind, ValidationErrorKind, parse_expression, validate_call, validate_expression};
+use alt_xlsx_dax::functions::{FunctionCategory, FunctionSpec, ParamKind, ReturnType, catalog, lookup};
+use alt_xlsx_dax::{Expr, ExprKind, ValidationErrorKind, parse_expression, validate_call, validate_expression};
 
 const FUNCTIONS: [(&str, usize, usize); 24] = [
     ("CALENDAR", 2, 2),
@@ -48,7 +48,7 @@ fn spec(name: &str) -> &'static FunctionSpec {
     }
 }
 
-fn call_errors(src: &str) -> Vec<gridcraft_dax::ValidationError> {
+fn call_errors(src: &str) -> Vec<alt_xlsx_dax::ValidationError> {
     let expr = parse(src);
     match &expr.kind {
         ExprKind::Call(call) => validate_call(call),

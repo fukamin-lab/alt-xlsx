@@ -1,0 +1,26 @@
+[package]
+name = "alt-xlsx-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Alt-Xlsx command line: inspect, convert, evaluate, script and serve MCP without a window"
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "alt-xlsx-cli"
+path = "src/main.rs"
+
+[dependencies]
+alt-xlsx-sandbox = { workspace = true }
+alt-xlsx-engine = { workspace = true }
+alt-xlsx-mcp = { workspace = true }
+# `mcp`: the closed-app choice and starting the desktop app beside the CLI.
+craft-control = { workspace = true, features = ["agents"] }
+serde_json = { workspace = true }
+log = { workspace = true }
+# `check`: validating the packages Alt-Xlsx writes (content types, relationships).
+zip = { workspace = true }
+quick-xml = { workspace = true }

@@ -1,8 +1,8 @@
 //! Evaluator tests for bitwise integer operations and `IF.EAGER`.
 
-use gridcraft_dax::model::DataModel;
-use gridcraft_dax::value::Scalar;
-use gridcraft_dax::{Binder, Evaluator, parse_expression};
+use alt_xlsx_dax::model::DataModel;
+use alt_xlsx_dax::value::Scalar;
+use alt_xlsx_dax::{Binder, Evaluator, parse_expression};
 
 fn model() -> DataModel {
     DataModel { tables: vec![], relationships: vec![], measures: vec![] }

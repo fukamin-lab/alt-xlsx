@@ -3,7 +3,7 @@ name: Dispatch release-ref nightly
 # Keep the original event visible while the dispatch job is disabled in this build.
 on:
   workflow_run:
-    workflows: [GridCraft unsigned nightly]
+    workflows: [Alt-Xlsx unsigned nightly]
     types: [completed]
     branches: [main]
 

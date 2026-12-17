@@ -292,7 +292,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options" => "Opciones",
         "Account" => "Cuenta",
         "Product Information" => "Información del producto",
-        "About GridCraft" => "Acerca de GridCraft",
+        "About Alt-Xlsx" => "Acerca de Alt-Xlsx",
         "Version" => "Versión",
         "Platform" => "Plataforma",
         "Licence" => "Licencia",
@@ -393,7 +393,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Command\nPalette" => "Paleta de\ncomandos",
         "Agent\nControl" => "Control\ndel agente",
         "Action\nJournal" => "Registro\nde acciones",
-        "About\nGridCraft" => "Acerca de\nGridCraft",
+        "About\nAlt-Xlsx" => "Acerca de\nAlt-Xlsx",
         "Share" => "Compartir",
         "Add Chart\nElement" => "Agregar elemento\nde gráfico",
         "Change\nChart Type" => "Cambiar tipo\nde gráfico",
@@ -535,8 +535,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Show" => "Mostrar",
         "Collapse dialog" => "Contraer diálogo",
         "Expand dialog" => "Expandir diálogo",
-        "This workbook has a PivotTable with a Distinct Count value field. In the .xlsx file it is stored as a plain Count plus a marker that only GridCraft reads, so Excel's Refresh turns it into a plain count." => {
-            "Este libro tiene una tabla dinámica con un campo de valor «Recuento distinto». En el archivo .xlsx se guarda como un Recuento normal con una marca que solo lee GridCraft; Actualizar en Excel lo convierte en un recuento normal."
+        "This workbook has a PivotTable with a Distinct Count value field. In the .xlsx file it is stored as a plain Count plus a marker that only Alt-Xlsx reads, so Excel's Refresh turns it into a plain count." => {
+            "Este libro tiene una tabla dinámica con un campo de valor «Recuento distinto». En el archivo .xlsx se guarda como un Recuento normal con una marca que solo lee Alt-Xlsx; Actualizar en Excel lo convierte en un recuento normal."
         }
         "Distinct Count" => "Recuento distinto",
         "A calculated field can't use Distinct Count." => "Un campo calculado no puede usar «Recuento distinto».",

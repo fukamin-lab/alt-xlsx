@@ -9,9 +9,9 @@
 //! external addresses; only the host, after showing the address and getting OK from the user,
 //! opens one through [`crate::Session::open_confirmed_link`], which no command reaches.
 
-use gridcraft_core::{CellRef, RangeRef};
-use gridcraft_formula::Expr;
-use gridcraft_model::{Hyperlink, Workbook};
+use alt_xlsx_core::{CellRef, RangeRef};
+use alt_xlsx_formula::Expr;
+use alt_xlsx_model::{Hyperlink, Workbook};
 use serde_json::{Value as Json, json};
 
 use crate::{EngineError, Result, Session, UiRequest};
@@ -101,9 +101,9 @@ pub fn cell_link(wb: &Workbook, sheet: usize, at: CellRef) -> Option<Hyperlink> 
     if name != "HYPERLINK" {
         return None;
     }
-    let value = gridcraft_calc::evaluate_expr(wb, sheet, at, args.first()?);
+    let value = alt_xlsx_calc::evaluate_expr(wb, sheet, at, args.first()?);
     let target = value.display().trim().to_string();
-    if target.is_empty() || matches!(value, gridcraft_core::Value::Error(_)) {
+    if target.is_empty() || matches!(value, alt_xlsx_core::Value::Error(_)) {
         return None;
     }
     // a defined name or a table of that spelling (`sales.data`) stays an internal target

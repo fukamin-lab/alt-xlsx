@@ -1,8 +1,8 @@
 //! Integration tests for the time-intelligence totals and balance evaluator functions.
 
-use gridcraft_dax::model::{DataModel, Measure, ModelColumn, ModelTable, Relationship};
-use gridcraft_dax::value::{Scalar, ScalarKey};
-use gridcraft_dax::{BoundExpr, Evaluator, FilterContext, Literal, lookup};
+use alt_xlsx_dax::model::{DataModel, Measure, ModelColumn, ModelTable, Relationship};
+use alt_xlsx_dax::value::{Scalar, ScalarKey};
+use alt_xlsx_dax::{BoundExpr, Evaluator, FilterContext, Literal, lookup};
 
 /// The calendar date of a whole-day Excel/OLE serial, via `chrono`.
 fn date_of(value: f64) -> chrono::NaiveDate {

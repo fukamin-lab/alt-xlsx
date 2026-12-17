@@ -29,16 +29,16 @@ pub(super) fn table_gallery(app: &mut SheetApp, ui: &mut Ui, cmd: &str) {
 
 /// A style's gallery thumbnail: a 5x5 table (header row, banded rows) painted cell by cell from
 /// the same look the grid uses.
-pub(super) fn paint_table_swatch(ui: &Ui, r: Rect, wb: &gridcraft_engine::model::Workbook, style: &str) {
+pub(super) fn paint_table_swatch(ui: &Ui, r: Rect, wb: &alt_xlsx_engine::model::Workbook, style: &str) {
     use egui::emath::GuiRounding;
-    use gridcraft_engine::tables::{TableParts, cell_look, look};
+    use alt_xlsx_engine::tables::{TableParts, cell_look, look};
     let lk = look(style);
     let parts = TableParts { header_row: true, totals_row: false, banded_rows: true, banded_cols: false, first_col: false, last_col: false };
-    let res = |c: gridcraft_engine::model::Color| c.resolve(&wb.theme).map(theme::color32);
+    let res = |c: alt_xlsx_engine::model::Color| c.resolve(&wb.theme).map(theme::color32);
     let p = ui.painter();
     let t = Tokens::get(ui.ctx());
     p.rect_filled(r, 0.0, t.grid_bg);
-    let line = |l: gridcraft_engine::model::BorderLine| if l.is_none() { None } else { Some(res(l.color).unwrap_or(t.cell_text)) };
+    let line = |l: alt_xlsx_engine::model::BorderLine| if l.is_none() { None } else { Some(res(l.color).unwrap_or(t.cell_text)) };
     let n = 5u32;
     let (cw, rh) = (r.width() / n as f32, r.height() / n as f32);
     // Cell edges on whole pixels keep the lines crisp and the rows evenly spaced.
@@ -54,7 +54,7 @@ pub(super) fn paint_table_swatch(ui: &Ui, r: Rect, wb: &gridcraft_engine::model:
             }
             let b = cl.borders;
             // Excel centres the dash in the space inside the cell's own lines, across about half of it.
-            let inset = |l: gridcraft_engine::model::BorderLine| if l.is_none() { 0.0 } else { 1.0 };
+            let inset = |l: alt_xlsx_engine::model::BorderLine| if l.is_none() { 0.0 } else { 1.0 };
             let inner = Rect::from_min_max(
                 pos2(cr.left() + inset(b.left), cr.top() + inset(b.top)),
                 pos2(cr.right() - inset(b.right), cr.bottom() - inset(b.bottom)),
@@ -124,14 +124,14 @@ pub(super) fn cell_style_gallery(app: &mut SheetApp, ui: &mut Ui) {
                 // The built-in style keeps its English name: it is stored in the workbook and sent
                 // by `home.cellStyle`, so only the painted label is translated.
                 let label = app.ui.language.tr(n);
-                let st = gridcraft_engine::cmd::format::builtin_cell_style(n, &wb.theme).unwrap_or_default();
+                let st = alt_xlsx_engine::cmd::format::builtin_cell_style(n, &wb.theme).unwrap_or_default();
                 let (r, resp) = ui.allocate_exact_size(vec2(82.0, 24.0), Sense::click());
                 resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
                 let fill = st
                     .fill
                     .fg
                     .resolve(&wb.theme)
-                    .filter(|_| st.fill.pattern != gridcraft_engine::model::PatternType::None)
+                    .filter(|_| st.fill.pattern != alt_xlsx_engine::model::PatternType::None)
                     .map(theme::color32)
                     .unwrap_or(t.grid_bg);
                 ui.painter().rect_filled(r, 0.0, fill);
@@ -192,7 +192,7 @@ mod tests {
     /// the English built-in names stay what `home.cellStyle` receives.
     #[test]
     fn gallery_labels_are_translated() {
-        let mut session = gridcraft_engine::Session::new();
+        let mut session = alt_xlsx_engine::Session::new();
         session.new_workbook();
         let mut app = SheetApp::new(session, Default::default());
         app.run("app.language.set", serde_json::json!({"language": "ja"})).unwrap();
@@ -215,7 +215,7 @@ mod tests {
     /// English built-in style (`home.cellStyle`'s key), not the painted translation (#4249).
     #[test]
     fn gallery_swatches_are_named_buttons_and_activate_their_builtin_style() {
-        let mut session = gridcraft_engine::Session::new();
+        let mut session = alt_xlsx_engine::Session::new();
         session.new_workbook();
         let mut app = SheetApp::new(session, Default::default());
         app.run("app.language.set", json!({"language": "ja"})).unwrap();

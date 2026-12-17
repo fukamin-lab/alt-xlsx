@@ -1,5 +1,5 @@
-//! GridCraft's egui frontend: an Excel-style window (title bar with Quick Access Toolbar,
-//! ribbon, formula bar, grid, sheet tabs, status bar) over `gridcraft-engine`.
+//! Alt-Xlsx's egui frontend: an Excel-style window (title bar with Quick Access Toolbar,
+//! ribbon, formula bar, grid, sheet tabs, status bar) over `alt-xlsx-engine`.
 //!
 //! The UI is thin: it reads engine state and acts through [`SheetApp::run`] (engine commands by
 //! id). Everything it can do is also reachable over the control channel ([`control`]).
@@ -66,8 +66,8 @@ pub use window_ui::WindowUi;
 
 use std::collections::HashMap;
 
-use gridcraft_engine::core::{CellRef, RangeRef};
-use gridcraft_engine::{Session, UiRequest};
+use alt_xlsx_engine::core::{CellRef, RangeRef};
+use alt_xlsx_engine::{Session, UiRequest};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 
@@ -217,7 +217,7 @@ impl UiState {
 }
 
 /// A dismissible bar under the ribbon, in the spirit of Excel's message bar. Used to tell the
-/// user what an opened file carried that GridCraft handled differently (e.g. preserved macros).
+/// user what an opened file carried that Alt-Xlsx handled differently (e.g. preserved macros).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notice {
     pub text: String,
@@ -234,12 +234,12 @@ pub struct Perf {
     last: f64,
 }
 
-/// The folders an agent's requests may use (`gridcraft_engine::file_access`).
+/// The folders an agent's requests may use (`alt_xlsx_engine::file_access`).
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) type AgentRoots = std::sync::Arc<gridcraft_engine::file_access::AutomationRoots>;
+pub(crate) type AgentRoots = std::sync::Arc<alt_xlsx_engine::file_access::AutomationRoots>;
 /// Each open workbook by document uid, to tell later which ones changed.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) type WorkbookSnapshot = Vec<(u64, std::sync::Arc<gridcraft_engine::model::Workbook>)>;
+pub(crate) type WorkbookSnapshot = Vec<(u64, std::sync::Arc<alt_xlsx_engine::model::Workbook>)>;
 
 pub struct SheetApp {
     pub session: Session,
@@ -282,11 +282,11 @@ pub struct SheetApp {
     /// applied: the app's passes run confined to them until that input is gone
     /// (`control::poll_agents`).
     #[cfg(not(target_arch = "wasm32"))]
-    pub agent_input: Option<std::sync::Arc<gridcraft_engine::file_access::AutomationRoots>>,
+    pub agent_input: Option<std::sync::Arc<alt_xlsx_engine::file_access::AutomationRoots>>,
     /// Workbooks an agent changed since they were last saved, with that agent's folders: AutoSave
     /// writes them only inside those folders (`autosave`).
     #[cfg(not(target_arch = "wasm32"))]
-    pub agent_changed: std::collections::HashMap<u64, std::sync::Arc<gridcraft_engine::file_access::AutomationRoots>>,
+    pub agent_changed: std::collections::HashMap<u64, std::sync::Arc<alt_xlsx_engine::file_access::AutomationRoots>>,
     /// Each workbook as it was when the agent's queued input last started a frame, to see what
     /// that input changed.
     #[cfg(not(target_arch = "wasm32"))]
@@ -336,21 +336,21 @@ pub struct SheetApp {
     /// current input instead of reusing a stale recorded value.
     pub(crate) capture_geometry_from_raw: bool,
     /// The floating object selected on the sheet (chart, picture, shape, equation or slicer).
-    pub selected_object: Option<gridcraft_engine::model::ObjRef>,
+    pub selected_object: Option<alt_xlsx_engine::model::ObjRef>,
     /// Rendered charts kept between frames ([`chartcache`]).
     pub(crate) chart_cache: std::sync::Mutex<chartcache::ChartCache>,
-    /// The system clipboard's text when GridCraft last copied without publishing to it (a
+    /// The system clipboard's text when Alt-Xlsx last copied without publishing to it (a
     /// control-channel or MCP `edit.copy`/`edit.cut`). While the system clipboard still holds this
-    /// text, GridCraft's copy is the newer one and Paste uses it.
+    /// text, Alt-Xlsx's copy is the newer one and Paste uses it.
     clipboard_text_at_copy: Option<String>,
-    /// The system clipboard's text right after GridCraft's last cut (the published text, or the
+    /// The system clipboard's text right after Alt-Xlsx's last cut (the published text, or the
     /// text noted for an unpublished cut); `None` after a copy, or once the clipboard is seen
     /// holding other text. Once the cut has been pasted, Paste leaves this text alone.
     cut_text: Option<String>,
     /// Save losses the user said yes to, per document uid: saving asks again only about others.
-    accepted_losses: std::collections::HashMap<u64, gridcraft_engine::cmd::file::SaveLosses>,
+    accepted_losses: std::collections::HashMap<u64, alt_xlsx_engine::cmd::file::SaveLosses>,
     /// The losses AutoSave last held back for, per document uid, so it says so once.
-    held_losses: std::collections::HashMap<u64, gridcraft_engine::cmd::file::SaveLosses>,
+    held_losses: std::collections::HashMap<u64, alt_xlsx_engine::cmd::file::SaveLosses>,
     /// What follows the save being run, until a question holds that save back and takes it along.
     after_save: Option<state::AfterSave>,
     /// A run of Tabs: (doc uid, sheet, column it started in, cell the last Tab landed on).
@@ -383,10 +383,10 @@ pub struct SheetApp {
     pub native_windows: bool,
     /// View › Arrange All's layout and windows, waiting for the native windows to move.
     pub arrange_windows: Option<(String, Vec<u64>)>,
-    /// The framework dialogs GridCraft keeps as values, run once per frame
-    /// after GridCraft's own UI in the root window's pass.
+    /// The framework dialogs Alt-Xlsx keeps as values, run once per frame
+    /// after Alt-Xlsx's own UI in the root window's pass.
     pub framework_dialogs: craft_ui::dialog::DialogHost,
-    /// Who GridCraft is to the framework's dialogs.
+    /// Who Alt-Xlsx is to the framework's dialogs.
     framework_host: std::sync::Arc<craft_host::Host>,
 }
 
@@ -417,7 +417,7 @@ mod viewport_command_tests {
     #[test]
     fn window_commands_queue_viewport_commands_without_a_workbook() {
         use egui::ViewportCommand;
-        let mut a = crate::SheetApp::new(gridcraft_engine::Session::new(), crate::Services::default());
+        let mut a = crate::SheetApp::new(alt_xlsx_engine::Session::new(), crate::Services::default());
         for (id, params, expected) in [
             ("ui.window.minimize", serde_json::json!({}), ViewportCommand::Minimized(true)),
             ("ui.window.maximize", serde_json::json!({"on": true}), ViewportCommand::Maximized(true)),

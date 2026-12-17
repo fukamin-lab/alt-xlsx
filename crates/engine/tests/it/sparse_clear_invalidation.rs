@@ -1,7 +1,7 @@
 //! Clearing a large sparse selection must invalidate every changed cell (issue #1032).
 
-use gridcraft_core::{CellError, CellRef, Value};
-use gridcraft_engine::Session;
+use alt_xlsx_core::{CellError, CellRef, Value};
+use alt_xlsx_engine::Session;
 use serde_json::json;
 
 fn value(s: &Session, address: &str) -> Value {

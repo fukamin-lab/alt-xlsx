@@ -42,7 +42,7 @@ pub(in super::super) fn go_to(s: &mut Session, p: &Json) -> Result<Json> {
     let out = selection_set(s, &json!({"sheet": sheet, "range": range}))?;
     if bool_param(p, "record") == Some(true) && !named {
         let d = s.doc_mut()?;
-        let prefix = gridcraft_core::quote_sheet(&d.wb.sheet(sheet).map(|sh| sh.name.clone()).unwrap_or_default());
+        let prefix = alt_xlsx_core::quote_sheet(&d.wb.sheet(sheet).map(|sh| sh.name.clone()).unwrap_or_default());
         let entry = areas.iter().map(|r| format!("{prefix}!{}", r.a1())).collect::<Vec<_>>().join(",");
         d.go_to_recent.retain(|r| !r.eq_ignore_ascii_case(&entry));
         d.go_to_recent.insert(0, entry);
@@ -84,7 +84,7 @@ pub(super) fn reference_parts(text: &str) -> impl Iterator<Item = &str> {
 /// workbook full of names that alias other names would otherwise scan every name for every alias
 /// of every name.
 struct Resolver<'a> {
-    wb: &'a gridcraft_model::Workbook,
+    wb: &'a alt_xlsx_model::Workbook,
     /// Indexes into `wb.names` by scope and folded name, in workbook order.
     by_name: std::collections::HashMap<(Option<usize>, String), Vec<usize>>,
     /// [`Resolver::name_areas`] without areas, by name index, sheet and depth: the target sheet
@@ -93,10 +93,10 @@ struct Resolver<'a> {
 }
 
 impl<'a> Resolver<'a> {
-    fn new(wb: &'a gridcraft_model::Workbook) -> Self {
+    fn new(wb: &'a alt_xlsx_model::Workbook) -> Self {
         let mut by_name: std::collections::HashMap<(Option<usize>, String), Vec<usize>> = std::collections::HashMap::new();
         for (i, n) in wb.names.iter().enumerate() {
-            by_name.entry((n.scope, gridcraft_formula::fold_name(&n.name))).or_default().push(i);
+            by_name.entry((n.scope, alt_xlsx_formula::fold_name(&n.name))).or_default().push(i);
         }
         Self { wb, by_name, memo: std::collections::HashMap::new() }
     }
@@ -105,7 +105,7 @@ impl<'a> Resolver<'a> {
     /// Names `same` accepts fold alike, so only that bucket is checked.
     fn find(&self, scope: Option<usize>, body: &str, same: impl Fn(&str, &str) -> bool) -> Option<usize> {
         self.by_name
-            .get(&(scope, gridcraft_formula::fold_name(body)))?
+            .get(&(scope, alt_xlsx_formula::fold_name(body)))?
             .iter()
             .copied()
             .find(|&i| self.wb.names.get(i).is_some_and(|n| same(&n.name, body)))
@@ -133,7 +133,7 @@ impl<'a> Resolver<'a> {
         }
         // As `Workbook::name`: the sheet's own name, else the workbook's.
         let name = match prefix {
-            Some(_) => self.find(Some(on), body, gridcraft_formula::same_name),
+            Some(_) => self.find(Some(on), body, alt_xlsx_formula::same_name),
             None => self.find(Some(sheet), body, str::eq_ignore_ascii_case).or_else(|| self.find(None, body, str::eq_ignore_ascii_case)),
         };
         if let Some(i) = name {
@@ -193,9 +193,9 @@ impl<'a> Resolver<'a> {
 /// of every sheet, in alphabetical order. A name scoped to another sheet is written `Sheet2!Name`,
 /// and the active sheet's own name hides the workbook name it shares. Hidden names and names that
 /// do not refer to a range are left out.
-pub fn go_to_names(wb: &gridcraft_model::Workbook, sheet: usize) -> Vec<String> {
+pub fn go_to_names(wb: &alt_xlsx_model::Workbook, sheet: usize) -> Vec<String> {
     let own: std::collections::HashSet<String> =
-        wb.names.iter().filter(|n| n.scope == Some(sheet)).map(|n| gridcraft_formula::fold_name(&n.name)).collect();
+        wb.names.iter().filter(|n| n.scope == Some(sheet)).map(|n| alt_xlsx_formula::fold_name(&n.name)).collect();
     let mut names = Resolver::new(wb);
     let mut out: Vec<String> = wb
         .names
@@ -203,14 +203,14 @@ pub fn go_to_names(wb: &gridcraft_model::Workbook, sheet: usize) -> Vec<String> 
         .enumerate()
         .filter(|(i, n)| !n.hidden && names.name_areas(*i, sheet, 0, None).is_some())
         .filter_map(|(_, n)| match n.scope {
-            None if own.contains(&gridcraft_formula::fold_name(&n.name)) => None,
+            None if own.contains(&alt_xlsx_formula::fold_name(&n.name)) => None,
             None => Some(n.name.clone()),
             Some(s) if s == sheet => Some(n.name.clone()),
-            Some(s) => Some(format!("{}!{}", gridcraft_core::quote_sheet(&wb.sheet(s)?.name), n.name)),
+            Some(s) => Some(format!("{}!{}", alt_xlsx_core::quote_sheet(&wb.sheet(s)?.name), n.name)),
         })
         .collect();
-    out.sort_by_cached_key(|n| gridcraft_formula::fold_name(n));
-    out.dedup_by(|a, b| gridcraft_formula::same_name(a, b));
+    out.sort_by_cached_key(|n| alt_xlsx_formula::fold_name(n));
+    out.dedup_by(|a, b| alt_xlsx_formula::same_name(a, b));
     out
 }
 

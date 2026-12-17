@@ -15,21 +15,21 @@ function Get-NightlyArchiveSpec([string] $Version, [string] $Arch) {
   if ($Arch -ne 'x64') { throw 'nightly-v1 supports only Windows x86_64' }
   if (-not $Version -or $Version -cnotmatch '^\d+\.\d+\.\d+-nightly\.\d{8}\.\d+\.\d+\.g[0-9a-f]{12}\z') { throw 'invalid nightly artifact version' }
   return @{
-    Archive = "gridcraft-$Version-windows-x86_64-nightly.zip"
-    UnsignedArchive = "gridcraft-$Version-windows-x86_64-nightly.unsigned.zip"
-    Executables = @('gridcraft.exe')
+    Archive = "alt-xlsx-$Version-windows-x86_64-nightly.zip"
+    UnsignedArchive = "alt-xlsx-$Version-windows-x86_64-nightly.unsigned.zip"
+    Executables = @('alt-xlsx.exe')
     Channel = 'nightly-v1'
-    AppId = 'ai.storyteller.gridcraft.nightly-v1'
+    AppId = 'io.github.fukaminlab.altxlsx.nightly-v1'
   }
 }
 
 # The same source identity the Linux helper enforces (nightly-common.sh): the version names the
 # commit being built, the date is the original run's, and the tree is clean.
 function Assert-NightlySource([string] $Version, [string] $Sha, [string] $BuildDate, [string] $Head, [string] $Status) {
-  if ($Sha -cnotmatch '^[0-9a-f]{40}\z') { throw 'an exact source commit is required (GRIDCRAFT_BUILD_SHA)' }
+  if ($Sha -cnotmatch '^[0-9a-f]{40}\z') { throw 'an exact source commit is required (ALT_XLSX_BUILD_SHA)' }
   if ($Version -cnotmatch '^\d+\.\d+\.\d+-nightly\.\d{8}\.\d+\.\d+\.g[0-9a-f]{12}\z') { throw 'invalid nightly artifact version' }
   if ($Version.Substring($Version.Length - 12) -cne $Sha.Substring(0, 12)) { throw 'version/source commit mismatch' }
-  if ($BuildDate -cnotmatch '^\d{4}-\d{2}-\d{2}\z') { throw 'the original run-created UTC date is required (GRIDCRAFT_BUILD_DATE)' }
+  if ($BuildDate -cnotmatch '^\d{4}-\d{2}-\d{2}\z') { throw 'the original run-created UTC date is required (ALT_XLSX_BUILD_DATE)' }
   $versionDate = ($Version -split '-nightly\.', 2)[1].Substring(0, 8)
   if ($BuildDate.Replace('-', '') -cne $versionDate) { throw 'version/original-run date mismatch' }
   if ($Head -cne $Sha) { throw 'prepared source is not the checked-out commit' }
@@ -45,7 +45,7 @@ function Get-NightlySourceState([string] $RepositoryRoot) {
 }
 
 function Assert-NightlyFlavor([string] $ProductName, [string] $VersionOutput, [string] $ExpectedVersion) {
-  if ($ProductName -ne 'GridCraft Nightly' -or $VersionOutput -cne "GridCraft $ExpectedVersion (nightly-v1)") {
+  if ($ProductName -ne 'Alt-Xlsx Nightly' -or $VersionOutput -cne "Alt-Xlsx $ExpectedVersion (nightly-v1)") {
     throw 'the executable is not the compiled nightly-v1 flavor'
   }
 }
@@ -67,7 +67,7 @@ function Copy-NightlyNotices([string] $RepositoryRoot, [string] $FontRepository,
 }
 
 if ($FunctionsOnly) { return }
-if (-not $env:GRIDCRAFT_VERSION -or $Version -cne $env:GRIDCRAFT_VERSION) { throw 'nightly-v1 requires explicit GRIDCRAFT_VERSION, not the Cargo version fallback' }
+if (-not $env:ALT_XLSX_VERSION -or $Version -cne $env:ALT_XLSX_VERSION) { throw 'nightly-v1 requires explicit ALT_XLSX_VERSION, not the Cargo version fallback' }
 $Spec = Get-NightlyArchiveSpec $Version $Arch
 if ($SkipBuild) { throw 'nightly-v1 forbids -SkipBuild; the executable flavor must be built in this operation' }
 if ($Target -ne 'x86_64-pc-windows-msvc') { throw 'nightly-v1 target must be x86_64-pc-windows-msvc' }
@@ -76,24 +76,24 @@ if (-not $BuildOnly) { throw 'Nightly compilation requires -BuildOnly; final arc
 & (Join-Path $PSScriptRoot 'sign.ps1') -CheckBuildEnvironment
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Source = Get-NightlySourceState $Root
-Assert-NightlySource $Version $env:GRIDCRAFT_BUILD_SHA $env:GRIDCRAFT_BUILD_DATE $Source.Head $Source.Status
-# build.rs reads GRIDCRAFT_BUILD_CHANNEL and GRIDCRAFT_VERSION from the environment: that pair is
+Assert-NightlySource $Version $env:ALT_XLSX_BUILD_SHA $env:ALT_XLSX_BUILD_DATE $Source.Head $Source.Status
+# build.rs reads ALT_XLSX_BUILD_CHANNEL and ALT_XLSX_VERSION from the environment: that pair is
 # what makes this executable the nightly flavor with the prepared identity, and no other.
-$oldChannel = $env:GRIDCRAFT_BUILD_CHANNEL
+$oldChannel = $env:ALT_XLSX_BUILD_CHANNEL
 try {
-  $env:GRIDCRAFT_BUILD_CHANNEL = 'nightly-v1'
-  $env:GRIDCRAFT_REQUIRE_WINRES = '1'
+  $env:ALT_XLSX_BUILD_CHANNEL = 'nightly-v1'
+  $env:ALT_XLSX_REQUIRE_WINRES = '1'
   $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
   # Into the directory the archive steps read (`$TargetDir`), not Cargo's default.
-  cargo build --release --locked -p gridcraft --target $Target --target-dir $TargetDir
+  cargo build --release --locked -p alt-xlsx --target $Target --target-dir $TargetDir
   if ($LASTEXITCODE -ne 0) { throw "nightly cargo build failed: $LASTEXITCODE" }
 } finally {
-  $env:GRIDCRAFT_BUILD_CHANNEL = $oldChannel
+  $env:ALT_XLSX_BUILD_CHANNEL = $oldChannel
 }
 $Source = Get-NightlySourceState $Root
-try { Assert-NightlySource $Version $env:GRIDCRAFT_BUILD_SHA $env:GRIDCRAFT_BUILD_DATE $Source.Head $Source.Status }
+try { Assert-NightlySource $Version $env:ALT_XLSX_BUILD_SHA $env:ALT_XLSX_BUILD_DATE $Source.Head $Source.Status }
 catch { throw "source changed during the build: $_" }
-$Exe = Join-Path $TargetDir "$Target\release\gridcraft.exe"
+$Exe = Join-Path $TargetDir "$Target\release\alt-xlsx.exe"
 $pe = [System.IO.File]::ReadAllBytes($Exe)
 if ($pe.Length -lt 64) { throw 'truncated nightly PE executable' }
 $offset = [BitConverter]::ToInt32($pe, 0x3C)
@@ -105,14 +105,14 @@ $VersionInfo = (Get-Item -LiteralPath $Exe).VersionInfo
 $ProductName = $VersionInfo.ProductName
 if ($VersionInfo.ProductVersion -cne $Version) { throw 'nightly PE ProductVersion differs from the feed identity' }
 # Check the embedded build flavor before invoking even the side-effect-free version query.
-if ($ProductName -ne 'GridCraft Nightly') { throw 'nightly executable is missing the embedded build flavor' }
+if ($ProductName -ne 'Alt-Xlsx Nightly') { throw 'nightly executable is missing the embedded build flavor' }
 $VersionOutput = (& $Exe --version | Out-String).Trim()
 if ($LASTEXITCODE -ne 0) { throw 'nightly --version query failed' }
 Assert-NightlyFlavor $ProductName $VersionOutput $Version
 $Stage = Join-Path $TargetDir 'windows-package\nightly-v1-x86_64'
 if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-Copy-Item -LiteralPath $Exe -Destination (Join-Path $Stage 'gridcraft.exe')
+Copy-Item -LiteralPath $Exe -Destination (Join-Path $Stage 'alt-xlsx.exe')
 # Signing happens only in the separate trusted step, using sign.ps1 -Required.
 # The intermediate's filename cannot satisfy the feed-ready archive contract.
 Copy-NightlyNotices $Root $env:CRAFT_FONTS_DIR $Stage
@@ -126,7 +126,7 @@ Compress-Archive -Path (Join-Path $Stage '*') -DestinationPath $Zip
 $Archive = [System.IO.Compression.ZipFile]::OpenRead($Zip)
 try {
   $Names = @($Archive.Entries | ForEach-Object { $_.FullName })
-  if ('gridcraft.exe' -notin $Names -or 'gridcraft-cli.exe' -in $Names -or 'portable.txt' -in $Names) {
+  if ('alt-xlsx.exe' -notin $Names -or 'alt-xlsx-cli.exe' -in $Names -or 'portable.txt' -in $Names) {
     throw 'nightly ZIP payload violates the GUI-only profile contract'
   }
 } finally { $Archive.Dispose() }

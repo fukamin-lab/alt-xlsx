@@ -8,7 +8,7 @@ impl SheetApp {
     pub fn run(&mut self, id: &str, params: Json) -> Result<Json, String> {
         let r = self.run_command(id, params);
         // This copy leaves the system clipboard alone: note what it holds, so Paste can tell
-        // that GridCraft's copy is newer while that text is still there.
+        // that Alt-Xlsx's copy is newer while that text is still there.
         if matches!(id, "edit.copy" | "edit.cut") && r.is_ok() {
             self.clipboard_text_at_copy = self.system_clipboard_text();
             self.cut_text = if id == "edit.cut" { self.clipboard_text_at_copy.clone() } else { None };
@@ -104,7 +104,7 @@ impl SheetApp {
             && let Ok(r) = &r
             && let Some(chart) = r.get("chart").and_then(Json::as_u64).and_then(|id| u32::try_from(id).ok())
         {
-            self.selected_object = Some(gridcraft_engine::model::ObjRef::new(gridcraft_engine::model::ObjKind::Chart, chart));
+            self.selected_object = Some(alt_xlsx_engine::model::ObjRef::new(alt_xlsx_engine::model::ObjKind::Chart, chart));
         }
         if id == "file.exportPdf"
             && let Ok(r) = &r
@@ -191,7 +191,7 @@ impl SheetApp {
         if let Some(ed) = self.editor.as_mut() {
             ed.point_last_argument();
             if ed.can_point() {
-                self.session.mode = gridcraft_engine::Mode::Point;
+                self.session.mode = alt_xlsx_engine::Mode::Point;
             }
         }
     }
@@ -203,7 +203,7 @@ impl SheetApp {
         if e.contains("is not available right now") {
             self.toast = Some((e, now_ms()));
         } else {
-            self.message = Some(("GridCraft".into(), clean_error(&e)));
+            self.message = Some(("Alt-Xlsx".into(), clean_error(&e)));
         }
     }
 
@@ -407,7 +407,7 @@ impl SheetApp {
         for req in self.session.take_ui_requests() {
             match req {
                 UiRequest::Dialog(name, params) => self.open_dialog(&name, params),
-                UiRequest::Message(m) => self.message = Some(("GridCraft".into(), m)),
+                UiRequest::Message(m) => self.message = Some(("Alt-Xlsx".into(), m)),
                 UiRequest::EditCell(text) => {
                     let text = text.map(|text| {
                         self.session
@@ -562,7 +562,7 @@ impl SheetApp {
                 return Err(format!("unknown agent setting `{unknown}` ({})", KEYS.join(", ")));
             }
             if p.as_object().is_some_and(|o| !o.is_empty()) {
-                if gridcraft_engine::file_access::current().is_some() {
+                if alt_xlsx_engine::file_access::current().is_some() {
                     return Err("agents can't change the agent settings: the person sets them in File › Options".into());
                 }
                 let mut next = serde_json::to_value(agents.settings()).map_err(|e| e.to_string())?;

@@ -3,16 +3,16 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use gridcraft_core::{CellRef, RangeRef, Value};
-use gridcraft_model::{Sheet, Workbook};
-use gridcraft_numfmt::{Formatted, NumberFormat, format_value, format_value_full};
+use alt_xlsx_core::{CellRef, RangeRef, Value};
+use alt_xlsx_model::{Sheet, Workbook};
+use alt_xlsx_numfmt::{Formatted, NumberFormat, format_value, format_value_full};
 
 /// Parsed number formats are cached by code.
 pub(crate) fn parsed(code: &str) -> NumberFormat {
     static CACHE: std::sync::LazyLock<Mutex<HashMap<String, NumberFormat>>> = std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
     // A code of more bytes than 4 × the character limit can't be within it: it shows as General
     // without being hashed or scanned again for every cell that shares it.
-    if code.len() > 4 * gridcraft_numfmt::MAX_FORMAT_CODE_CHARS {
+    if code.len() > 4 * alt_xlsx_numfmt::MAX_FORMAT_CODE_CHARS {
         return NumberFormat::parse("General");
     }
     let lock = || CACHE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -32,7 +32,7 @@ pub(crate) fn parsed(code: &str) -> NumberFormat {
 /// The parsed format of `code`; one longer than the character limit is a General format that keeps
 /// the code it was made from. The engine itself formats through `parsed`, which doesn't copy it.
 pub fn number_format(code: &str) -> NumberFormat {
-    if code.len() > 4 * gridcraft_numfmt::MAX_FORMAT_CODE_CHARS {
+    if code.len() > 4 * alt_xlsx_numfmt::MAX_FORMAT_CODE_CHARS {
         return NumberFormat::parse(code);
     }
     parsed(code)
@@ -47,7 +47,7 @@ pub fn format(v: &Value, code: &str, wb: &Workbook) -> Formatted {
 /// as a number, boolean, error, date or formula, or lose a leading apostrophe). Such text is shown
 /// for editing with a leading `'`, as Excel does for text carrying a quote prefix, so that
 /// committing the editor unchanged keeps the cell as text.
-fn text_needs_quote_prefix(t: &str, sys: gridcraft_core::date::DateSystem) -> bool {
+fn text_needs_quote_prefix(t: &str, sys: alt_xlsx_core::date::DateSystem) -> bool {
     if t.is_empty() {
         return false;
     }
@@ -58,12 +58,12 @@ fn text_needs_quote_prefix(t: &str, sys: gridcraft_core::date::DateSystem) -> bo
     // A `+` or `-` entry that reads as a formula becomes one (`+5+4`, `-abc`); one that doesn't
     // stays text (`--`, `+49 170 1234567`), as `input_to_cell` decides it.
     if matches!(first, Some('+' | '-'))
-        && gridcraft_core::parse::starts_formula(t)
+        && alt_xlsx_core::parse::starts_formula(t)
         && crate::cmd::edit::parse_typed_formula(t).is_ok_and(|e| crate::cmd::edit::check_arg_counts(&e).is_ok())
     {
         return true;
     }
-    !matches!(gridcraft_core::parse::parse_input(t, sys).value, Value::Text(ref x) if x.as_ref() == t)
+    !matches!(alt_xlsx_core::parse::parse_input(t, sys).value, Value::Text(ref x) if x.as_ref() == t)
 }
 
 /// What the cell editor and the formula bar start from. Same as `Cell::input_text`, except that a
@@ -86,12 +86,12 @@ pub fn edit_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
     if cell.formula.is_some() || !parsed(code).is_date() {
         return raw;
     }
-    let reads_back = |s: &str| matches!(gridcraft_core::parse::parse_input(s, wb.date_system).value, Value::Number(m) if (m - n).abs() < 1e-9);
+    let reads_back = |s: &str| matches!(alt_xlsx_core::parse::parse_input(s, wb.date_system).value, Value::Number(m) if (m - n).abs() < 1e-9);
     let shown = format(&cell.value, code, wb).text;
     if reads_back(&shown) {
         return shown;
     }
-    let Some(dt) = gridcraft_core::date::datetime_from_serial(wb.date_system, *n) else { return raw };
+    let Some(dt) = alt_xlsx_core::date::datetime_from_serial(wb.date_system, *n) else { return raw };
     let time = format!("{:02}:{:02}:{:02}", dt.hour, dt.minute, dt.second);
     let date = format!("{:04}-{:02}-{:02}", dt.year, dt.month, dt.day);
     let iso = if *n < 1.0 {

@@ -1,6 +1,6 @@
 //! Shift+arrows and Enter/Tab on merged cells, as Excel does them.
 
-use gridcraft_engine::Session;
+use alt_xlsx_engine::Session;
 use serde_json::json;
 
 /// A new workbook with B2:C3 merged and nothing selected but A1.

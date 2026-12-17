@@ -3,8 +3,8 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use gridcraft_core::{DateSystem, RangeRef};
-use gridcraft_model::{
+use alt_xlsx_core::{DateSystem, RangeRef};
+use alt_xlsx_model::{
     CalcMode, CellPicture, DefinedName, PhoneticString, Sheet, ShowObjects, Style, StyleId, StyleTable, Visibility, Workbook, WorkbookView,
 };
 
@@ -51,11 +51,11 @@ pub struct Ctx<'a> {
     pub sheet_exts_dropped: Vec<String>,
     /// Cells of the worksheet being read whose formulas lack dynamic-array metadata (legacy
     /// formulas, evaluated with implicit intersection), collected per sheet.
-    pub legacy_formulas: Vec<gridcraft_core::CellRef>,
+    pub legacy_formulas: Vec<alt_xlsx_core::CellRef>,
     /// Bytes charged so far for shared formulas expanded into dependent cells (see
     /// [`crate::sheet_read::MAX_SHARED_FORMULA_BYTES`]).
     pub shared_formula_bytes: u64,
-    /// Whether GridCraft calculates a function, when the caller says: cell formulas wrapped by
+    /// Whether Alt-Xlsx calculates a function, when the caller says: cell formulas wrapped by
     /// Google Sheets' export are then read as the formula inside (see [`crate::read_xlsx_with`]).
     pub known_function: Option<&'a dyn Fn(&str) -> bool>,
     /// The code of the workbook's Python cells, from its Python part.
@@ -264,7 +264,7 @@ fn read_shared_strings(cx: &mut Ctx<'_>, wb_rels: &[Rel]) -> Result<(), IoError>
                 }
                 if ignored > 0 {
                     cx.warn(format!(
-                        "shared strings: {ignored} element(s) GridCraft does not read (unknown elements) were left out and will not be saved"
+                        "shared strings: {ignored} element(s) Alt-Xlsx does not read (unknown elements) were left out and will not be saved"
                     ));
                 }
                 if cut > 0 {
@@ -391,7 +391,7 @@ fn read_workbook_properties(cx: &mut Ctx<'_>, wb: &mut Workbook, xml: &El) {
     }
     if let Some(f) = xml.child("fileSharing") {
         // The iterated hash has bare attribute names; the legacy one is `reservationPassword`.
-        wb.write_reservation = Some(gridcraft_model::WriteReservation {
+        wb.write_reservation = Some(alt_xlsx_model::WriteReservation {
             user_name: f.attr("userName").unwrap_or("").to_string(),
             read_only_recommended: f.flag("readOnlyRecommended", false),
             password: crate::sheet_read::read_password(f, "").or_else(|| crate::sheet_read::read_password(f, "reservation")),
@@ -399,7 +399,7 @@ fn read_workbook_properties(cx: &mut Ctx<'_>, wb: &mut Workbook, xml: &El) {
     }
 }
 
-/// The single window modelled by GridCraft: prefer the first visible window,
+/// The single window modelled by Alt-Xlsx: prefer the first visible window,
 /// including the format's default visibility, and otherwise retain the first one.
 fn selected_workbook_view(workbook: &El) -> Option<&El> {
     let views = workbook.child("bookViews")?;
@@ -485,7 +485,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
     // Sheets. `file_to_model[i]` maps the i-th <sheet> to a model sheet index.
     let mut file_to_model: Vec<Option<usize>> = vec![];
     // Legacy formula cells per model sheet, rewritten once names and tables are known.
-    let mut legacy_formulas: Vec<(usize, Vec<gridcraft_core::CellRef>)> = vec![];
+    let mut legacy_formulas: Vec<(usize, Vec<alt_xlsx_core::CellRef>)> = vec![];
     let mut pivot_caches = crate::pivot::CachesIn::new(&wb_xml, &wb_rels);
     pivot_caches.read_connections(&mut cx, &wb_rels);
     let sheet_els: Vec<&El> = wb_xml.child("sheets").map(|s| s.kids("sheet").collect()).unwrap_or_default();
@@ -602,7 +602,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
     if !chart_names.is_empty() {
         for (si, sheet) in wb.sheets.iter_mut().enumerate().filter(|(_, s)| !s.charts.is_empty()) {
             let resolve = |f: &mut String| {
-                let workbook_name = f.strip_prefix(gridcraft_formula::WORKBOOK_NAME_PREFIX);
+                let workbook_name = f.strip_prefix(alt_xlsx_formula::WORKBOOK_NAME_PREFIX);
                 let lookup = workbook_name.unwrap_or(f);
                 let find = |wanted| chart_names.iter().find(|(name, scope, _)| lookup.eq_ignore_ascii_case(name) && *scope == wanted);
                 let found = if workbook_name.is_some() { find(None) } else { find(Some(si)).or_else(|| find(None)) };
@@ -640,7 +640,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
         wb.props.company = x.child("Company").map(|e| e.text.clone()).unwrap_or_default();
     }
 
-    // A VBA project is carried through unchanged: GridCraft never runs macros, but preserving the
+    // A VBA project is carried through unchanged: Alt-Xlsx never runs macros, but preserving the
     // binary keeps macro-enabled workbooks from being silently stripped on save.
     if let Some(r) = find_rel(&wb_rels, "vbaProject").cloned() {
         match cx.pkg.read(&r.target) {
@@ -690,10 +690,10 @@ pub fn parse_print_titles(text: &str) -> (TitleSpan, TitleSpan) {
         let p = strip_sheet(part.trim()).replace('$', "");
         let Some((a, b)) = p.split_once(':') else { continue };
         if let (Ok(r0), Ok(r1)) = (a.parse::<u32>(), b.parse::<u32>()) {
-            if r0 >= 1 && r1 >= r0 && r1 <= gridcraft_core::MAX_ROWS {
+            if r0 >= 1 && r1 >= r0 && r1 <= alt_xlsx_core::MAX_ROWS {
                 rows = Some((r0 - 1, r1 - 1));
             }
-        } else if let (Some(c0), Some(c1)) = (gridcraft_core::letters_to_col(a), gridcraft_core::letters_to_col(b))
+        } else if let (Some(c0), Some(c1)) = (alt_xlsx_core::letters_to_col(a), alt_xlsx_core::letters_to_col(b))
             && c1 >= c0
         {
             cols = Some((c0, c1));

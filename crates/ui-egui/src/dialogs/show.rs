@@ -14,7 +14,7 @@ use super::ref_edit::{RefLabel, SHEET_DELETED, end_pick, home_sheet_deleted, pla
 use super::spelling::spelling;
 use super::zoom::zoom;
 use super::{Dialog, Field, Json, Key, Map, RefPick, SheetApp, json, vec2};
-use gridcraft_engine::model::PageOrder;
+use alt_xlsx_engine::model::PageOrder;
 
 /// Builds the command params from form values for dialogs that need translation.
 /// The parameters OK sends to the dialog's command: its field values, reshaped per dialog.
@@ -134,10 +134,10 @@ pub(crate) fn build_params(d: &Dialog) -> Json {
 }
 
 fn command_error(app: &mut SheetApp, d: &mut Dialog, e: String) {
-    if d.name == "analysisToolPak" && e.contains(gridcraft_engine::cmd::analysis::OVERWRITE_ERROR) {
+    if d.name == "analysisToolPak" && e.contains(alt_xlsx_engine::cmd::analysis::OVERWRITE_ERROR) {
         // Data Analysis asks before replacing data in its output range.
         d.values.insert("askOverwrite".into(), json!(true));
-    } else if d.name == "openPassword" && e.contains(gridcraft_engine::io::MODIFY_PASSWORD_REQUIRED) {
+    } else if d.name == "openPassword" && e.contains(alt_xlsx_engine::io::MODIFY_PASSWORD_REQUIRED) {
         // The decryption password opened an encrypted, reserved workbook; ask for the modify password.
         let mut params = Json::Object(d.values.clone());
         params["modify"] = json!(true);
@@ -245,11 +245,11 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                 "formatControl" => crate::control_ui::format_dialog(app, ui, &mut d, &mut open),
                 "controlQuestion" => crate::control_ui::question_dialog(app, ui, &mut d, &mut open),
                 "agents" => {
-                    ui.label("GridCraft is fully drivable by agents. Every menu item, button and gesture is a command:");
+                    ui.label("Alt-Xlsx is fully drivable by agents. Every menu item, button and gesture is a command:");
                     ui.add_space(4.0);
-                    ui.monospace("gridcraft --control 7979        # JSON-lines control channel\ngridcraft-cli mcp --connect 7979   # MCP bridged to this window\ngridcraft-cli mcp                   # headless MCP server");
+                    ui.monospace("alt-xlsx --control 7979        # JSON-lines control channel\nalt-xlsx-cli mcp --connect 7979   # MCP bridged to this window\nalt-xlsx-cli mcp                   # headless MCP server");
                     ui.add_space(4.0);
-                    ui.label(format!("{} engine commands are available. See docs/mcp.md and docs/control-protocol.md.", gridcraft_engine::command_specs().len()));
+                    ui.label(format!("{} engine commands are available. See docs/mcp.md and docs/control-protocol.md.", alt_xlsx_engine::command_specs().len()));
                 }
                 "about" => about(ui, &mut d),
                 "journal" => {
@@ -284,7 +284,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                         } else {
                             d.values.remove("path");
                             d.values.insert("alt".into(), json!(name));
-                            d.values.insert("base64".into(), json!(gridcraft_engine::io::base64_encode(&bytes)));
+                            d.values.insert("base64".into(), json!(alt_xlsx_engine::io::base64_encode(&bytes)));
                         }
                     }
                     if app.services.pick_picture_async.is_some() {
@@ -331,9 +331,9 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                             let a = doc.selection.active;
                             let mut seen = std::collections::BTreeSet::new();
                             let mut r = a.row;
-                            while r > 0 && !sh.value(gridcraft_engine::core::CellRef::new(r - 1, a.col)).is_empty() {
+                            while r > 0 && !sh.value(alt_xlsx_engine::core::CellRef::new(r - 1, a.col)).is_empty() {
                                 r -= 1;
-                                seen.insert(sh.value(gridcraft_engine::core::CellRef::new(r, a.col)).display());
+                                seen.insert(sh.value(alt_xlsx_engine::core::CellRef::new(r, a.col)).display());
                             }
                             Some(seen.into_iter().collect())
                         })
@@ -397,7 +397,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                         for (label, answer) in [
                             ("Cancel", crate::SaveLossAnswer::Cancel),
                             ("Save Anyway", crate::SaveLossAnswer::Anyway),
-                            ("Save as GridCraft Workbook…", crate::SaveLossAnswer::Json),
+                            ("Save as Alt-Xlsx Workbook…", crate::SaveLossAnswer::Json),
                         ] {
                             if ui.button(lang.tr(label)).clicked() && pending.clone().is_none_or(|p| app.answer_save_loss(answer, p, ui.ctx())) {
                                 open = false;
@@ -412,7 +412,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                             app.run_or_alert("file.new", json!({}));
                             open = false;
                         }
-                        for (n, t) in gridcraft_engine::sample::SAMPLES {
+                        for (n, t) in alt_xlsx_engine::sample::SAMPLES {
                             if ui.button(*t).clicked() {
                                 app.run_or_alert("file.new", json!({"sample": n}));
                                 open = false;

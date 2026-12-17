@@ -1,12 +1,12 @@
 [package]
-name = "gridcraft-numfmt"
+name = "alt-xlsx-numfmt"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "GridCraft number formats: Excel format codes, General display, TEXT()"
+description = "Alt-Xlsx number formats: Excel format codes, General display, TEXT()"
 
 [lints]
 workspace = true
 
 [dependencies]
-gridcraft-core = { workspace = true }
+alt-xlsx-core = { workspace = true }

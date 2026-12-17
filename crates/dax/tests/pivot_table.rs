@@ -1,9 +1,9 @@
 //! Integration tests for the model-backed `PivotTable` object.
 
-use gridcraft_dax::model::{DataModel, Measure, ModelColumn, ModelTable, Relationship};
-use gridcraft_dax::pivot::{PivotError, pivot_cross, pivot_fields};
-use gridcraft_dax::pivot_table::{DEFAULT_MAX_CELLS, PivotFilter, PivotLayout, PivotTable, PivotTableError};
-use gridcraft_dax::value::{Scalar, TableValue};
+use alt_xlsx_dax::model::{DataModel, Measure, ModelColumn, ModelTable, Relationship};
+use alt_xlsx_dax::pivot::{PivotError, pivot_cross, pivot_fields};
+use alt_xlsx_dax::pivot_table::{DEFAULT_MAX_CELLS, PivotFilter, PivotLayout, PivotTable, PivotTableError};
+use alt_xlsx_dax::value::{Scalar, TableValue};
 
 // Region   | Category | Amount | Quantity
 // East     | Widget   |     10 |        2

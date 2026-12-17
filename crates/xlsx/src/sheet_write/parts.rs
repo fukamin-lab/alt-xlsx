@@ -11,7 +11,7 @@ use quick_xml::{NsReader, Writer};
 pub(super) fn table_name(name: &str, used: &mut HashSet<String>, n: u32) -> String {
     let mut s: String =
         name.chars().enumerate().map(|(i, c)| if c.is_alphanumeric() || c == '_' || c == '.' || (i == 0 && c == '\\') { c } else { '_' }).collect();
-    if s.is_empty() || !s.starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '\\') || gridcraft_core::CellRef::parse(&s).is_some() {
+    if s.is_empty() || !s.starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '\\') || alt_xlsx_core::CellRef::parse(&s).is_some() {
         s = format!("Table{n}");
     }
     let mut out = s.clone();
@@ -95,7 +95,7 @@ pub(super) fn autofilter_xml(range: RangeRef, criteria: &[(u32, FilterCriterion)
                 let _ = write!(s, "<dynamicFilter type=\"{}\"/>", if *above { "aboveAverage" } else { "belowAverage" });
             }
             FilterCriterion::FillColor(c) => {
-                let st = Style { fill: gridcraft_model::Fill::solid(*c), ..Default::default() };
+                let st = Style { fill: alt_xlsx_model::Fill::solid(*c), ..Default::default() };
                 let _ = write!(s, "<colorFilter dxfId=\"{}\"/>", dxf_id(&mut out.dxfs, &st));
             }
             FilterCriterion::FontColor(c) => {
@@ -256,7 +256,7 @@ fn set_attr(e: &BytesStart, key: &str, value: &str) -> BytesStart<'static> {
 }
 
 /// The criteria saved in a table's `<autoFilter>`: its own, plus those of a sheet AutoFilter
-/// that starts on the table's header row. GridCraft filters a table through the sheet
+/// that starts on the table's header row. Alt-Xlsx filters a table through the sheet
 /// AutoFilter, but a file can't hold a sheet AutoFilter that overlaps a table (the sheet element
 /// is left out), so without this the criteria would be lost and the rows they hide would reopen
 /// as rows hidden by hand, which SUBTOTAL 1-11 counts.
@@ -395,7 +395,7 @@ pub(super) fn thread_ids(sheet: &Sheet, si: usize) -> BTreeMap<CellRef, Vec<Stri
 
 pub(super) fn comments_xml(sheet: &Sheet, ids: &BTreeMap<CellRef, Vec<String>>) -> String {
     // A threaded comment's legacy note is authored by `tc={thread id}`.
-    let author_of = |cell: &CellRef, c: &gridcraft_model::Comment| match ids.get(cell).and_then(|v| v.first()) {
+    let author_of = |cell: &CellRef, c: &alt_xlsx_model::Comment| match ids.get(cell).and_then(|v| v.first()) {
         Some(id) => format!("tc={id}"),
         None => c.author.clone(),
     };
@@ -493,15 +493,15 @@ pub(super) fn threaded_xml(sheet: &Sheet, ids: &BTreeMap<CellRef, Vec<String>>, 
 
 /// A protection password hash as attributes, each name preceded by `prefix` (see
 /// [`crate::sheet_read::read_password`]).
-pub(crate) fn password_attrs(h: &gridcraft_model::PasswordHash, prefix: &str) -> String {
+pub(crate) fn password_attrs(h: &alt_xlsx_model::PasswordHash, prefix: &str) -> String {
     let name = |base: &str| crate::sheet_read::password_attr(prefix, base);
     // A SHA-256 digest alone (OpenDocument's form) has no Excel form: the protection is kept
-    // without its password. A password set in GridCraft writes its Excel form.
+    // without its password. A password set in Alt-Xlsx writes its Excel form.
     let Some(h) = h.excel() else { return String::new() };
     match h {
-        gridcraft_model::PasswordHash::Sha256Digest(_) | gridcraft_model::PasswordHash::Both { .. } => String::new(),
-        gridcraft_model::PasswordHash::Legacy(h) => format!(" {}=\"{h:04X}\"", name("password")),
-        gridcraft_model::PasswordHash::Iterated { algorithm, hash, salt, spin_count } => format!(
+        alt_xlsx_model::PasswordHash::Sha256Digest(_) | alt_xlsx_model::PasswordHash::Both { .. } => String::new(),
+        alt_xlsx_model::PasswordHash::Legacy(h) => format!(" {}=\"{h:04X}\"", name("password")),
+        alt_xlsx_model::PasswordHash::Iterated { algorithm, hash, salt, spin_count } => format!(
             " {}=\"{}\" {}=\"{}\" {}=\"{}\" {}=\"{spin_count}\"",
             name("algorithmName"),
             esc_attr(algorithm),
@@ -568,7 +568,7 @@ pub(super) fn vml_xml(sheet: &Sheet, idmap: &str, base: u64, controls: &str) -> 
 
 #[cfg(test)]
 mod tests {
-    use gridcraft_model::TableColumn;
+    use alt_xlsx_model::TableColumn;
 
     use super::*;
 

@@ -287,7 +287,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options" => "Možnosti",
         "Account" => "Účet",
         "Product Information" => "Informace o produktu",
-        "About GridCraft" => "O aplikaci GridCraft",
+        "About Alt-Xlsx" => "O aplikaci Alt-Xlsx",
         "Version" => "Verze",
         "Platform" => "Platforma",
         "Licence" => "Licence",
@@ -389,7 +389,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Command\nPalette" => "Paleta\npříkazů",
         "Agent\nControl" => "Řízení\nagenty",
         "Action\nJournal" => "Deník\nakcí",
-        "About\nGridCraft" => "O aplikaci\nGridCraft",
+        "About\nAlt-Xlsx" => "O aplikaci\nAlt-Xlsx",
         "Share" => "Sdílet",
         "Add Chart\nElement" => "Přidat prvek\ngrafu",
         "Change\nChart Type" => "Změnit\ntyp grafu",
@@ -515,7 +515,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Hide Sheet" => "Skrýt list",
         "Hierarchy & more" => "Hierarchické a další grafy",
         "Highlighter" => "Zvýrazňovač",
-        "How agents drive GridCraft (MCP / control channel)" => "Jak agenti ovládají GridCraft (MCP / řídicí kanál)",
+        "How agents drive Alt-Xlsx (MCP / control channel)" => "Jak agenti ovládají Alt-Xlsx (MCP / řídicí kanál)",
         "Import a text or CSV file" => "Importovat textový soubor nebo CSV",
         "Insert\nSlicer" => "Vložit\nprůřez",
         "Insert Function (⇧F3)" => "Vložit funkci (⇧F3)",
@@ -635,8 +635,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Distinct Count" => "Počet různých",
         "Summarize by Distinct Count" => "Shrnout podle počtu různých",
         "A calculated field can't use Distinct Count." => "Počítané pole nemůže používat počet různých.",
-        "This workbook has a PivotTable with a Distinct Count value field. In the .xlsx file it is stored as a plain Count plus a marker that only GridCraft reads, so Excel's Refresh turns it into a plain count." => {
-            "Tento sešit obsahuje kontingenční tabulku s hodnotovým polem „Počet různých“. V souboru .xlsx se ukládá jako obyčejný Počet spolu se značkou, kterou čte jen GridCraft, takže Aktualizovat v Excelu z něj udělá obyčejný počet."
+        "This workbook has a PivotTable with a Distinct Count value field. In the .xlsx file it is stored as a plain Count plus a marker that only Alt-Xlsx reads, so Excel's Refresh turns it into a plain count." => {
+            "Tento sešit obsahuje kontingenční tabulku s hodnotovým polem „Počet různých“. V souboru .xlsx se ukládá jako obyčejný Počet spolu se značkou, kterou čte jen Alt-Xlsx, takže Aktualizovat v Excelu z něj udělá obyčejný počet."
         }
         "My list has headers" => "Data obsahují záhlaví",
         "Sort by" => "Seřadit podle",

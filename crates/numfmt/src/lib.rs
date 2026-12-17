@@ -1,4 +1,4 @@
-//! GridCraft number formats: Excel format codes (`#,##0.00;[Red](#,##0.00)`, dates, fractions,
+//! Alt-Xlsx number formats: Excel format codes (`#,##0.00;[Red](#,##0.00)`, dates, fractions,
 //! scientific…), the General display format and the `TEXT()` worksheet function. en-US only.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
@@ -10,7 +10,7 @@ mod render;
 
 use std::sync::Arc;
 
-use gridcraft_core::{CellError, DateSystem, Value};
+use alt_xlsx_core::{CellError, DateSystem, Value};
 
 pub use decimal::format_general_fit;
 
@@ -50,7 +50,7 @@ impl FormatColor {
             F::Red => [255, 0, 0],
             F::White => [255, 255, 255],
             F::Yellow => [255, 255, 0],
-            F::Indexed(index) => return gridcraft_core::color::indexed_color(index),
+            F::Indexed(index) => return alt_xlsx_core::color::indexed_color(index),
         })
     }
 }
@@ -410,7 +410,7 @@ pub fn format_value(v: &Value, fmt: &NumberFormat, sys: DateSystem) -> Formatted
 /// Formats a cell value as Save As CSV/Text writes it: like [`format_value`], except that a number
 /// shown as General (a General or Text section, with or without colour and literals) is not
 /// narrowed to the cell width but written by `general_full`: `124412140710`, not `1.24412E+11`.
-/// Excel writes the cell display here; GridCraft keeps the digits.
+/// Excel writes the cell display here; Alt-Xlsx keeps the digits.
 pub fn format_value_full(v: &Value, fmt: &NumberFormat, sys: DateSystem) -> Formatted {
     format_value_with(v, fmt, sys, true)
 }
@@ -421,14 +421,14 @@ pub fn format_value_full(v: &Value, fmt: &NumberFormat, sys: DateSystem) -> Form
 /// shortest digits that read back as the same value (every integer f64 holds below 1e16 exactly,
 /// so 16-digit card numbers survive), and a smaller one as its 15 significant digits in full.
 fn general_full(n: f64) -> String {
-    let text = gridcraft_core::number_to_text(n);
+    let text = alt_xlsx_core::number_to_text(n);
     if !text.contains('E') {
         text
     } else if n.abs() >= 1.0 {
         format!("{n}")
     } else {
         let mag: i32 = format!("{n:.14e}").split_once('e').and_then(|(_, e)| e.parse().ok()).unwrap_or(0);
-        gridcraft_core::value::trim_decimal(&format!("{:.*}", (14 - mag).max(0) as usize, n))
+        alt_xlsx_core::value::trim_decimal(&format!("{:.*}", (14 - mag).max(0) as usize, n))
     }
 }
 
@@ -542,7 +542,7 @@ pub fn text_function(v: &Value, code: &str, sys: DateSystem) -> Result<String, C
         Value::Empty => 0.0,
         Value::Number(n) => n,
         Value::Bool(b) => return Ok(fmt.format_text(if b { "TRUE" } else { "FALSE" }).text),
-        Value::Text(t) => match gridcraft_core::parse::parse_number_text(&t) {
+        Value::Text(t) => match alt_xlsx_core::parse::parse_number_text(&t) {
             Some(n) => n,
             // Every `@` repeats the text: a result past a cell's limit is `#VALUE!`, so nested
             // TEXT calls can't multiply it further.

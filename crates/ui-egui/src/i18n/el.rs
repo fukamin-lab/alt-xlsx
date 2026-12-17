@@ -1,4 +1,4 @@
-//! Greek (el) interface localization for GridCraft.
+//! Greek (el) interface localization for Alt-Xlsx.
 //! Command ids, cell references and formula identifiers are not translated.
 //! Source labels are kept verbatim and unmatched labels fall back to English.
 
@@ -352,7 +352,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Command\nPalette" => "Παλέτα\nεντολών",
         "Agent\nControl" => "Έλεγχος\nπρακτόρων",
         "Action\nJournal" => "Ιστορικό\nενεργειών",
-        "About\nGridCraft" => "Πληροφορίες για\nτο GridCraft",
+        "About\nAlt-Xlsx" => "Πληροφορίες για\nτο Alt-Xlsx",
         "Share" => "Κοινή χρήση",
         "Add Chart\nElement" => "Προσθήκη στοιχείου\nγραφήματος",
         "Change\nChart Type" => "Αλλαγή τύπου\nγραφήματος",
@@ -503,7 +503,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Hide Sheet" => "Απόκρυψη φύλλου",
         "Hierarchy & more" => "Ιεραρχία και άλλα",
         "Highlighter" => "Εργαλείο επισήμανσης",
-        "How agents drive GridCraft (MCP / control channel)" => "Πώς οι πράκτορες χειρίζονται το GridCraft (MCP / κανάλι ελέγχου)",
+        "How agents drive Alt-Xlsx (MCP / control channel)" => "Πώς οι πράκτορες χειρίζονται το Alt-Xlsx (MCP / κανάλι ελέγχου)",
         "Import a text or CSV file" => "Εισαγωγή αρχείου κειμένου ή CSV",
         "Insert\nSlicer" => "Εισαγωγή\nαναλυτή",
         "Insert Function (⇧F3)" => "Εισαγωγή συνάρτησης (⇧F3)",
@@ -614,7 +614,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Conditional Formatting Rules Manager" => "Διαχείριση κανόνων μορφοποίησης υπό όρους",
         "Search Commands" => "Αναζήτηση εντολών",
         "Agent Control" => "Έλεγχος πρακτόρων",
-        "About GridCraft" => "Πληροφορίες για το GridCraft",
+        "About Alt-Xlsx" => "Πληροφορίες για το Alt-Xlsx",
         "Insert Chart" => "Εισαγωγή γραφήματος",
         "Select Data Source" => "Επιλογή προέλευσης δεδομένων",
         "Action Journal" => "Ιστορικό ενεργειών",
@@ -1042,8 +1042,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Expand dialog" => "Ανάπτυξη παραθύρου διαλόγου",
         "Distinct Count" => "Πλήθος διακριτών",
         "A calculated field can't use Distinct Count." => "Ένα υπολογιζόμενο πεδίο δεν μπορεί να χρησιμοποιήσει πλήθος διακριτών.",
-        "This workbook has a PivotTable with a Distinct Count value field. In the .xlsx file it is stored as a plain Count plus a marker that only GridCraft reads, so Excel's Refresh turns it into a plain count." => {
-            "Αυτό το βιβλίο εργασίας έχει μια συγκεντρωτική λίστα με πεδίο τιμών «Πλήθος διακριτών». Στο αρχείο .xlsx αποθηκεύεται ως απλό Πλήθος μαζί με έναν δείκτη που διαβάζει μόνο το GridCraft, οπότε η Ανανέωση στο Excel το μετατρέπει σε απλό πλήθος."
+        "This workbook has a PivotTable with a Distinct Count value field. In the .xlsx file it is stored as a plain Count plus a marker that only Alt-Xlsx reads, so Excel's Refresh turns it into a plain count." => {
+            "Αυτό το βιβλίο εργασίας έχει μια συγκεντρωτική λίστα με πεδίο τιμών «Πλήθος διακριτών». Στο αρχείο .xlsx αποθηκεύεται ως απλό Πλήθος μαζί με έναν δείκτη που διαβάζει μόνο το Alt-Xlsx, οπότε η Ανανέωση στο Excel το μετατρέπει σε απλό πλήθος."
         }
         "Numerical Count" => "Αριθμητικό πλήθος",
         "Minimum" => "Ελάχιστο",
