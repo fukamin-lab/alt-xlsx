@@ -14,7 +14,7 @@ fn base(label: &str) -> PathBuf {
     p
 }
 fn run(args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_alt_xlsx-cli")).args(args).stdin(Stdio::null()).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_alt-xlsx-cli")).args(args).stdin(Stdio::null()).output().unwrap()
 }
 #[test]
 fn folder_confinement_cli_checks_initial_in_before_reading() {

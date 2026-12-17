@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
 fn bin() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_alt_xlsx-cli"))
+    Command::new(env!("CARGO_BIN_EXE_alt-xlsx-cli"))
 }
 
 fn run(args: &[&str]) -> Output {
