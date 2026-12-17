@@ -69,7 +69,7 @@ pub fn default_title() -> &'static str {
     name()
 }
 
-/// Only a stable build runs the stable-only services (the updater, the shared suite state).
+/// Only a stable build runs the stable-only services such as shared suite state.
 pub const fn stable_services_for(channel: Channel) -> bool {
     matches!(channel, Channel::Stable)
 }

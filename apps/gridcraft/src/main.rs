@@ -94,11 +94,6 @@ impl eframe::App for App {
     fn on_exit(&mut self) {
         print::finish_pending_jobs();
         save_prefs(&self.app);
-        // A ready update installs once the process has exited. The macOS exit below skips
-        // dropping the app, so the helper is started here. A nightly has no updater at all.
-        if gridcraft_ui_egui::channel::stable_services_allowed() {
-            self.app.start_pending_update();
-        }
         // The Nightly session record is finished here: every way of quitting reaches `on_exit`,
         // and on macOS AppKit's terminate ends the process right after it, so nothing after
         // `eframe::run_native` can run there. `finish_once` makes the later call a no-op.
@@ -524,17 +519,6 @@ fn main() -> eframe::Result<()> {
     }));
     let args: Vec<String> = arguments.iter().map(|a| a.to_string_lossy().into_owned()).collect();
     let nightly = gridcraft_ui_egui::channel::current() == gridcraft_ui_egui::channel::Channel::NightlyV1;
-    // The restart helper a self-update spawns: it finishes the swap and relaunches, then exits.
-    // A nightly has no updater, so it never runs this and never inherits a stable swap.
-    if !nightly
-        && let Some(done) = craft_update::self_update::finish(&gridcraft_ui_egui::UPDATE_APP, &std::env::args_os().skip(1).collect::<Vec<_>>())
-    {
-        if let Err(e) = done {
-            eprintln!("GridCraft update helper failed: {e}");
-            std::process::exit(1);
-        }
-        return Ok(());
-    }
     // Before `--` only: everything after it is a file, even one named `--version`.
     if arguments.iter().take_while(|a| *a != "--").any(|a| a == "--version" || a == "-V") {
         println!("GridCraft {}", gridcraft_ui_egui::channel::version());
@@ -587,11 +571,6 @@ fn main() -> eframe::Result<()> {
     }
     let mut app = SheetApp::new(session, services());
     app.watch_desktop_theme();
-    // The updater is a stable-only service: a nightly is installed, replaced and updated by the
-    // Launcher, so it never checks for one, never prompts and never writes craft-update's state.
-    if !nightly {
-        app.start_update_check();
-    }
     load_prefs(&mut app);
     // Stamp the startup workbook's author from the persisted user name.
     if app.session.documents().is_empty() {

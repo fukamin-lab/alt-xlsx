@@ -32,10 +32,9 @@ winit = { version = "0.30", default-features = false, features = ["x11", "waylan
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # Nightly self-isolation, launch protocol, and security fence (storytold/craft-libs).
 craft-nightly = { workspace = true }
-# Same craft-libs revision as the workspace's craft-update and craft-window (see the root
+# Same craft-libs revision as the workspace's craft-window (see the root
 # Cargo.toml).
 craft-print = { workspace = true }
-craft-update = { workspace = true }
 rfd = { workspace = true }
 arboard = { workspace = true, features = ["image-data"] }
 gridcraft-mcp = { workspace = true }

@@ -206,7 +206,7 @@ class TrustedSourcePreparation(unittest.TestCase):
     def test_continuation_lines_of_any_scalar_form_reach_the_guard_checks(self):
         for name, workflow in (("nightly.yml", "nightly.yml"), ("nightly-sign.yml", "nightly-sign.yml")):
             source = (ROOT / ".github/workflows" / workflow).read_text()
-            expected = NightlyEnabledCallers.GUARDS[name]
+            expected = "false && " + NightlyDisabledCallers.GUARDS[name]
             guard = re.search(r"(?m)^    if: >-\n(?:      [^\n]*\n)+", source)[0]
             for replacement in (guard + "     || true\n", "    if: " + expected + "\n      || true\n"):
                 jobs = source.replace(guard, replacement).split("\njobs:\n", 1)[1]
@@ -319,8 +319,8 @@ class TrustedSourcePreparation(unittest.TestCase):
         self.assertEqual(pins.pop(), "main", "pin storytold/craft-common-actions to @main")
 
 
-class NightlyEnabledCallers(unittest.TestCase):
-    """Producer and signer run only in their exact context, for the reviewed manual actor."""
+class NightlyDisabledCallers(unittest.TestCase):
+    """Release jobs stay off, including in the original upstream contexts."""
 
     GUARDS = {
         "nightly.yml": "github.repository == 'storytold/gridcraft' && github.ref == 'refs/heads/main' && "
@@ -331,7 +331,7 @@ class NightlyEnabledCallers(unittest.TestCase):
                             "github.ref == 'refs/heads/nightly-signer' && github.ref_type == 'branch'",
     }
 
-    def test_enabled_jobs_keep_exact_context_guards(self):
+    def test_disabled_jobs_keep_exact_context_guards(self):
         for name, expected in self.GUARDS.items():
             jobs = (ROOT / ".github/workflows" / name).read_text().split("\njobs:\n", 1)[1]
             guards = job_conditions(jobs)
@@ -339,7 +339,7 @@ class NightlyEnabledCallers(unittest.TestCase):
                 self.assertEqual(len(guards), 1)
                 indicator, expression = guards[0]
                 self.assertEqual(indicator, ">-")
-                self.assertEqual(" ".join(expression.split()), expected, "guards may only change with review")
+                self.assertEqual(" ".join(expression.split()), "false && " + expected)
 
     def test_manual_actors_are_the_release_managers_in_caller_and_policy(self):
         source = (ROOT / ".github/workflows/nightly.yml").read_text()
@@ -825,10 +825,9 @@ class NightlySignerBranchTrustClosure(unittest.TestCase):
         dispatcher = DISPATCHER.read_text()
         producer_name = re.findall(r"(?m)^name: (.+)$", (ROOT / ".github/workflows/nightly.yml").read_text())[0]
         self.assertIn(f"workflows: [{producer_name}]", dispatcher, "dispatcher must match the producer workflow name")
-        self.assertIn("refs/heads/" + SIGNER_BRANCH, dispatcher, "dispatcher must target the signer branch")
-        self.assertIn("https://api.github.com/repos/storytold/gridcraft/actions/workflows/nightly-sign.yml/dispatches",
-                      dispatcher, "dispatcher must target gridcraft nightly-sign.yml")
-        self.assertNotIn("false &&", dispatcher, "dispatcher must be enabled for scheduled runs")
+        self.assertNotIn("/dispatches", dispatcher)
+        self.assertNotIn("actions: write", dispatcher)
+        self.assertNotIn("GH_TOKEN", dispatcher)
         self.assertEqual(json.loads(INSTALLED_POLICY.read_text())["release_branch"], SIGNER_BRANCH)
         self.assertFalse((ROOT / "docs/nightly-signing-policy.example.json").exists(),
                          "a policy example must then name the signer branch")

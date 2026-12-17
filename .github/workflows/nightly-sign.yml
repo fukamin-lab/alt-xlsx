@@ -25,6 +25,7 @@ jobs:
   release:
     # Actual context guards: official repository, manual dispatch, real nightly-signer branch.
     if: >-
+      false &&
       github.repository == 'storytold/gridcraft' &&
       github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/nightly-signer' && github.ref_type == 'branch'
