@@ -96,10 +96,16 @@ pub fn toggle_button(ui: &mut Ui, icon: Icon, on: bool, tip: &str) -> Response {
     resp.on_hover_text(tip_text(ui, tip))
 }
 
-/// Large ribbon button: 32px icon over a one- or two-line label.
+/// A visual line break between Japanese phrases is not a spoken word separator.
+fn button_name(language: i18n::Language, label: &str) -> String {
+    label.replace('\n', if language == i18n::Language::Ja { "" } else { " " })
+}
+
+/// Large ribbon button: 30px icon over a one- or two-line label.
 pub fn big_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str, dropdown: bool) -> Response {
     let t = Tokens::get(ui.ctx());
-    let label = tr(ui, label);
+    let language = i18n::current(ui.ctx());
+    let label = language.tr(label);
     let (lines, w) = big_label(ui, label, dropdown);
     let (rect, resp) = ui.allocate_exact_size(vec2(w, 72.0), Sense::click());
     if resp.is_pointer_button_down_on() {
@@ -109,9 +115,8 @@ pub fn big_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str, dropdown: boo
     }
     icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.center().x, rect.top() + 21.0), vec2(30.0, 30.0)), icon, t.text);
     paint_big_label(ui, rect, &lines, dropdown);
-    let name = label.replace('\n', " ");
     let enabled = ui.is_enabled();
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &name));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, button_name(language, label)));
     resp.on_hover_text(tip_text(ui, tip))
 }
 
@@ -120,7 +125,8 @@ pub fn big_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str, dropdown: boo
 /// and "<label> options".
 pub fn big_split_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str) -> (Response, Response) {
     let t = Tokens::get(ui.ctx());
-    let label = tr(ui, label);
+    let language = i18n::current(ui.ctx());
+    let label = language.tr(label);
     let (lines, w) = big_label(ui, label, true);
     let (rect, _) = ui.allocate_exact_size(vec2(w, 72.0), Sense::hover());
     let split = rect.top() + 38.0;
@@ -139,7 +145,7 @@ pub fn big_split_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str) -> (Res
     }
     icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.center().x, rect.top() + 21.0), vec2(30.0, 30.0)), icon, t.text);
     paint_big_label(ui, rect, &lines, true);
-    let name = label.replace('\n', " ");
+    let name = button_name(language, label);
     let enabled = ui.is_enabled();
     main.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &name));
     arrow.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, format!("{name} options")));
