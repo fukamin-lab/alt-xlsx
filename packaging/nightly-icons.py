@@ -170,17 +170,17 @@ def write_provenance(renderer):
     outputs = ("alt-xlsx-nightly.png", "alt-xlsx-nightly-1024.png", "alt-xlsx-nightly.ico", "alt-xlsx-nightly.icns")
     provenance = {
         "title": "Alt-Xlsx nightly deep-background icons",
-        "author": "@skylartaylor",
+        "upstream_artwork_author": "@skylartaylor",
         "license": "MIT OR Apache-2.0",
         "inputs": [
             {"path": "assets/app-icon/alt-xlsx-nightly.svg", "sha256": digest(SVG), "purpose": "vector master for every frame"},
             {"path": "assets/app-icon/alt-xlsx.svg", "sha256": digest(ICONS / "alt-xlsx.svg"), "purpose": "stable artwork this is derived from"},
         ],
         "method": {
-            "kind": "vector render of the project-owned artwork with only its field colour deepened",
-            "stable_field": "#1f9d55",
-            "nightly_field": "#14532d",
-            "unchanged": "ink #0b0b0c, paper #efe9dc, every path, stroke width and the 824/1024 Mac padding",
+            "kind": "vector render of the Alt-Xlsx table icon with a deeper green field",
+            "stable_field": ["#259D65", "#116344"],
+            "nightly_field": ["#176851", "#0B4237"],
+            "unchanged": "table colours, every path, stroke width and the 824/1024 Mac padding",
             "sizes": "each frame rendered at its own size, never upscaled",
             "renderer": renderer,
             "generator": "packaging/nightly-icons.py",

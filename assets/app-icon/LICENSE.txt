@@ -1,3 +1,5 @@
+Modified 2026-12-18: original Alt-Xlsx table icon artwork was added under MIT OR Apache-2.0.
+
 Modified 2026-12-17: plain replacement artwork was added under MIT OR Apache-2.0.
 The following notice describes and credits the upstream artwork.
 

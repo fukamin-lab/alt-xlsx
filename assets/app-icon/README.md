@@ -1,69 +1,25 @@
-> **Modified 2026-12-17.** The current app icons are solid-color placeholders (stable gray
-> `#52606d`, nightly gray `#374151`) authored for this derivative. File names and formats
-> are kept for compatibility. The artwork description below documents the upstream originals.
+# Alt-Xlsx app icon
 
-# Alt-Xlsx app icon (PLACEHOLDER)
+The icon places a three-column table with a tinted header and an active cell on a rounded green tile. The 512 × 512 field has a corner radius of 112. The centered motif uses a 320 × 288 region with a softly offset shadow. Windows and Linux use the full tile. On macOS the tile fills 824 of 1024 pixels, with transparent padding.
 
-**This icon is temporary.** Every Crafting App's icon is an engraved creature portrait that the
-product owner makes; Alt-Xlsx's hasn't been made yet.
-Until it is, this placeholder stands in: a simple ledger page with a header row, a row-number
-column, a selected cell with its fill handle and a double rule under a total, on a full-bleed
-Alt-Xlsx-green tile. It is original geometry written by hand for this repository, deliberately
-not modelled on any vendor's spreadsheet logo (no letters, no "X", no overlapping panels).
+| Part | Stable | Nightly |
+| --- | --- | --- |
+| Field gradient | `#259D65` → `#116344` | `#176851` → `#0B4237` |
+| Table body | `#F4FFF8` | `#F4FFF8` |
+| Header | `#BCE9C9` | `#BCE9C9` |
+| Grid | `#2C6B50` | `#2C6B50` |
+| Active cell | `#D5F3DF` | `#D5F3DF` |
+| Shadow | `#082B22` at 28% opacity | `#082B22` at 28% opacity |
 
-When the owner's art arrives, replace `alt-xlsx.svg`, run `packaging/icons.sh`, update this
-README (provenance, creature) and the rows in `ATTRIBUTION.md`, and drop the word placeholder.
+## Files and regeneration
 
-## Palette
+- `alt-xlsx.svg` and `alt-xlsx-nightly.svg` are the vector masters.
+- `alt-xlsx-1024.png` and `alt-xlsx-nightly.png` are the 1024 px and 256 px full-tile renders, respectively.
+- `alt-xlsx-macos-512.png` and `alt-xlsx-nightly-1024.png` are padded macOS renders.
+- Each ICO contains 16, 20, 24, 32, 40, 48, 64, 128 and 256 px frames.
+- Each ICNS contains eleven PNG slots for standard and Retina densities.
+- `hicolor/` contains stable PNG renders at 16, 24, 32, 48, 64, 128, 256 and 512 px, and a scalable copy of the stable SVG. Their basenames use the app ID `io.github.fukaminlab.altxlsx`.
 
-Exactly three colours:
+`packaging/icons.sh` regenerates the stable set with resvg and, on macOS, iconutil. It also invokes `packaging/nightly-icons.py` to regenerate the Nightly set. The Nightly provenance file records the input and output hashes, renderer and padding. Verify the committed Nightly outputs with `python3 packaging/nightly-icons.py --check`.
 
-| Colour | Hex | Used for |
-|---|---|---|
-| Ink | `#0b0b0c` | Line work and contour |
-| Paper | `#efe9dc` | The page |
-| Alt-Xlsx green (app colour, **proposed**) | `#1f9d55` | The full-bleed field and the header cells |
-
-The app colour is a proposal pending the owner's approval: Alt-Xlsx green `#1f9d55`, with ink
-(darker) variant `#147a40` for text and accents on light backgrounds. It differs from
-DesignCraft's `#7bb51c`.
-
-## Geometry
-
-A 512 × 512 viewBox, clipped to a rounded square with `rx=112`. Windows and Linux use the full
-tile. The macOS icons (`.icns`, `alt-xlsx-macos-512.png`) sit on Apple's grid: an 824/1024
-body with a transparent margin.
-
-## Files
-
-| File | Use |
-|---|---|
-| `alt-xlsx.svg` | Canonical artwork; also `hicolor/scalable` |
-| `alt-xlsx-1024.png` | 1024 px render of the full tile |
-| `alt-xlsx-macos-512.png` | Runtime Dock icon on macOS (for `apps/alt-xlsx` to embed) |
-| `alt-xlsx.icns` | macOS bundle icon (`CFBundleIconFile`) |
-| `alt-xlsx.ico` | Windows exe icon, 16–256 px (embedded by `apps/alt-xlsx/build.rs`) |
-| `hicolor/<size>/apps/io.github.fukaminlab.altxlsx.png` | Linux icon theme, 16–512 px; the 256 px one is also the runtime window icon on Windows and Linux |
-| `hicolor/scalable/apps/io.github.fukaminlab.altxlsx.svg` | Linux scalable icon |
-| `LICENSE.txt` | MIT OR Apache-2.0 |
-
-The app ID is `io.github.fukaminlab.altxlsx`. It's used for the hicolor icon names, the Wayland app
-ID and `packaging/linux/io.github.fukaminlab.altxlsx.desktop`.
-
-## Regenerate
-
-Edit `alt-xlsx.svg`, then run `packaging/icons.sh`. It needs `resvg`, and `iconutil` for the
-`.icns` (macOS only). It packs the `.ico` with `cargo xtask ico`.
-
-## Nightly channel
-
-The nightly (`nightly-v1`) derivatives keep the artwork, geometry and the Mac padding unchanged and
-change only the field colour: `#1f9d55` in the stable icon, `#14532d` in
-`alt-xlsx-nightly.svg`. There is no letter, badge or crescent; the app and the Launcher name the
-channel in text (`Alt-Xlsx Nightly`, the `io.github.fukaminlab.altxlsx.nightly-v1` window id).
-
-`alt-xlsx-nightly.svg` is the vector master. `packaging/nightly-icons.py` renders every frame from
-it at its own size (never an upscale) and packs the nine-frame ICO and the eleven-slot ICNS; it
-uses `resvg` when present, else a headless Chrome. Each output's SHA-256, the palette and the
-method are recorded in [`nightly-provenance.json`](nightly-provenance.json), and
-`python3 packaging/nightly-icons.py --check` verifies the committed files still match it.
+This artwork is licensed under MIT OR Apache-2.0. See [LICENSE.txt](LICENSE.txt) for the upstream artwork notice.

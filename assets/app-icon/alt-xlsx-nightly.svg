@@ -1,4 +1,22 @@
-<!-- Modified 2026-12-17: replaced the artwork with a solid placeholder. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#374151"/>
+  <title>Alt-Xlsx Nightly spreadsheet icon</title>
+  <desc>A three-column table with a tinted header and an active cell, centered on a green tile.</desc>
+  <defs>
+    <linearGradient id="field" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#176851"/>
+      <stop offset="1" stop-color="#0B4237"/>
+    </linearGradient>
+    <clipPath id="table">
+      <rect x="96" y="112" width="320" height="288" rx="34"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#field)"/>
+  <rect x="96" y="124" width="320" height="288" rx="34" fill="#082B22" opacity=".28"/>
+  <g clip-path="url(#table)">
+    <rect x="96" y="112" width="320" height="288" fill="#F4FFF8"/>
+    <rect x="96" y="112" width="320" height="96" fill="#BCE9C9"/>
+    <rect x="312" y="304" width="104" height="96" fill="#D5F3DF"/>
+    <path d="M200 112V400 M312 112V400 M96 208H416 M96 304H416"
+          stroke="#2C6B50" stroke-width="16"/>
+  </g>
 </svg>

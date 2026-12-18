@@ -1,30 +1,39 @@
 {
-  "title": "Alt-Xlsx temporary Nightly icons",
+  "title": "Alt-Xlsx nightly deep-background icons",
+  "upstream_artwork_author": "@skylartaylor",
   "license": "MIT OR Apache-2.0",
   "inputs": [
     {
       "path": "assets/app-icon/alt-xlsx-nightly.svg",
-      "sha256": "78fd20d61640214bb7c297b85a4a76b32a845011dafd059386467fd0fdd7d42d",
-      "purpose": "solid-color SVG master"
+      "sha256": "d9804f523c89cecab2d8ae4ac463045f13fa2ad1c9b22298038c64d490dceb9c",
+      "purpose": "vector master for every frame"
     },
     {
       "path": "assets/app-icon/alt-xlsx.svg",
-      "sha256": "1847c018ae119ed439d43142d7ebe55fd7d2a43c8ad31dba80f09ae6cefed74f",
-      "purpose": "solid-color SVG master"
+      "sha256": "9737ab056baa9c5488384c130b48180459b56b679bd3c51bdbf7b36136b33e0b",
+      "purpose": "stable artwork this is derived from"
     }
   ],
   "method": {
-    "kind": "solid-color placeholders drawn directly into each pixel size",
-    "stable_field": "#52606d",
-    "nightly_field": "#374151",
-    "mac_padding": "transparent margin of approximately 100/1024 per edge",
-    "encoder": "Python standard library PNG encoding and upstream ICO/ICNS packers"
+    "kind": "vector render of the Alt-Xlsx table icon with a deeper green field",
+    "stable_field": [
+      "#259D65",
+      "#116344"
+    ],
+    "nightly_field": [
+      "#176851",
+      "#0B4237"
+    ],
+    "unchanged": "table colours, every path, stroke width and the 824/1024 Mac padding",
+    "sizes": "each frame rendered at its own size, never upscaled",
+    "renderer": "sharp 0.35.5 / librsvg 2.63.2",
+    "generator": "packaging/nightly-icons.py"
   },
   "outputs": {
-    "alt-xlsx-nightly.png": "21c8a264f3be2d01b7c880e5f556599e7530d4781600c244d47a7af6191647dd",
-    "alt-xlsx-nightly-1024.png": "03c546ea026802c6713ac49f03bb11039a340ef3dfa16b828dfcda6105c37521",
-    "alt-xlsx-nightly.ico": "bd33a62fcad70a6b56d50ffd3dabc7f959fe20f7509a37932fa27f615c5d5191",
-    "alt-xlsx-nightly.icns": "f7e6b5f44588d24a6d863f9d656c93f65d95fd6bc5fd7eaa8a5dd6c3726caa92"
+    "alt-xlsx-nightly.png": "db00b3b444b2d05b2612b055829f7be79267f76e62f9f968001e18a3fd0dd37a",
+    "alt-xlsx-nightly-1024.png": "5e61bd7b64aebfaf8cc8a2c3db550c15993e83595eb74e5b2d353bf5046d8a0f",
+    "alt-xlsx-nightly.ico": "6d5dd1a96f05f846a5d98991e745c5944cc7b35f9c9f8762d6f7de45218f1a33",
+    "alt-xlsx-nightly.icns": "86a1eb7697081fb4fd4f671be8d0f00499867c231d9741c393f1d59a9fd1f0b9"
   },
   "ico_frame_sizes": [
     16,
@@ -49,7 +58,5 @@
     "ic09": 512,
     "ic14": 512,
     "ic10": 1024
-  },
-  "upstream_artwork_author": "@skylartaylor",
-  "modification_notice": "Modified 2026-12-17: replaced icon artwork with solid-color placeholders."
+  }
 }
