@@ -298,14 +298,14 @@ fn an_unloaded_preferred_arabic_file_does_not_block_the_system_face() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-fn with_installed_latin_font() -> std::io::Result<FontDefinitions> {
+fn with_installed_latin_font(language: Language) -> std::io::Result<FontDefinitions> {
     let dir = std::env::temp_dir().join(format!("alt-xlsx-theme-latin-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir)?;
     let path = dir.join("Ubuntu-Light.ttf");
     std::fs::write(&path, epaint_default_fonts::UBUNTU_LIGHT)?;
     let face = crate::fonts::Face { family: "Ubuntu".into(), names: vec!["Ubuntu".into()], path, index: 0, weight: 300.0, italic: false };
-    let fonts = font_definitions_impl(Language::En, vec![("Ubuntu".into(), vec![face])], true);
+    let fonts = font_definitions_impl(language, vec![("Ubuntu".into(), vec![face])], true);
     std::fs::remove_dir_all(&dir)?;
     Ok(fonts)
 }
@@ -333,7 +333,7 @@ fn chain_covers(fonts: &FontDefinitions, chain: &[String], ch: char) -> bool {
 /// A workbook font with no Arabic or Hangul still shows them through the system script faces.
 fn installed_latin_fonts_keep_system_script_fallbacks() {
     let _g = crate::fonts::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let fonts = with_installed_latin_font().expect("Latin-only fixture");
+    let fonts = with_installed_latin_font(Language::En).expect("Latin-only fixture");
     let loaded: Vec<&str> =
         fallback_faces(HanOrder::Chinese).into_iter().map(|(key, _)| key).filter(|key| fonts.font_data.contains_key(*key)).collect();
     for (family, chain) in installed_latin_chains(&fonts) {
@@ -348,6 +348,28 @@ fn installed_latin_fonts_keep_system_script_fallbacks() {
 }
 
 #[test]
+#[cfg(target_os = "windows")]
+fn compact_japanese_kana_are_for_chrome_only() {
+    let _g = crate::fonts::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let fonts = with_installed_latin_font(Language::Ja).expect("Latin-only fixture");
+    let compact = "sys-cjk-ui-ja";
+    if !fonts.font_data.contains_key(compact) {
+        return; // Both optional Windows UI faces are missing.
+    }
+    for family in [FontFamily::Name(UI.into()), FontFamily::Name(UI_BOLD.into()), FontFamily::Proportional] {
+        let chain = &fonts.families[&family];
+        let ui = chain.iter().position(|k| k == compact).expect("Japanese UI fallback");
+        assert!(chain.iter().position(|k| k == "sys-cjk-han-ja").is_none_or(|cell| ui < cell));
+    }
+    for role in [CELL, CELL_BOLD, CELL_ITALIC, CELL_BOLD_ITALIC] {
+        assert!(!fonts.families[&FontFamily::Name(role.into())].iter().any(|k| k == compact));
+    }
+    for (family, chain) in installed_latin_chains(&fonts) {
+        assert!(!chain.expect("bound fixture family").iter().any(|k| k == compact), "{family:?} picked up UI kana");
+    }
+}
+
+#[test]
 /// The craft Arabic face reaches workbook fonts and the pinned web set, without help from system faces.
 fn the_craft_arabic_face_reaches_every_chain() {
     assert!(crate::craft_fonts_policy::web_allowed("Noto Sans Arabic", "Regular"));
@@ -356,7 +378,7 @@ fn the_craft_arabic_face_reaches_every_chain() {
         return;
     }
     let _g = crate::fonts::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let mut fonts = with_installed_latin_font().expect("Latin-only fixture");
+    let mut fonts = with_installed_latin_font(Language::En).expect("Latin-only fixture");
     fonts.font_data.retain(|key, _| !key.starts_with("sys-"));
     for (family, chain) in installed_latin_chains(&fonts) {
         let chain = chain.expect("bound fixture family");

@@ -95,6 +95,20 @@ fn the_scroll_arrows_stay_inside_a_narrow_window() {
     }
 }
 
+#[test]
+fn a_single_line_dropdown_needs_no_extra_label_width() {
+    let mut h = crate::common::builder().with_size(vec2(600.0, 200.0)).build_ui(|ui| {
+        ui.horizontal(|ui| {
+            let plain = widgets::big_button(ui, Icon::Sum, "Calculate", "Calculate", false);
+            let menu = widgets::big_button(ui, Icon::Sum, "Calculate", "Calculate", true);
+            let (_, split) = widgets::big_split_button(ui, Icon::Sum, "Calculate", "Calculate");
+            assert_eq!(menu.rect.width(), plain.rect.width());
+            assert_eq!(split.rect.width(), plain.rect.width());
+        });
+    });
+    h.run_steps(2);
+}
+
 #[derive(Default)]
 struct Clicks {
     main: u32,
