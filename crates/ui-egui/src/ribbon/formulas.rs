@@ -92,6 +92,9 @@ pub(super) fn formulas(app: &mut SheetApp, ui: &mut Ui) {
     egui::Popup::menu(&sum_arrow).open_memory(popup_command(forced, sum_arrow.clicked())).show(|ui| function_library::auto_sum_menu(app, ui));
     for column in LIBRARY.chunks(3) {
         ui.vertical(|ui| {
+            if column.len() == 2 {
+                super::controls::space_two_rows(ui, 23.0);
+            }
             for item in column {
                 library_button(app, ui, item);
             }
@@ -228,6 +231,7 @@ pub(super) fn formulas(app: &mut SheetApp, ui: &mut Ui) {
         );
     });
     ui.vertical(|ui| {
+        super::controls::space_two_rows(ui, 23.0);
         let __k = small_button(ui, Icon::Calc, "Calculate Now", "Calculate Now (F9)", false);
         control_keytip(app, ui, &__k, "formulas.calculateNow");
         if __k.clicked() {

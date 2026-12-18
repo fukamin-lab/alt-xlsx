@@ -12,6 +12,7 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
         return;
     };
     ui.vertical(|ui| {
+        super::controls::space_two_rows(ui, 18.0);
         ui.label(egui::RichText::new("Table Name:").small());
         let field = egui::Id::unique(("alt-xlsx.table_name", &tname));
         if let Some(name) = crate::widgets::committed_text(ui, field, &tname, Some(120.0))

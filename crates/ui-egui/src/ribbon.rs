@@ -78,7 +78,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                         let font = theme::ui_font(13.5);
                         let label = app.ui.language.tr_tab(tab);
                         let tw = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x;
-                        let (r, resp) = ui.allocate_exact_size(vec2(tw + 22.0, 30.0), Sense::click());
+                        let (r, resp) = ui.allocate_exact_size(vec2(tw + 16.0, 30.0), Sense::click());
                         if resp.hovered() && !active {
                             ui.painter().rect_filled(r.shrink2(vec2(2.0, 4.0)), 5.0, t.hover);
                         }

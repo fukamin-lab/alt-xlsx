@@ -73,6 +73,7 @@ pub(super) fn insert(app: &mut SheetApp, ui: &mut Ui) {
         act(app, "insert.recommendedCharts", json!({}));
     }
     ui.vertical(|ui| {
+        super::controls::space_two_rows(ui, 23.0);
         ui.horizontal(|ui| {
             for (icon, tip, cid, subs) in [
                 (

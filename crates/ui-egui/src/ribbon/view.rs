@@ -1,3 +1,4 @@
+use crate::widgets::RIBBON_LABEL_SIZE;
 use super::controls::{act, checkbox_on, control_keytip, invoke, keytip, menu_items, popup_command, sep};
 use super::{Icon, Rect, SheetApp, Tokens, Ui, big_button, json, keytip_table, pos2, theme, vec2};
 
@@ -23,6 +24,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
         app.session.active().and_then(|d| d.wb.active().map(|s| s.view == alt_xlsx_engine::model::SheetViewMode::PageLayout)).unwrap_or(false);
     // Two columns of two, as in Excel's Show group: four stacked rows overflow the ribbon body.
     ui.vertical(|ui| {
+        super::controls::space_two_rows(ui, 22.0);
         // Rulers exist only in Page Layout view.
         let mut ruler = !app.session.hide_ruler;
         let ruler_resp = ui.add_enabled(page_layout, egui::Checkbox::new(&mut ruler, lang.tr("Ruler")));
@@ -39,6 +41,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     });
     ui.add_space(6.0);
     ui.vertical(|ui| {
+        super::controls::space_two_rows(ui, 22.0);
         let mut fb = app.session.prefs.formula_bar;
         let resp = ui.checkbox(&mut fb, lang.tr("Formula Bar"));
         control_keytip(app, ui, &resp, "view.formulaBar");
@@ -128,12 +131,13 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     // Interface size (issue #230): scales the whole window on top of the desktop's scale.
     ui.vertical(|ui| {
-        let label = ui.label(egui::RichText::new(lang.tr("Interface size")).font(theme::ui_font(11.5)).color(t.text_dim));
+        super::controls::space_two_rows(ui, 18.0);
+        let label = ui.label(egui::RichText::new(lang.tr("Interface size")).font(theme::ui_font(RIBBON_LABEL_SIZE)).color(t.text_dim));
         let current = app.ui.interface_scale;
         let text = |v: u16| if v == 100 { lang.tr("Auto").to_string() } else { format!("{v}%") };
         egui::ComboBox::from_id_salt("ui_interface_size")
             .width(120.0)
-            .selected_text(egui::RichText::new(text(current)).font(theme::ui_font(12.5)))
+            .selected_text(egui::RichText::new(text(current)).font(theme::ui_font(RIBBON_LABEL_SIZE)))
             .show_ui(ui, |ui| {
                 for v in [100, 75, 90, 110, 125, 150, 175, 200] {
                     if ui.selectable_label(v == current, text(v)).clicked() {
@@ -147,10 +151,11 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     // Interface language: settings live in the View tab, like Excel's Options. The label follows
     // the current language so it stays readable; the choices are always shown in their own script.
     ui.vertical(|ui| {
-        let label = ui.label(egui::RichText::new(lang.tr("Interface language")).font(theme::ui_font(11.5)).color(t.text_dim));
+        super::controls::space_two_rows(ui, 18.0);
+        let label = ui.label(egui::RichText::new(lang.tr("Interface language")).font(theme::ui_font(RIBBON_LABEL_SIZE)).color(t.text_dim));
         egui::ComboBox::from_id_salt("ui_language")
             .width(120.0)
-            .selected_text(egui::RichText::new(lang.name()).font(theme::ui_font(12.5)))
+            .selected_text(egui::RichText::new(lang.name()).font(theme::ui_font(RIBBON_LABEL_SIZE)))
             .show_ui(ui, |ui| {
                 for l in crate::i18n::Language::ALL {
                     if ui.selectable_label(l == lang, l.name()).clicked() {

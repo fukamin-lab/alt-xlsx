@@ -1,3 +1,4 @@
+use crate::widgets::RIBBON_LABEL_SIZE;
 use super::controls::{
     ComboResult, act, active_style, anchor_keytip, control_keytip, editable_combo, invoke, keytip, list_combo, menu_items, popup_command, sep,
     theme_colors,
@@ -107,6 +108,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     // Font
     ui.vertical(|ui| {
+        super::controls::space_two_rows(ui, 24.0);
         ui.horizontal(|ui| {
             font_combo(app, ui, &st);
             size_combo(app, ui, &st);
@@ -242,6 +244,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     // Alignment
     ui.vertical(|ui| {
+        super::controls::space_two_rows(ui, 24.0);
         ui.horizontal(|ui| {
             for (icon, v, id, tip) in [
                 (Icon::AlignTop, VAlign::Top, "home.alignTop", "Top Align"),
@@ -278,7 +281,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
             if wrap.clicked() {
                 act(app, "home.wrapText", json!({}));
             }
-            ui.label(egui::RichText::new(app.ui.language.tr("Wrap Text")).font(theme::ui_font(12.5)));
+            ui.label(egui::RichText::new(app.ui.language.tr("Wrap Text")).font(theme::ui_font(RIBBON_LABEL_SIZE)));
         });
         ui.horizontal(|ui| {
             for (icon, h, id, tip) in [
@@ -326,6 +329,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     // Number
     ui.vertical(|ui| {
+        super::controls::space_two_rows(ui, 24.0);
         number_combo(app, ui, &st);
         ui.horizontal(|ui| {
             let (c, ca) = split_button(ui, Icon::Currency, None, "Accounting Number Format");
@@ -576,7 +580,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
 fn font_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
     let name = st.font.name.clone();
     // The trailing grow atom left-aligns the existing label inside the button.
-    let resp = ui.add_sized([150.0, 24.0], egui::Button::new(egui::RichText::new(&name).font(theme::ui_font(12.5))).right_text(()));
+    let resp = ui.add_sized([150.0, 24.0], egui::Button::new(egui::RichText::new(&name).font(theme::ui_font(RIBBON_LABEL_SIZE))).right_text(()));
     control_keytip(app, ui, &resp, "home.fontName");
     let forced = invoke(app, "home.fontName");
     let items: Vec<(&str, String)> = FONTS.iter().map(|f| (*f, f.to_string())).collect();
@@ -627,7 +631,7 @@ fn size_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
     // otherwise: center it, on the Font name's baseline (#3155).
     let out = egui::TextEdit::singleline(&mut text)
         .id(field)
-        .font(theme::ui_font(12.5))
+        .font(theme::ui_font(RIBBON_LABEL_SIZE))
         .frame(egui::Frame::NONE)
         .align(egui::Align2::LEFT_CENTER)
         .desired_width(text_rect.width() - 12.0)
@@ -680,7 +684,7 @@ fn number_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
     let current = format!("{kind:?}");
     let lang = app.ui.language;
     let sample = app.session.active().and_then(|d| d.wb.active().map(|sh| sh.value(d.selection.active))).unwrap_or_default();
-    let resp = ui.add_sized([150.0, 24.0], egui::Button::new(egui::RichText::new(lang.tr(&current)).font(theme::ui_font(12.5))));
+    let resp = ui.add_sized([150.0, 24.0], egui::Button::new(egui::RichText::new(lang.tr(&current)).font(theme::ui_font(RIBBON_LABEL_SIZE))));
     control_keytip(app, ui, &resp, "home.numberFormat");
     let forced = invoke(app, "home.numberFormat");
     let names = ["General", "Number", "Currency", "Accounting", "Short Date", "Long Date", "Time", "Percentage", "Fraction", "Scientific", "Text"];

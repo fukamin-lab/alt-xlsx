@@ -29,6 +29,7 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
         act(app, "review.deleteComment", json!({}));
     }
     ui.vertical(|ui| {
+        super::controls::space_two_rows(ui, 23.0);
         for (icon, label, tip, id) in
             [(Icon::Left, "Previous", "Previous Comment", "review.previousComment"), (Icon::Right, "Next", "Next Comment", "review.nextComment")]
         {

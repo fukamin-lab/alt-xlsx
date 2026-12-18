@@ -84,7 +84,7 @@ pub fn glyph_button(ui: &mut Ui, ch: char, tip: &str) -> Response {
 
 /// A toggle-able small button (e.g. Bold) showing a checked state.
 pub fn toggle_button(ui: &mut Ui, icon: Icon, on: bool, tip: &str) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(26.0, 24.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
     let t = Tokens::get(ui.ctx());
     if on {
         ui.painter().rect_filled(rect, 4.0, t.pressed);
@@ -153,36 +153,33 @@ pub fn big_split_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str) -> (Res
     (main.on_hover_text(tip.clone()), arrow.on_hover_text(tip))
 }
 
-/// Size of the dropdown arrow beside a big button's last label line.
+pub(crate) const RIBBON_LABEL_SIZE: f32 = 12.0;
+const BIG_LINE_STEP: f32 = 15.0;
 const BIG_ARROW: f32 = 10.0;
+const BIG_ARROW_SPACE: f32 = 4.0 + BIG_ARROW;
 
 /// A big button's label lines, laid out, and the width the button needs for them.
 fn big_label(ui: &Ui, label: &str, dropdown: bool) -> (Vec<std::sync::Arc<egui::Galley>>, f32) {
     let t = Tokens::get(ui.ctx());
-    let font = theme::ui_font(11.5);
+    let font = theme::ui_font(RIBBON_LABEL_SIZE);
     let lines: Vec<_> = label.split('\n').map(|line| ui.painter().layout_no_wrap(line.to_string(), font.clone(), t.text)).collect();
-    let arrow_space = if dropdown { 4.0 + BIG_ARROW } else { 0.0 };
+    let arrow_space = if dropdown && lines.len() > 1 { BIG_ARROW_SPACE } else { 0.0 };
     let text_w = lines.iter().enumerate().map(|(i, line)| line.size().x + if i + 1 == lines.len() { arrow_space } else { 0.0 }).fold(0.0, f32::max);
     (lines, (text_w + 12.0).max(44.0))
 }
 
-/// Paints a big button's label lines in `rect`, with the dropdown arrow beside the last one.
+/// A one-line caption leaves the second line free for the dropdown arrow.
 fn paint_big_label(ui: &Ui, rect: Rect, lines: &[std::sync::Arc<egui::Galley>], dropdown: bool) {
     let t = Tokens::get(ui.ctx());
-    let arrow_space = if dropdown { 4.0 + BIG_ARROW } else { 0.0 };
     for (i, line) in lines.iter().enumerate() {
         let has_arrow = dropdown && i + 1 == lines.len();
-        let line_w = line.size().x + if has_arrow { arrow_space } else { 0.0 };
+        let line_w = line.size().x + if has_arrow && lines.len() > 1 { BIG_ARROW_SPACE } else { 0.0 };
         let left = rect.center().x - line_w / 2.0;
-        let y = rect.top() + 46.0 + i as f32 * 13.0;
+        let y = rect.top() + 46.0 + i as f32 * BIG_LINE_STEP;
         ui.painter().galley(pos2(left, y - line.size().y / 2.0), line.clone(), t.text);
         if has_arrow {
-            icons::paint(
-                ui.painter(),
-                Rect::from_center_size(pos2(left + line_w - BIG_ARROW / 2.0, y + 1.0), vec2(BIG_ARROW, BIG_ARROW)),
-                Icon::Chevron,
-                t.text_dim,
-            );
+            let center = if lines.len() == 1 { pos2(rect.center().x, y + BIG_LINE_STEP) } else { pos2(left + line_w - BIG_ARROW / 2.0, y + 1.0) };
+            icons::paint(ui.painter(), Rect::from_center_size(center, vec2(BIG_ARROW, BIG_ARROW)), Icon::Chevron, t.text_dim);
         }
     }
 }
@@ -196,7 +193,7 @@ pub fn small_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str, dropdown: b
 /// draws it like [`small_button`]. A labelled button reports its label to accessibility.
 pub fn small_button_accent(ui: &mut Ui, icon: Icon, accent: Option<Color32>, label: &str, tip: &str, dropdown: bool) -> Response {
     let t = Tokens::get(ui.ctx());
-    let font = theme::ui_font(12.5);
+    let font = theme::ui_font(RIBBON_LABEL_SIZE);
     let label = tr(ui, label);
     let tw = if label.is_empty() { 0.0 } else { ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 6.0 };
     let w = 24.0 + tw + if dropdown { 12.0 } else { 0.0 };
@@ -229,7 +226,7 @@ pub fn small_button_accent(ui: &mut Ui, icon: Icon, accent: Option<Color32>, lab
 /// accessible role is a checkbox, selected while `on`.
 pub fn small_toggle_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str, on: bool) -> Response {
     let t = Tokens::get(ui.ctx());
-    let font = theme::ui_font(12.5);
+    let font = theme::ui_font(RIBBON_LABEL_SIZE);
     let label = tr(ui, label);
     let tw = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 6.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(24.0 + tw, 23.0), Sense::click());
@@ -272,7 +269,7 @@ pub fn split_button(ui: &mut Ui, icon: Icon, accent: Option<Color32>, tip: &str)
 /// action, the arrow at the right opens a menu. Returns (main response, arrow response).
 pub fn small_split_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str) -> (Response, Response) {
     let t = Tokens::get(ui.ctx());
-    let font = theme::ui_font(12.5);
+    let font = theme::ui_font(RIBBON_LABEL_SIZE);
     let label = tr(ui, label);
     let tw = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 6.0;
     let (rect, _) = ui.allocate_exact_size(vec2(24.0 + tw + 14.0, 23.0), Sense::hover());
