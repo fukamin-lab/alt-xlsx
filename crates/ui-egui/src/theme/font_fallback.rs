@@ -173,6 +173,24 @@ const LINUX_CJK_DIRS: [&str; 22] = [
     "/usr/share/fonts/chromeos/notocjk",
 ];
 
+/// Prefer compact kana only in Japanese chrome. Workbook faces have already copied
+/// the original proportional fallback at this point, including full-width kana.
+#[cfg(target_os = "windows")]
+pub(super) fn bind_japanese_ui(fonts: &mut FontDefinitions, fallback: &[String]) {
+    use super::font_setup::{UI, UI_BOLD};
+    use egui::FontFamily;
+
+    let win = windows_fonts();
+    let faces = vec![("sys-cjk-ui-ja", vec![(format!("{win}\\YuGothM.ttc"), 1), (format!("{win}\\meiryo.ttc"), 2)])];
+    let Some(key) = load_faces(fonts, faces, Vec::new()).pop() else { return };
+    for family in [FontFamily::Name(UI.into()), FontFamily::Name(UI_BOLD.into()), FontFamily::Proportional] {
+        if let Some(chain) = fonts.families.get_mut(&family) {
+            let at = chain.iter().position(|k| fallback.contains(k)).unwrap_or(chain.len());
+            chain.insert(at, key.clone());
+        }
+    }
+}
+
 /// The Windows fonts folder (`%WINDIR%\Fonts`, or the default install location).
 #[cfg(not(target_arch = "wasm32"))]
 fn windows_fonts() -> String {

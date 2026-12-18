@@ -536,6 +536,10 @@ pub(super) fn font_definitions_impl(
     for (family, faces) in installed {
         bound.extend(crate::fonts::bind_faces(&mut fonts, &family, &faces));
     }
+    #[cfg(target_os = "windows")]
+    if system && language == crate::i18n::Language::Ja {
+        super::font_fallback::bind_japanese_ui(&mut fonts, &fallback);
+    }
     // The optional craft-fonts faces go at the very end of every family: a system or bundled face
     // that has the script keeps its glyph shapes, while the permitted OFL faces cover scripts and
     // symbols the host image lacks (Japanese, Korean, Thai, Arabic, Georgian and the UI symbols).
