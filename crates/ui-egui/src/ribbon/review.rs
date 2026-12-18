@@ -29,10 +29,15 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
         act(app, "review.deleteComment", json!({}));
     }
     ui.vertical(|ui| {
-        super::controls::space_two_rows(ui, 23.0);
-        for (icon, label, tip, id) in
+        let gap = super::controls::begin_two_rows(ui, 23.0);
+        for (index, (icon, label, tip, id)) in
             [(Icon::Left, "Previous", "Previous Comment", "review.previousComment"), (Icon::Right, "Next", "Next Comment", "review.nextComment")]
+                .into_iter()
+                .enumerate()
         {
+            if index > 0 {
+                ui.add_space(gap);
+            }
             if small_button(ui, icon, label, tip, false).clicked() {
                 act(app, id, json!({}));
                 app.grid.ensure_visible = true;

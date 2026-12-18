@@ -108,7 +108,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     // Font
     ui.vertical(|ui| {
-        super::controls::space_two_rows(ui, 24.0);
+        let gap = super::controls::begin_two_rows(ui, 24.0);
         ui.horizontal(|ui| {
             font_combo(app, ui, &st);
             size_combo(app, ui, &st);
@@ -123,6 +123,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                 act(app, "home.decreaseFontSize", json!({}));
             }
         });
+        ui.add_space(gap);
         ui.horizontal(|ui| {
             let __k = toggle_button(ui, Icon::Bold, st.font.bold, "Bold");
             control_keytip(app, ui, &__k, "home.bold");
@@ -244,7 +245,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     // Alignment
     ui.vertical(|ui| {
-        super::controls::space_two_rows(ui, 24.0);
+        let gap = super::controls::begin_two_rows(ui, 24.0);
         ui.horizontal(|ui| {
             for (icon, v, id, tip) in [
                 (Icon::AlignTop, VAlign::Top, "home.alignTop", "Top Align"),
@@ -283,6 +284,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
             }
             ui.label(egui::RichText::new(app.ui.language.tr("Wrap Text")).font(theme::ui_font(RIBBON_LABEL_SIZE)));
         });
+        ui.add_space(gap);
         ui.horizontal(|ui| {
             for (icon, h, id, tip) in [
                 (Icon::AlignLeft, HAlign::Left, "home.alignLeft", "Align Left"),
@@ -329,8 +331,9 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     // Number
     ui.vertical(|ui| {
-        super::controls::space_two_rows(ui, 24.0);
+        let gap = super::controls::begin_two_rows(ui, 24.0);
         number_combo(app, ui, &st);
+        ui.add_space(gap);
         ui.horizontal(|ui| {
             let (c, ca) = split_button(ui, Icon::Currency, None, "Accounting Number Format");
             control_keytip(app, ui, &ca, "home.accounting");

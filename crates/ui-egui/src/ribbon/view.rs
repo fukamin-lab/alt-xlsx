@@ -24,7 +24,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
         app.session.active().and_then(|d| d.wb.active().map(|s| s.view == alt_xlsx_engine::model::SheetViewMode::PageLayout)).unwrap_or(false);
     // Two columns of two, as in Excel's Show group: four stacked rows overflow the ribbon body.
     ui.vertical(|ui| {
-        super::controls::space_two_rows(ui, 22.0);
+        let gap = super::controls::begin_two_rows(ui, 22.0);
         // Rulers exist only in Page Layout view.
         let mut ruler = !app.session.hide_ruler;
         let ruler_resp = ui.add_enabled(page_layout, egui::Checkbox::new(&mut ruler, lang.tr("Ruler")));
@@ -32,6 +32,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
         if ruler_resp.changed() {
             act(app, "view.ruler", json!({"on": ruler}));
         }
+        ui.add_space(gap);
         let mut g = s.0;
         let resp = ui.checkbox(&mut g, lang.tr("Gridlines"));
         control_keytip(app, ui, &resp, "view.gridlines");
@@ -41,13 +42,14 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     });
     ui.add_space(6.0);
     ui.vertical(|ui| {
-        super::controls::space_two_rows(ui, 22.0);
+        let gap = super::controls::begin_two_rows(ui, 22.0);
         let mut fb = app.session.prefs.formula_bar;
         let resp = ui.checkbox(&mut fb, lang.tr("Formula Bar"));
         control_keytip(app, ui, &resp, "view.formulaBar");
         if resp.changed() || invoke(app, "view.formulaBar") {
             act(app, "view.formulaBar", json!({"on": checkbox_on(resp.changed(), fb)}));
         }
+        ui.add_space(gap);
         let mut h = s.1;
         let resp = ui.checkbox(&mut h, lang.tr("Headings"));
         control_keytip(app, ui, &resp, "view.headings");
@@ -131,10 +133,11 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     // Interface size (issue #230): scales the whole window on top of the desktop's scale.
     ui.vertical(|ui| {
-        super::controls::space_two_rows(ui, 18.0);
+        let gap = super::controls::begin_two_rows(ui, 18.0);
         let label = ui.label(egui::RichText::new(lang.tr("Interface size")).font(theme::ui_font(RIBBON_LABEL_SIZE)).color(t.text_dim));
         let current = app.ui.interface_scale;
         let text = |v: u16| if v == 100 { lang.tr("Auto").to_string() } else { format!("{v}%") };
+        ui.add_space(gap);
         egui::ComboBox::from_id_salt("ui_interface_size")
             .width(120.0)
             .selected_text(egui::RichText::new(text(current)).font(theme::ui_font(RIBBON_LABEL_SIZE)))
@@ -151,8 +154,9 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     // Interface language: settings live in the View tab, like Excel's Options. The label follows
     // the current language so it stays readable; the choices are always shown in their own script.
     ui.vertical(|ui| {
-        super::controls::space_two_rows(ui, 18.0);
+        let gap = super::controls::begin_two_rows(ui, 18.0);
         let label = ui.label(egui::RichText::new(lang.tr("Interface language")).font(theme::ui_font(RIBBON_LABEL_SIZE)).color(t.text_dim));
+        ui.add_space(gap);
         egui::ComboBox::from_id_salt("ui_language")
             .width(120.0)
             .selected_text(egui::RichText::new(lang.name()).font(theme::ui_font(RIBBON_LABEL_SIZE)))

@@ -1,10 +1,11 @@
 use super::{Rect, Sense, SheetApp, Stroke, StrokeKind, Style, Tokens, Ui, keytip_table, pos2, theme, vec2};
 
 /// Centre two rows in the 72-point group with their centres 32 points apart.
-/// Set this only on the group's vertical child so three-row neighbours keep their gaps.
-pub(super) fn space_two_rows(ui: &mut Ui, row_height: f32) {
+/// Return the extra gap to add between them. Changing item_spacing would also
+/// change the height of combo menus opened from the first row.
+pub(super) fn begin_two_rows(ui: &mut Ui, row_height: f32) -> f32 {
     ui.add_space((72.0 - 32.0 - row_height) / 2.0);
-    ui.spacing_mut().item_spacing.y = 32.0 - row_height;
+    32.0 - row_height - ui.spacing().item_spacing.y
 }
 
 pub(super) fn sep(ui: &mut Ui) {
