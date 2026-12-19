@@ -19,7 +19,7 @@ fn render_big_button(label: &str, dropdown: bool) -> (Rect, Vec<Shape>) {
 }
 
 #[test]
-fn big_dropdown_paints_chevron_beside_final_label_line() {
+fn big_dropdown_paints_chevron_below_one_line_or_beside_the_second() {
     for label in ["Paste", "Conditional\nFormatting", "Longer first line\nGo"] {
         let (rect, shapes) = render_big_button(label, true);
         let texts: Vec<_> = shapes.iter().filter_map(|shape| if let Shape::Text(text) = shape { Some(text) } else { None }).collect();
@@ -32,11 +32,19 @@ fn big_dropdown_paints_chevron_beside_final_label_line() {
         assert!(chevron.points[1].y > chevron.points[0].y && chevron.points[1].y > chevron.points[2].y);
         let last = texts.last().unwrap();
         let last_rect = last.galley.rect.translate(last.pos.to_vec2());
-        assert!(chevron.points[0].x > last_rect.right(), "arrow must not overlap the label");
-        assert!((chevron.points[1].y - last_rect.center().y).abs() < 3.0, "arrow must align with the final line");
         assert!(rect.right() - chevron.points[2].x >= 6.0, "button must reserve space for the arrow and padding");
         assert!(last_rect.left() - rect.left() >= 6.0);
-        assert!(((last_rect.left() + chevron.points[2].x) / 2.0 - rect.center().x).abs() < 2.0, "label and arrow must be centered together");
+        assert!(chevron.points.iter().all(|&p| rect.contains(p)), "the arrow fits inside the button");
+        assert!(rect.contains_rect(last_rect), "the final line fits inside the button");
+        if texts.len() == 1 {
+            assert!(chevron.points.iter().all(|p| p.y > last_rect.bottom()), "the arrow clears the caption below");
+            assert!((chevron.points[1].x - rect.center().x).abs() < 0.01, "the arrow is centered");
+            assert!((last_rect.center().x - rect.center().x).abs() < 0.01, "the caption is centered");
+        } else {
+            assert!(chevron.points[0].x > last_rect.right(), "arrow must not overlap the label");
+            assert!((chevron.points[1].y - last_rect.center().y).abs() < 3.0, "arrow must align with the final line");
+            assert!(((last_rect.left() + chevron.points[2].x) / 2.0 - rect.center().x).abs() < 2.0, "label and arrow must be centered together");
+        }
         for text in texts.iter().take(texts.len() - 1) {
             let text_rect = text.galley.rect.translate(text.pos.to_vec2());
             assert!((text_rect.center().x - rect.center().x).abs() < 0.01, "earlier lines remain centered");
