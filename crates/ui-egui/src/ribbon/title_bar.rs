@@ -25,13 +25,13 @@ pub const MAC_CONTENT_LEFT: f32 = MAC_LIGHTS_LEFT + 2.0 * MAC_LIGHT_PITCH + MAC_
 /// Leave room for the macOS traffic lights when the content extends into the title bar.
 pub const TITLE_LEFT_PAD: f32 = if MAC { MAC_CONTENT_LEFT } else { 8.0 };
 
-pub(super) const TITLE_BAR_H: f32 = if MAC { MAC_TITLE_BAR } else { 38.0 };
+pub(super) const TITLE_BAR_H: f32 = 38.0;
 
 /// The tallest title-bar controls, smaller on macOS to keep a margin in the shorter bar.
 pub(super) const TITLE_CONTROL_H: f32 = if MAC { 22.0 } else { 26.0 };
 
 /// Draws the title bar: drag/maximize, AutoSave toggle, Home/Save/Undo/Redo/More, search, share, comments and theme controls, with a centered truncated title.
-pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
+pub fn title_bar(app: &mut SheetApp, ui: &mut Ui, show_tabs: bool) {
     let t = Tokens::get(ui.ctx());
     let ch = TITLE_CONTROL_H;
     egui::Panel::top("title_bar").exact_size(TITLE_BAR_H).frame(egui::Frame::NONE.fill(t.window)).show(ui, |ui| {
@@ -162,8 +162,26 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
             // Centred title, cut with "…" so it never runs under the controls on either side.
             let title = app.session.active().map(|d| d.display_title()).unwrap_or_default();
             let dirty = app.session.active().is_some_and(|d| d.is_dirty());
-            let max_w = title_max_width(rect.center().x, left_end, right.inner);
-            paint_title(ui, rect.center(), &title, dirty, max_w, t.text);
+            if show_tabs {
+                let title_width = (right.inner - left_end - 320.0).clamp(24.0, 112.0);
+                let title_right = right.inner - 4.0;
+                let title_left = (title_right - title_width).max(left_end);
+                let tabs_left = left_end + 6.0;
+                let tabs_right = title_left - 6.0;
+                if tabs_right > tabs_left {
+                    let tabs = egui::Rect::from_min_max(
+                        pos2(tabs_left, rect.top() + 1.0),
+                        pos2(tabs_right, rect.bottom()),
+                    );
+                    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(tabs).layout(egui::Layout::top_down(egui::Align::Min)));
+                    child.set_clip_rect(ui.clip_rect().intersect(tabs));
+                    super::tab_strip(app, &mut child);
+                }
+                paint_title(ui, pos2((title_left + title_right) / 2.0, rect.center().y), &title, dirty, title_width, t.text);
+            } else {
+                let max_w = title_max_width(rect.center().x, left_end, right.inner);
+                paint_title(ui, rect.center(), &title, dirty, max_w, t.text);
+            }
         });
     });
 }

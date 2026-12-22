@@ -78,6 +78,7 @@ fn an_ordinary_tab_stays_put_in_a_session() {
 #[test]
 fn a_second_window_does_not_reset_the_first_windows_table_design_tab() {
     use egui::{Event, PointerButton, Shape};
+    use egui_kittest::kittest::Queryable as _;
 
     let mut h = harness(session_with_table());
     let first = h.state().session.active_window().unwrap();
@@ -87,6 +88,19 @@ fn a_second_window_does_not_reset_the_first_windows_table_design_tab() {
     h.state_mut().run("selection.set", json!({"cell": "D10"})).unwrap();
     h.state_mut().run("window.activate", json!({"window": first})).unwrap();
     h.run_steps(2);
+    // The strip shares its width with the title controls. Reveal the contextual tab first.
+    let tabs = h.get_by_label("File").rect();
+    h.input_mut().events.extend([
+        Event::PointerMoved(tabs.center()),
+        Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            source: egui::MouseWheelSource::Unknown,
+            phase: egui::TouchPhase::Move,
+            delta: egui::vec2(-1000.0, 0.0),
+            modifiers: egui::Modifiers::NONE,
+        },
+    ]);
+    h.run_steps(20);
     let tab_center = h
         .output()
         .shapes
