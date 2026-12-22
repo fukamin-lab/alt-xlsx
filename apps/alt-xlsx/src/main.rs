@@ -186,8 +186,8 @@ fn load_prefs(app: &mut SheetApp) {
     if !prefs_enabled() {
         return;
     }
-    // First run (or a ui.json without a usable language): follow the desktop's language.
-    app.ui.language = alt_xlsx_ui_egui::i18n::Language::system();
+    // First run (or a ui.json without a usable language): start in Japanese.
+    app.ui.language = alt_xlsx_ui_egui::i18n::Language::Ja;
     // ...and its light or dark appearance (#239), until a theme is chosen and saved in ui.json.
     app.ui.system_theme = true;
     let Some(dir) = config_dir() else { return };

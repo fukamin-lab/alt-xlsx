@@ -216,7 +216,7 @@ pub fn question_box(app: &mut SheetApp, ctx: &egui::Context) {
         ui.add(egui::Label::new(&q.text).wrap());
         ui.add_space(8.0);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button("Cancel").clicked() || crate::framework::escape_pressed(ui.ctx()) {
+            if ui.button(crate::i18n::current(ui.ctx()).tr("Cancel")).clicked() || crate::framework::escape_pressed(ui.ctx()) {
                 answer = Some(None);
             }
             // Right to left: list the choices reversed, so the first one ends up next to Cancel
@@ -426,7 +426,11 @@ pub fn macros_dialog(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, open: &mut
                 ui.set_min_size(vec2(326.0, 200.0));
                 egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
                     if list.is_empty() {
-                        ui.label(egui::RichText::new("This workbook has no scripts or macros.").italics().color(t.text_dim));
+                        ui.label(
+                            egui::RichText::new(crate::i18n::current(ui.ctx()).tr("This workbook has no scripts or macros."))
+                                .italics()
+                                .color(t.text_dim),
+                        );
                     }
                     for e in &list {
                         let label = match (e.kind, &e.shortcut) {
@@ -508,14 +512,12 @@ pub fn macros_dialog(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, open: &mut
         });
     });
     ui.add_space(6.0);
-    ui.label("Description");
+    ui.label(crate::i18n::current(ui.ctx()).tr("Description"));
     let desc = list.iter().find(|e| e.kind == kind && e.name.eq_ignore_ascii_case(name.trim())).map(|e| e.description.clone()).unwrap_or_default();
     ui.label(egui::RichText::new(if desc.is_empty() { " ".to_string() } else { desc }).color(t.text_dim));
     if vba {
         ui.add_space(6.0);
-        ui.label(
-            egui::RichText::new("This workbook also has a VBA project. Alt-Xlsx keeps it when you save but does not run it.").color(t.text_dim),
-        );
+        ui.label(egui::RichText::new("This workbook also has a VBA project. Alt-Xlsx keeps it when you save but does not run it.").color(t.text_dim));
     }
     d.values.insert("name".into(), json!(name));
     d.values.insert("kind".into(), json!(kind.key()));
@@ -556,7 +558,7 @@ fn options(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog) {
     ui.add_space(6.0);
     let mut done = false;
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        if ui.button("Cancel").clicked() {
+        if ui.button(crate::i18n::current(ui.ctx()).tr("Cancel")).clicked() {
             done = true;
         }
         if ui.add_enabled(conflict.is_none(), egui::Button::new("OK")).clicked() {
@@ -657,7 +659,7 @@ pub fn record_dialog(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, open: &mut
     }
     ui.add_space(6.0);
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        if ui.button("Cancel").clicked() {
+        if ui.button(crate::i18n::current(ui.ctx()).tr("Cancel")).clicked() {
             *open = false;
         }
         if ui.add_enabled(problem.is_none(), egui::Button::new("OK")).clicked() {

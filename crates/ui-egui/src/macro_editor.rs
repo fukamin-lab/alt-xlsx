@@ -18,11 +18,11 @@
 
 use std::collections::BTreeMap;
 
-use egui::{Color32, Id, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use alt_xlsx_engine::core::RangeRef;
 use alt_xlsx_engine::macros::policy::{Policy, macro_policy};
 use alt_xlsx_engine::macros::resolve::{self, Env, Place};
 use alt_xlsx_engine::model::{ColType, CompareOp, InputKind, Macro, NamedInput, OnConflict, RepeatOf, Step, StepKind, Workbook};
+use egui::{Color32, Id, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::{Map, Value as Json, json};
 
 use crate::dialogs::Dialog;
@@ -1110,7 +1110,7 @@ fn prompts(app: &mut SheetApp, ctx: &egui::Context, ed: &mut Editor, open: &mut 
             ui.label("Keep the changes the macro has made so far? They are one undo step either way.");
             ui.add_space(8.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Cancel").clicked() || crate::framework::escape_pressed(ui.ctx()) {
+                if ui.button(crate::i18n::current(ui.ctx()).tr("Cancel")).clicked() || crate::framework::escape_pressed(ui.ctx()) {
                     answer = Some(None);
                 }
                 if ui.button("Undo Changes").clicked() {
@@ -1147,13 +1147,13 @@ fn prompts(app: &mut SheetApp, ctx: &egui::Context, ed: &mut Editor, open: &mut 
             ui.label(egui::RichText::new(format!("Save changes to macro “{}”?", ed.draft.name)).strong());
             ui.add_space(8.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Cancel").clicked() || crate::framework::escape_pressed(ui.ctx()) {
+                if ui.button(crate::i18n::current(ui.ctx()).tr("Cancel")).clicked() || crate::framework::escape_pressed(ui.ctx()) {
                     answer = Some(None);
                 }
-                if ui.button("Don't Save").clicked() {
+                if ui.button(crate::i18n::current(ui.ctx()).tr("Don't Save")).clicked() {
                     answer = Some(Some(false));
                 }
-                if ui.button("Save").clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                if ui.button(crate::i18n::current(ui.ctx()).tr("Save")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     answer = Some(Some(true));
                 }
             });
@@ -1189,7 +1189,7 @@ fn body(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor) {
     let debugging = app.session.macro_debug.is_some();
     // Name, description, Save; they wrap in a narrow window.
     ui.horizontal_wrapped(|ui| {
-        let label = ui.label("Name:");
+        let label = ui.label(crate::i18n::current(ui.ctx()).tr("Name:"));
         let name =
             ui.add_enabled(!debugging, egui::TextEdit::singleline(&mut ed.draft.name).desired_width(180.0).id_salt("me_name")).labelled_by(label.id);
         let label = ui.label("Description:");
@@ -1920,7 +1920,7 @@ fn step_tab(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor) {
         }
     }
     ui.add_space(6.0);
-    ui.label("Note:");
+    ui.label(crate::i18n::current(ui.ctx()).tr("Note:"));
     let mut note = st.note.clone();
     if ui.add(egui::TextEdit::multiline(&mut note).desired_rows(2).desired_width(f32::INFINITY).id_salt(("me_note", &path))).changed()
         && let Some(s) = step_mut(&mut ed.draft.steps, &path)
@@ -2069,7 +2069,7 @@ fn inputs_tab(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor) 
     let before = i.clone();
     ui.separator();
     egui::Grid::new("me_input").num_columns(2).spacing(vec2(8.0, 4.0)).show(ui, |ui| {
-        ui.label("Name:");
+        ui.label(crate::i18n::current(ui.ctx()).tr("Name:"));
         ui.add(egui::TextEdit::singleline(&mut i.name).desired_width(140.0).id_salt("me_in_name"));
         ui.end_row();
         ui.label("Shape:");

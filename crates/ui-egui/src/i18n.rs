@@ -1,8 +1,8 @@
 //! Interface translations. Command ids and document text stay stable; only interface chrome is
 //! translated. Untranslated labels fall back to English, so coverage can grow incrementally.
 //!
-//! The interface language is a preference ([`crate::UiState::language`]): on first run it defaults
-//! to the system's language ([`Language::system`]), and the View tab switches it by hand.
+//! The interface language is a preference ([`crate::UiState::language`]): the desktop app starts in Japanese
+//! when there is no saved language. File Options and the View tab let users switch languages.
 //!
 //! CJK fonts stay system-provided: [`crate::theme`] appends available CJK faces to every family so
 //! Japanese, Chinese and Korean labels and workbook text can render without bundling font files.
@@ -174,7 +174,7 @@ impl Language {
     }
 
     /// The system's preferred interface language, best effort; English when it is unknown or
-    /// unsupported. Used as the first-run default while nothing is saved.
+    /// unsupported. This can be used by hosts that follow the system locale.
     pub fn system() -> Self {
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -381,7 +381,7 @@ pub fn lenient<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Language, D::Er
 
 /// The language a saved `ui.json` asks for, if it names a supported one. The desktop app uses it
 /// to tell "saved English" from "nothing usable saved" (first run, an older file, an unknown
-/// value), which starts from [`Language::system`] instead.
+/// value). The desktop app uses Japanese in that case.
 pub fn saved_language(ui_json: &serde_json::Value) -> Option<Language> {
     ui_json.get("language").and_then(serde_json::Value::as_str).and_then(Language::parse)
 }
@@ -790,9 +790,9 @@ mod tests {
         assert_eq!(Language::parse("ro"), Some(Language::Ro));
     }
     #[test]
-    fn an_unset_language_preference_is_english_until_the_app_applies_the_system_one() {
+    fn an_unset_language_preference_is_english_until_the_host_applies_its_default() {
         // Deserializing never reads the host locale (tests stay deterministic); the desktop app
-        // applies `Language::system()` itself when `ui.json` names no usable language.
+        // applies its own default when `ui.json` names no usable language.
         let restored: crate::UiState = serde_json::from_str("{}").unwrap();
         assert_eq!(restored.language, Language::En);
         assert_eq!(saved_language(&serde_json::json!({"language": "zh"})), Some(Language::Zh));

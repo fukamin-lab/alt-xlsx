@@ -142,7 +142,7 @@ pub struct UiState {
     #[serde(skip)]
     pub keytip_invoke_next: Option<&'static str>,
     /// Interface language. English by default (so tests and headless renders never depend on the
-    /// host's locale); the desktop app starts from [`i18n::Language::system`] when `ui.json` has
+    /// host's locale); the desktop app starts in Japanese when `ui.json` has
     /// no usable language (see [`i18n::saved_language`]). An unknown saved value reads as English
     /// rather than failing the whole `UiState`.
     #[serde(deserialize_with = "i18n::lenient")]
