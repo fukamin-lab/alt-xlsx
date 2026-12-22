@@ -4,7 +4,7 @@
 //! alt-xlsx-cli info <file> [--json]
 //! alt-xlsx-cli convert <in> <out> [--sheet NAME]
 //! alt-xlsx-cli eval <formula> [--in FILE] [--sheet S] [--cell A1] [--json]
-//! alt-xlsx-cli cat <file> [--range A1:D20] [--sheet S] [--formulas] [--csv]
+//! alt-xlsx-cli cat <file> [--range A1:D20] [--sheet S] [--formulas] [--csv | --json]
 //! alt-xlsx-cli check <file-or-dir>... [--json] [--tolerance 1e-9] [--max-report N]
 //! alt-xlsx-cli run [--in FILE | --sample NAME] [--cmd 'id={json}']... [--script FILE.jsonl] [--out FILE] [--print RANGE] [--quiet]
 //! alt-xlsx-cli commands [--json] [--search X]
@@ -41,7 +41,7 @@ const USAGE: &str = "usage:
   alt-xlsx-cli info <file> [--json]                      sheets, used ranges, tables, charts, names
   alt-xlsx-cli convert <in> <out> [--sheet NAME]         xlsx/csv/tsv/json/html/pdf by extension
   alt-xlsx-cli eval <formula> [--in FILE] [--sheet S] [--cell A1] [--json]
-  alt-xlsx-cli cat <file> [--range A1:D20] [--sheet S] [--formulas] [--csv]
+  alt-xlsx-cli cat <file> [--range A1:D20] [--sheet S] [--formulas] [--csv | --json]
   alt-xlsx-cli check <file-or-dir>... [--json] [--tolerance 1e-9] [--max-report N]
                      cached-value calc oracle + XLSX round-trip fidelity (exit 1 on any difference)
   alt-xlsx-cli run [--in FILE | --sample NAME] [--cmd 'id={json}']... [--script FILE.jsonl]
@@ -58,7 +58,14 @@ const USAGE: &str = "usage:
   alt-xlsx-cli send <port> <method> [json]
   alt-xlsx-cli sandbox-check [--read PATH]... [--exec PATH]... [-- PROGRAM ARGS...]
                      whether this system confines programs (no program: a confined self-test)
-  alt-xlsx-cli version";
+  alt-xlsx-cli version
+
+  cat --range A1 reads one cell; omit --range for the used range.
+  cat --csv prints formatted rows; cat --json prints typed values and range metadata.
+  --formulas includes formulas where present. Redirect stdout to save CSV or JSON.
+  cat and convert run without a GUI. Use either command with --help for this summary.
+  cat/convert failures emit a JSON error object on stderr:
+    0 success, 2 usage, 3 input, 4 read, 5 conversion, 6 output";
 
 /// stdout went away. A reader that stopped early (a closed pipe) ends the program quietly; any
 /// other write error is reported.
@@ -66,8 +73,8 @@ fn stdout_failed(e: std::io::Error) -> ! {
     if e.kind() == std::io::ErrorKind::BrokenPipe {
         std::process::exit(0);
     }
-    eprintln!("alt-xlsx-cli: can't write to stdout: {e}");
-    std::process::exit(1);
+    eprintln!("{}", json!({"error": "output", "message": e.to_string()}));
+    std::process::exit(6);
 }
 
 /// The first Launcher-profile argument in `args`, in either its separate or `=` form. Only the
@@ -111,9 +118,9 @@ fn main() -> ExitCode {
             Ok(())
         }
         Some("info") => info(rest),
-        Some("convert") => convert(rest),
+        Some("convert") => return workbook_command(rest, convert),
         Some("eval") => eval(rest),
-        Some("cat") => cat(rest),
+        Some("cat") => return workbook_command(rest, cat),
         Some("run") => run(rest),
         Some("check") => return check::main(rest),
         Some("sandbox-check") => return sandbox_check::main(rest),
@@ -131,6 +138,30 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+type WorkbookError = (u8, &'static str, String);
+
+fn workbook_command(args: &[String], command: fn(&[String]) -> Result<(), WorkbookError>) -> ExitCode {
+    if matches!(args, [flag] if flag == "--help" || flag == "-h") {
+        outln!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
+    match command(args) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err((code, kind, message)) => {
+            eprintln!("{}", json!({"error": kind, "message": message}));
+            ExitCode::from(code)
+        }
+    }
+}
+
+fn usage_error(message: String) -> WorkbookError {
+    (2, "usage", message)
+}
+
+fn input_error(message: String) -> WorkbookError {
+    (3, "input", message)
 }
 
 // ---------------------------------------------------------------- argument parsing
@@ -317,29 +348,18 @@ fn info(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-fn convert(args: &[String]) -> Result<(), String> {
-    let a = Args::parse(args, &["sheet"], &[])?;
-    let input = a.pos(0, "<in>")?;
-    let out = a.pos(1, "<out>")?;
-    a.no_extra(2)?;
-    let pdf = out.to_ascii_lowercase().ends_with(".pdf");
-    if !pdf && alt_xlsx_engine::io::FileKind::from_path(out).is_none() {
-        return Err(format!("{out}: unknown output format (use .xlsx, .csv, .tsv, .json, .html or .pdf)"));
+fn convert(args: &[String]) -> Result<(), WorkbookError> {
+    let a = Args::parse(args, &["sheet"], &[]).map_err(usage_error)?;
+    let input = a.pos(0, "<in>").map_err(usage_error)?;
+    let out = a.pos(1, "<out>").map_err(usage_error)?;
+    a.no_extra(2).map_err(usage_error)?;
+    if !out.to_ascii_lowercase().ends_with(".pdf") && alt_xlsx_engine::io::FileKind::from_path(out).is_none() {
+        return Err((5, "conversion", format!("{out}: unknown output format (use .xlsx, .csv, .tsv, .json, .html or .pdf)")));
     }
-    let mut s = open(input)?;
-    activate_sheet(&mut s, a.opt("sheet"))?;
-    if pdf {
-        let result = exec(&mut s, "file.exportPdf", json!({"path": out}))?;
-        eprintln!("wrote {out} ({} bytes, {} pages)", result["bytes"], result["pages"]);
-        return Ok(());
-    }
-    for warning in alt_xlsx_engine::cmd::file::save_losses(&s, "file.save", &json!({"path": out})).messages() {
-        eprintln!("Warning: {warning}");
-    }
-    let d = s.doc().map_err(|e| e.to_string())?;
-    let bytes = alt_xlsx_engine::io::save_file_bytes(&d.wb, out).map_err(|e| e.to_string())?;
-    alt_xlsx_engine::io::write_file(out, &bytes).map_err(|e| e.to_string())?;
-    eprintln!("wrote {out} ({} bytes)", bytes.len());
+    let mut s = open(input).map_err(input_error)?;
+    activate_sheet(&mut s, a.opt("sheet")).map_err(|e| (5, "conversion", e))?;
+    let result = exec(&mut s, "file.saveAs", json!({"path": out})).map_err(|e| (5, "conversion", e))?;
+    outln!("{}", json!({"path": out, "bytes": result["bytes"]}));
     Ok(())
 }
 
@@ -366,15 +386,20 @@ fn eval(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+fn range_params(range: Option<&str>, sheet: Option<&str>) -> Value {
+    let mut params = json!({});
+    if let Some(range) = range {
+        params["range"] = json!(range);
+    }
+    if let Some(sheet) = sheet {
+        params["sheet"] = json!(sheet);
+    }
+    params
+}
+
 /// Prints `range` of the active (or `sheet`) sheet as an aligned table or CSV.
 fn print_range(s: &mut Session, range: Option<&str>, sheet: Option<&str>, formulas: bool, csv: bool) -> Result<(), String> {
-    let mut p = json!({});
-    if let Some(r) = range {
-        p["range"] = json!(r);
-    }
-    if let Some(sh) = sheet {
-        p["sheet"] = json!(sh);
-    }
+    let mut p = range_params(range, sheet);
     let raw = exec(s, "sheet.read", p.clone())?;
     p["formatted"] = json!(true);
     p["formulas"] = json!(formulas);
@@ -413,12 +438,22 @@ fn print_range(s: &mut Session, range: Option<&str>, sheet: Option<&str>, formul
     Ok(())
 }
 
-fn cat(args: &[String]) -> Result<(), String> {
-    let a = Args::parse(args, &["range", "sheet"], &["formulas", "csv"])?;
-    let path = a.pos(0, "<file>")?;
-    a.no_extra(1)?;
-    let mut s = open(path)?;
-    print_range(&mut s, a.opt("range"), a.opt("sheet"), a.has("formulas"), a.has("csv"))
+fn cat(args: &[String]) -> Result<(), WorkbookError> {
+    let a = Args::parse(args, &["range", "sheet"], &["formulas", "csv", "json"]).map_err(usage_error)?;
+    let path = a.pos(0, "<file>").map_err(usage_error)?;
+    a.no_extra(1).map_err(usage_error)?;
+    if a.has("csv") && a.has("json") {
+        return Err(usage_error("--csv and --json are mutually exclusive".into()));
+    }
+    let mut s = open(path).map_err(input_error)?;
+    if a.has("json") {
+        let mut params = range_params(a.opt("range"), a.opt("sheet"));
+        params["formulas"] = json!(a.has("formulas"));
+        let result = exec(&mut s, "sheet.read", params).map_err(|e| (4, "read", e))?;
+        outln!("{result}");
+        return Ok(());
+    }
+    print_range(&mut s, a.opt("range"), a.opt("sheet"), a.has("formulas"), a.has("csv")).map_err(|e| (4, "read", e))
 }
 
 /// One command from `id={json}`, `id {json}`, `id` or `{"command": id, "params": {..}}`.
