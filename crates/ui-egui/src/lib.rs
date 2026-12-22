@@ -101,10 +101,10 @@ fn parse_resize_direction(value: &str) -> Option<egui::ResizeDirection> {
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum UiFont {
-    YuGothicUi,
+    MeiryoUi,
     #[default]
     #[serde(other)]
-    MeiryoUi,
+    YuGothicUi,
 }
 
 /// Persisted UI preferences.

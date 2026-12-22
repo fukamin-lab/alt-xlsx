@@ -352,13 +352,13 @@ fn ui_font_preferences_default_and_round_trip() {
     use crate::{UiFont, UiState};
 
     let old: UiState = serde_json::from_str(r#"{"dark":true}"#).unwrap();
-    assert_eq!(old.ui_font, UiFont::MeiryoUi);
+    assert_eq!(old.ui_font, UiFont::YuGothicUi);
     assert!(old.dark);
 
-    let saved = serde_json::to_value(UiState { ui_font: UiFont::YuGothicUi, ..old }).unwrap();
-    assert_eq!(saved["uiFont"], "yuGothicUi");
+    let saved = serde_json::to_value(UiState { ui_font: UiFont::MeiryoUi, ..old }).unwrap();
+    assert_eq!(saved["uiFont"], "meiryoUi");
     let restored: UiState = serde_json::from_value(saved).unwrap();
-    assert_eq!(restored.at_startup().ui_font, UiFont::YuGothicUi);
+    assert_eq!(restored.at_startup().ui_font, UiFont::MeiryoUi);
 }
 
 #[test]
@@ -370,6 +370,13 @@ fn windows_ui_typeface_is_for_chrome_only() {
     if !fonts.font_data.contains_key(compact) {
         return; // The optional Windows UI face is missing.
     }
+    use skrifa::{MetadataProvider, string::StringId};
+    let face = &fonts.font_data[compact];
+    let font = skrifa::FontRef::from_index((*face.font).as_ref(), face.index).expect("Windows UI face");
+    assert_eq!(
+        font.localized_strings(StringId::FAMILY_NAME).english_or_first().unwrap().to_string(),
+        "Yu Gothic UI"
+    );
     for family in [FontFamily::Name(UI.into()), FontFamily::Proportional, craft_ui::fonts::FontRef::signature().family()] {
         assert_eq!(fonts.families[&family][0], compact);
     }
