@@ -305,6 +305,16 @@ impl SheetApp {
                     None => Err(format!("missing `percent` ({INTERFACE_SCALE_MIN}–{INTERFACE_SCALE_MAX}, or \"auto\")")),
                 }
             }
+            #[cfg(target_os = "windows")]
+            "app.uiFont.set" => {
+                let font = match p.get("font").and_then(Json::as_str) {
+                    Some("meiryoUi") => crate::UiFont::MeiryoUi,
+                    Some("yuGothicUi") => crate::UiFont::YuGothicUi,
+                    _ => return Some(Err("expected font: meiryoUi or yuGothicUi".into())),
+                };
+                self.ui.ui_font = font;
+                Ok(json!({"font": font}))
+            }
             "app.language.set" => {
                 // `{"language": "ja"}`; `code` is accepted as an alias.
                 let code = p.get("language").or_else(|| p.get("code")).and_then(Json::as_str).unwrap_or("");

@@ -479,18 +479,22 @@ pub fn font_definitions_for_language(language: crate::i18n::Language) -> FontDef
 /// machine see the same font set. Craft-fonts remains a pinned build input rather than a repository
 /// asset; without it only egui's bundled faces are available, which is the documented no-font mode.
 pub fn pinned_font_definitions() -> FontDefinitions {
-    font_definitions_impl(crate::i18n::Language::En, Vec::new(), false)
+    font_definitions_impl(crate::i18n::Language::En, Vec::new(), false, crate::UiFont::default())
 }
 
 /// [`font_definitions_for_language`] that also binds the workbook fonts in `used` that are
 /// installed, so cells set in them render with them; the rest fall back to the roles. The bound
 /// families are recorded in [`crate::fonts`] so [`cell_family`] only names a family egui has.
 pub fn font_definitions_with(language: crate::i18n::Language, used: &[String]) -> FontDefinitions {
+    font_definitions_for_ui(language, used, crate::UiFont::default())
+}
+
+pub(crate) fn font_definitions_for_ui(language: crate::i18n::Language, used: &[String], ui_font: crate::UiFont) -> FontDefinitions {
     let installed = crate::fonts::installed_among(used).into_iter().map(|family| {
         let faces = crate::fonts::faces_of(&family);
         (family, faces)
     });
-    font_definitions_impl(language, installed.collect(), true)
+    font_definitions_impl(language, installed.collect(), true, ui_font)
 }
 
 /// Builds the role font chains, script fallbacks, installed workbook fonts and optional craft-font faces, drops unparseable data and records which families were bound.
@@ -498,6 +502,7 @@ pub(super) fn font_definitions_impl(
     language: crate::i18n::Language,
     installed: Vec<(String, Vec<crate::fonts::Face>)>,
     system: bool,
+    _ui_font: crate::UiFont,
 ) -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     let base_prop: Vec<String> = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
@@ -537,8 +542,8 @@ pub(super) fn font_definitions_impl(
         bound.extend(crate::fonts::bind_faces(&mut fonts, &family, &faces));
     }
     #[cfg(target_os = "windows")]
-    if system && language == crate::i18n::Language::Ja {
-        super::font_fallback::bind_japanese_ui(&mut fonts, &fallback);
+    if system {
+        super::font_fallback::bind_windows_ui(&mut fonts, _ui_font);
     }
     // The optional craft-fonts faces go at the very end of every family: a system or bundled face
     // that has the script keeps its glyph shapes, while the permitted OFL faces cover scripts and

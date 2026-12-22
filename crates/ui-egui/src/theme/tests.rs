@@ -305,7 +305,7 @@ fn with_installed_latin_font(language: Language) -> std::io::Result<FontDefiniti
     let path = dir.join("Ubuntu-Light.ttf");
     std::fs::write(&path, epaint_default_fonts::UBUNTU_LIGHT)?;
     let face = crate::fonts::Face { family: "Ubuntu".into(), names: vec!["Ubuntu".into()], path, index: 0, weight: 300.0, italic: false };
-    let fonts = font_definitions_impl(language, vec![("Ubuntu".into(), vec![face])], true);
+    let fonts = font_definitions_impl(language, vec![("Ubuntu".into(), vec![face])], true, crate::UiFont::default());
     std::fs::remove_dir_all(&dir)?;
     Ok(fonts)
 }
@@ -348,19 +348,32 @@ fn installed_latin_fonts_keep_system_script_fallbacks() {
 }
 
 #[test]
+fn ui_font_preferences_default_and_round_trip() {
+    use crate::{UiFont, UiState};
+
+    let old: UiState = serde_json::from_str(r#"{"dark":true}"#).unwrap();
+    assert_eq!(old.ui_font, UiFont::MeiryoUi);
+    assert!(old.dark);
+
+    let saved = serde_json::to_value(UiState { ui_font: UiFont::YuGothicUi, ..old }).unwrap();
+    assert_eq!(saved["uiFont"], "yuGothicUi");
+    let restored: UiState = serde_json::from_value(saved).unwrap();
+    assert_eq!(restored.at_startup().ui_font, UiFont::YuGothicUi);
+}
+
+#[test]
 #[cfg(target_os = "windows")]
-fn compact_japanese_kana_are_for_chrome_only() {
+fn windows_ui_typeface_is_for_chrome_only() {
     let _g = crate::fonts::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let fonts = with_installed_latin_font(Language::Ja).expect("Latin-only fixture");
-    let compact = "sys-cjk-ui-ja";
+    let compact = "sys-windows-ui";
     if !fonts.font_data.contains_key(compact) {
-        return; // Both optional Windows UI faces are missing.
+        return; // The optional Windows UI face is missing.
     }
-    for family in [FontFamily::Name(UI.into()), FontFamily::Name(UI_BOLD.into()), FontFamily::Proportional] {
-        let chain = &fonts.families[&family];
-        let ui = chain.iter().position(|k| k == compact).expect("Japanese UI fallback");
-        assert!(chain.iter().position(|k| k == "sys-cjk-han-ja").is_none_or(|cell| ui < cell));
+    for family in [FontFamily::Name(UI.into()), FontFamily::Proportional, craft_ui::fonts::FontRef::signature().family()] {
+        assert_eq!(fonts.families[&family][0], compact);
     }
+    assert!(fonts.families[&FontFamily::Name(UI_BOLD.into())][0].starts_with(compact));
     for role in [CELL, CELL_BOLD, CELL_ITALIC, CELL_BOLD_ITALIC] {
         assert!(!fonts.families[&FontFamily::Name(role.into())].iter().any(|k| k == compact));
     }

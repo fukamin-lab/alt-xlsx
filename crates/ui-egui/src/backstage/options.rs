@@ -126,6 +126,28 @@ fn general_options(app: &mut SheetApp, ui: &mut Ui, lang: Language) {
             .response
             .labelled_by(label.id);
         ui.end_row();
+        #[cfg(target_os = "windows")]
+        {
+            use crate::UiFont;
+            let label = ui.label(lang.tr("Interface font"));
+            let name = |font| match font {
+                UiFont::MeiryoUi => "Meiryo UI",
+                UiFont::YuGothicUi => "Yu Gothic UI",
+            };
+            egui::ComboBox::from_id_salt("backstage_ui_font")
+                .width(160.0)
+                .selected_text(name(app.ui.ui_font))
+                .show_ui(ui, |ui| {
+                    for (font, code) in [(UiFont::MeiryoUi, "meiryoUi"), (UiFont::YuGothicUi, "yuGothicUi")] {
+                        if ui.selectable_label(app.ui.ui_font == font, name(font)).clicked() {
+                            app.run_or_alert("app.uiFont.set", json!({"font": code}));
+                        }
+                    }
+                })
+                .response
+                .labelled_by(label.id);
+            ui.end_row();
+        }
     });
 }
 

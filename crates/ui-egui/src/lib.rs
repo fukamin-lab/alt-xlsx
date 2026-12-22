@@ -97,6 +97,16 @@ fn parse_resize_direction(value: &str) -> Option<egui::ResizeDirection> {
     }
 }
 
+/// System typeface preference for Windows interface text.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum UiFont {
+    YuGothicUi,
+    #[default]
+    #[serde(other)]
+    MeiryoUi,
+}
+
 /// Persisted UI preferences.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -137,6 +147,7 @@ pub struct UiState {
     /// rather than failing the whole `UiState`.
     #[serde(deserialize_with = "i18n::lenient")]
     pub language: i18n::Language,
+    pub ui_font: UiFont,
     /// Interface size in percent on top of the desktop's scale (100 = Auto), applied as egui's
     /// zoom factor so the ribbon, menus, dialogs and grid grow together. Kept within
     /// [`INTERFACE_SCALE_MIN`]..=[`INTERFACE_SCALE_MAX`]; a malformed saved value reads as 100.
@@ -176,6 +187,7 @@ impl Default for UiState {
             keytip_invoke: None,
             keytip_invoke_next: None,
             language: i18n::Language::En,
+            ui_font: UiFont::default(),
             interface_scale: 100,
         }
     }
@@ -316,6 +328,7 @@ pub struct SheetApp {
     /// Han face order the installed fonts were built with; a language switch rebuilds the fonts
     /// only when it changes this (see `theme::HanOrder`).
     fonts_han: Option<theme::HanOrder>,
+    fonts_ui: UiFont,
     effective_dark: bool,
     /// The desktop's light/dark choice, watched while the app runs (Linux has no winit answer).
     desktop_theme: desktop_theme::DesktopTheme,

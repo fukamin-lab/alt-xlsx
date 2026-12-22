@@ -13,6 +13,7 @@ impl SheetApp {
         self.fonts_set = true;
         self.fonts_rebind = false;
         self.fonts_han = Some(theme::HanOrder::of(self.ui.language));
+        self.fonts_ui = self.ui.ui_font;
         self.fonts_bound = self.used_fonts();
         self.fonts_seen = self.fonts_key();
     }
@@ -56,7 +57,9 @@ impl SheetApp {
         // before it handles input, so a font change requested now would consume the step without
         // applying it. Delay the change one frame; the hidden-paint request keeps it coming.
         let defer_font_change = self.synthetic_pending || !self.synthetic.is_empty();
-        if !defer_font_change && self.fonts_han.is_some_and(|han| han != theme::HanOrder::of(self.ui.language)) {
+        if !defer_font_change
+            && (self.fonts_ui != self.ui.ui_font || self.fonts_han.is_some_and(|han| han != theme::HanOrder::of(self.ui.language)))
+        {
             self.fonts_ready = false;
             self.fonts_set = false;
         }
@@ -84,12 +87,14 @@ impl SheetApp {
             craft_ui::fonts::load(ctx, theme::pinned_font_definitions());
             theme::apply(ctx, self.ui.dark);
         } else {
-            SheetApp::setup_context_for_language(ctx, self.ui.dark, self.ui.language);
+            craft_ui::fonts::load(ctx, theme::font_definitions_for_ui(self.ui.language, &[], self.ui.ui_font));
+            theme::apply(ctx, self.ui.dark);
         }
         self.fonts_set = true;
         // The rebuilt set has no workbook fonts yet: bind them again once it is active.
         self.fonts_bound.clear();
         self.fonts_seen = (0, 0);
+        self.fonts_ui = self.ui.ui_font;
         self.fonts_han = Some(theme::HanOrder::of(self.ui.language));
         ctx.request_repaint();
     }
@@ -107,7 +112,7 @@ impl SheetApp {
         if used == self.fonts_bound {
             return;
         }
-        craft_ui::fonts::load(ctx, theme::font_definitions_with(self.ui.language, &used));
+        craft_ui::fonts::load(ctx, theme::font_definitions_for_ui(self.ui.language, &used, self.ui.ui_font));
         self.fonts_bound = used;
         self.fonts_rebind = true;
         ctx.request_repaint();

@@ -173,20 +173,36 @@ const LINUX_CJK_DIRS: [&str; 22] = [
     "/usr/share/fonts/chromeos/notocjk",
 ];
 
-/// Prefer compact kana only in Japanese chrome. Workbook faces have already copied
-/// the original proportional fallback at this point, including full-width kana.
+/// Apply the Windows UI typeface after workbook families have copied their fallbacks.
 #[cfg(target_os = "windows")]
-pub(super) fn bind_japanese_ui(fonts: &mut FontDefinitions, fallback: &[String]) {
+pub(super) fn bind_windows_ui(fonts: &mut FontDefinitions, choice: crate::UiFont) {
     use super::font_setup::{UI, UI_BOLD};
     use egui::FontFamily;
 
     let win = windows_fonts();
-    let faces = vec![("sys-cjk-ui-ja", vec![(format!("{win}\\YuGothM.ttc"), 1), (format!("{win}\\meiryo.ttc"), 2)])];
-    let Some(key) = load_faces(fonts, faces, Vec::new()).pop() else { return };
-    for family in [FontFamily::Name(UI.into()), FontFamily::Name(UI_BOLD.into()), FontFamily::Proportional] {
+    let (regular, bold, index) = match choice {
+        crate::UiFont::MeiryoUi => ("meiryo.ttc", "meiryob.ttc", 2),
+        crate::UiFont::YuGothicUi => ("YuGothM.ttc", "YuGothB.ttc", 1),
+    };
+    let regular = format!("{win}\\{regular}");
+    let bold = format!("{win}\\{bold}");
+    let Some(face) = try_load(&[(&regular, index)]) else { return };
+    let regular_key = "sys-windows-ui";
+    fonts.font_data.insert(regular_key.into(), Arc::new(face));
+    let bold_key = if let Some(face) = try_load(&[(&bold, index)]) {
+        fonts.font_data.insert("sys-windows-ui-bold".into(), Arc::new(face));
+        "sys-windows-ui-bold"
+    } else {
+        regular_key
+    };
+    for (family, key) in [
+        (FontFamily::Name(UI.into()), regular_key),
+        (FontFamily::Name(UI_BOLD.into()), bold_key),
+        (FontFamily::Proportional, regular_key),
+        (craft_ui::fonts::FontRef::signature().family(), regular_key),
+    ] {
         if let Some(chain) = fonts.families.get_mut(&family) {
-            let at = chain.iter().position(|k| fallback.contains(k)).unwrap_or(chain.len());
-            chain.insert(at, key.clone());
+            chain.insert(0, key.into());
         }
     }
 }
