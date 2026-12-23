@@ -666,6 +666,18 @@ impl Dialog {
                     json!({"header": header, "footer": footer})
                 },
             ),
+            "objectRotation" => {
+                let id = p("id").as_u64()?;
+                let sheet = app.session.active()?.wb.active()?;
+                let shape = sheet.shapes.iter().find(|shape| u64::from(shape.id) == id)?;
+                Dialog::form(
+                    "objectRotation",
+                    "Rotate Object",
+                    "object.move",
+                    vec![Number { key: "rotation", label: "Rotation angle (degrees)" }],
+                    json!({"kind": p("kind"), "id": id, "rotation": shape.rotation}),
+                )
+            }
             "themeFonts" => {
                 let theme = &app.session.active()?.wb.theme;
                 Dialog::form(
@@ -690,7 +702,7 @@ impl Dialog {
                         Choice {
                             key: "mode",
                             label: "Scaling mode",
-                            options: vec![("percent", "Percentage"), ("fit", "Fit to page counts")],
+                            options: vec![("percent", "Scale by percentage"), ("fit", "Fit to page counts")],
                         },
                         Number { key: "scale", label: "Scale (%)" },
                         Number { key: "width", label: "Pages wide (0 = automatic)" },

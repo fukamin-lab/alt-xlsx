@@ -436,6 +436,10 @@ pub(super) fn object_menu(app: &mut SheetApp, ui: &mut egui::Ui) {
                 items.extend([("-", ""), ("Select Data…", "ui:selectData"), ("Format Chart Area…", "ui:formatChart")]);
             }
             let lang = crate::i18n::current(ui.ctx());
+            if let Some((command, params)) = object_arrangement(app, ui, kind, id) {
+                close = true;
+                app.run_or_alert(command, params);
+            }
             for (label, action) in items {
                 if label == "-" {
                     ui.separator();
@@ -467,6 +471,58 @@ pub(super) fn object_menu(app: &mut SheetApp, ui: &mut egui::Ui) {
     {
         app.grid.object_menu = None;
     }
+}
+
+fn object_arrangement(app: &mut SheetApp, ui: &mut egui::Ui, kind: &str, id: u32) -> Option<(&'static str, serde_json::Value)> {
+    let lang = app.ui.language;
+    let objects = app.session.run("arrange.selectionPane", json!({})).ok()?;
+    let objects = objects.as_array()?;
+    let current = objects.iter().find(|o| o["kind"] == kind && o["id"] == id)?;
+    let mut action = None;
+    ui.menu_button(lang.tr("Cell Attachment"), |ui| {
+        for (mode, label) in [
+            ("moveAndSize", "Move and resize with cells"),
+            ("moveOnly", "Move with cells"),
+            ("absolute", "Keep position and size"),
+        ] {
+            if ui.selectable_label(current["anchorMode"] == mode, lang.tr(label)).clicked() {
+                action = Some(("object.setAnchorMode", json!({"kind": kind, "id": id, "mode": mode})));
+                ui.close();
+            }
+        }
+    });
+    let sheet = app.session.active().and_then(|d| d.wb.active());
+    let can_rotate = matches!(kind, "shape" | "equation")
+        && sheet.is_some_and(|s| s.shapes.iter().any(|shape| shape.id == id && shape.kind != alt_xlsx_model::ShapeKind::Ink));
+    if can_rotate && ui.button(lang.tr("Rotate Object")).clicked() {
+        app.open_dialog("objectRotation", json!({"kind": kind, "id": id}));
+        app.grid.object_menu = None;
+    }
+    let peers = objects.iter().filter(|o| o["kind"] == kind && o["id"] != id);
+    ui.add_enabled_ui(peers.clone().next().is_some(), |ui| {
+        ui.menu_button(lang.tr("Align Objects"), |ui| {
+            for peer in peers {
+                let Some(other) = peer["id"].as_u64() else { continue };
+                let cell = peer["at"].as_str().unwrap_or_default();
+                ui.menu_button(format!("{cell} (#{other})"), |ui| {
+                    for (align, label) in [
+                        ("left", "Align Left Edges"),
+                        ("center", "Align Horizontal Centers"),
+                        ("right", "Align Right Edges"),
+                        ("top", "Align Top Edges"),
+                        ("middle", "Align Vertical Centers"),
+                        ("bottom", "Align Bottom Edges"),
+                    ] {
+                        if ui.button(lang.tr(label)).clicked() {
+                            action = Some(("arrange.align", json!({"kind": kind, "ids": [u64::from(id), other], "align": align})));
+                            ui.close();
+                        }
+                    }
+                });
+            }
+        });
+    });
+    action
 }
 
 /// The warning button beside an active cell holding a number stored as text, as in Excel: its
