@@ -63,6 +63,9 @@ pub(super) fn print(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage, out: &m
                 bs.preview_page = 0;
             }
             ui.add_space(8.0);
+            if ui.add_enabled(!bs.fit_to_page, egui::Link::new(lang.tr("Print Scaling"))).clicked() {
+                app.open_dialog("printScaling", json!({}));
+            }
             if ui.link(lang.tr("Page Setup…")).clicked() {
                 app.open_dialog("pageSetup", json!({}));
             }

@@ -114,6 +114,10 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
         app.open_dialog("pageSetup", json!({"tab": "Sheet"}));
     }
     sep(ui);
+    if ui.button(app.ui.language.tr("Print Scaling")).clicked() {
+        app.open_dialog("printScaling", json!({}));
+    }
+    sep(ui);
     let sh = app
         .session
         .active()

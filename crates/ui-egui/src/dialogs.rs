@@ -679,6 +679,29 @@ impl Dialog {
                     json!({"major": theme.major_font, "minor": theme.minor_font}),
                 )
             }
+            "printScaling" => {
+                let print = &app.session.active()?.wb.active()?.print;
+                let (width, height) = print.fit_to.unwrap_or((1, 1));
+                Dialog::form(
+                    "printScaling",
+                    "Print Scaling",
+                    "pageLayout.scaleToFit",
+                    vec![
+                        Choice {
+                            key: "mode",
+                            label: "Scaling mode",
+                            options: vec![("percent", "Percentage"), ("fit", "Fit to page counts")],
+                        },
+                        Number { key: "scale", label: "Scale (%)" },
+                        Number { key: "width", label: "Pages wide (0 = automatic)" },
+                        Number { key: "height", label: "Pages tall (0 = automatic)" },
+                    ],
+                    json!({
+                        "mode": if print.fit_to.is_some() { "fit" } else { "percent" },
+                        "scale": print.scale, "width": width, "height": height,
+                    }),
+                )
+            }
             "pageSetup" => {
                 // Opens on the active sheet's saved margins and page order, so OK without edits
                 // rewrites them unchanged. One `pageLayout.pageSetup` sets them all: one undo step.

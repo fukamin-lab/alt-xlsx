@@ -119,6 +119,15 @@ pub(crate) fn build_params(d: &Dialog) -> Json {
                 }
             }
         }
+        "printScaling" => {
+            let number = |key| d.values.get(key).and_then(Json::as_f64).unwrap_or_default();
+            v = if d.values.get("mode").and_then(Json::as_str) == Some("fit") {
+                let pages = |key| number(key).round().clamp(0.0, 32767.0) as u32;
+                json!({"width": pages("width"), "height": pages("height")})
+            } else {
+                json!({"scale": number("scale").round()})
+            };
+        }
         "pageSetup" => {
             // A margin dragged below zero is zero, as the Margins command makes it (Page Setup
             // refuses negative margins from other callers).
