@@ -492,7 +492,7 @@ fn object_arrangement(app: &mut SheetApp, ui: &mut egui::Ui, kind: &str, id: u32
         }
     });
     let sheet = app.session.active().and_then(|d| d.wb.active());
-    let can_rotate = matches!(kind, "shape" | "equation")
+    let can_rotate = kind == "shape"
         && sheet.is_some_and(|s| s.shapes.iter().any(|shape| shape.id == id && shape.kind != alt_xlsx_model::ShapeKind::Ink));
     if can_rotate && ui.button(lang.tr("Rotate Object")).clicked() {
         app.open_dialog("objectRotation", json!({"kind": kind, "id": id}));

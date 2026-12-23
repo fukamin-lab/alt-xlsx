@@ -747,6 +747,12 @@ pub(super) fn form_fields(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                     });
                 }
                 Field::Number { key, label } => {
+                    if d.name == "printScaling" {
+                        let fit = d.values.get("mode").and_then(Json::as_str) == Some("fit");
+                        if (key == "scale") == fit {
+                            continue;
+                        }
+                    }
                     ui.horizontal(|ui| {
                         let label = ui.label(lang.tr(label));
                         let mut n = d.values.get(key).and_then(Json::as_f64).unwrap_or(0.0);
