@@ -479,7 +479,7 @@ fn object_arrangement(app: &mut SheetApp, ui: &mut egui::Ui, kind: &str, id: u32
     let objects = objects.as_array()?;
     let current = objects.iter().find(|o| o["kind"] == kind && o["id"] == id)?;
     let mut action = None;
-    ui.menu_button(lang.tr("Cell Attachment"), |ui| {
+    ui.collapsing(lang.tr("Cell Attachment"), |ui| {
         for (mode, label) in [
             ("moveAndSize", "Move and resize with cells"),
             ("moveOnly", "Move with cells"),
@@ -487,7 +487,6 @@ fn object_arrangement(app: &mut SheetApp, ui: &mut egui::Ui, kind: &str, id: u32
         ] {
             if ui.selectable_label(current["anchorMode"] == mode, lang.tr(label)).clicked() {
                 action = Some(("object.setAnchorMode", json!({"kind": kind, "id": id, "mode": mode})));
-                ui.close();
             }
         }
     });
@@ -500,11 +499,11 @@ fn object_arrangement(app: &mut SheetApp, ui: &mut egui::Ui, kind: &str, id: u32
     }
     let peers = objects.iter().filter(|o| o["kind"] == kind && o["id"] != id);
     ui.add_enabled_ui(peers.clone().next().is_some(), |ui| {
-        ui.menu_button(lang.tr("Align Objects"), |ui| {
+        ui.collapsing(lang.tr("Align Objects"), |ui| {
             for peer in peers {
                 let Some(other) = peer["id"].as_u64() else { continue };
                 let cell = peer["at"].as_str().unwrap_or_default();
-                ui.menu_button(format!("{cell} (#{other})"), |ui| {
+                ui.collapsing(format!("{cell} (#{other})"), |ui| {
                     for (align, label) in [
                         ("left", "Align Left Edges"),
                         ("center", "Align Horizontal Centers"),
@@ -515,8 +514,7 @@ fn object_arrangement(app: &mut SheetApp, ui: &mut egui::Ui, kind: &str, id: u32
                     ] {
                         if ui.button(lang.tr(label)).clicked() {
                             action = Some(("arrange.align", json!({"kind": kind, "ids": [u64::from(id), other], "align": align})));
-                            ui.close();
-                        }
+                    }
                     }
                 });
             }
