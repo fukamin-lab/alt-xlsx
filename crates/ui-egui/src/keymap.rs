@@ -157,6 +157,7 @@ fn lookup_number_formats(ctx: LookupContext) -> Option<Shortcut> {
         Num7 if ctrl && s => borders("outside"),
         Minus if ctrl && s => borders("none"),
         Num8 if ctrl && s => run("selection.currentRegion"),
+        Num8 if ctrl && !s => run("view.showOutlineSymbols"),
         // Ctrl+. (Control on a Mac too): Next Corner of Selection.
         Period if ctrl && !s => run("selection.nextCorner"),
         Semicolon if ctrl && s => Shortcut::Time,
@@ -427,4 +428,18 @@ fn extend(app: &mut SheetApp, anchor: CellRef, active: CellRef, to: CellRef) {
     }
     app.grid.ensure_visible = true;
     app.grid.reveal_moving_end = true;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn control_eight_distinguishes_outline_from_current_region() {
+        assert!(matches!(lookup(Key::Num8, Some(Key::Num8), Modifiers::CTRL, false), Some(Shortcut::Run("view.showOutlineSymbols", _))));
+        assert!(matches!(
+            lookup(Key::Num8, Some(Key::Num8), Modifiers::CTRL | Modifiers::SHIFT, false),
+            Some(Shortcut::Run("selection.currentRegion", _))
+        ));
+    }
 }

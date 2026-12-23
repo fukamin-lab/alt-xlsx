@@ -351,15 +351,13 @@ pub(super) fn ref_edit(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog, key: &
     let collapsed = d.refs.collapsed.as_deref() == Some(key);
     ui.horizontal(|ui| {
         let id = ref_edit_id(key);
-        let r = ui.add(egui::TextEdit::singleline(&mut s).id(id).desired_width(width - 30.0));
+        let r = ui.add(egui::TextEdit::singleline(&mut s).id(id).desired_width((width - 64.0).max(40.0)));
         let r = match label {
             RefLabel::By(label) => r.labelled_by(label),
             RefLabel::Named(name) => r.accessible_name(lang.tr(name)),
         };
         // F4 cycles the anchors of the reference in the box, as in Excel's reference boxes.
-        if r.has_focus() && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F4)) {
-            s = cycle_anchors(&s);
-        }
+        let cycle_key = r.has_focus() && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F4));
         if r.gained_focus() {
             begin_pick(app, d, key);
         } else if d.refs.target.as_deref() == Some(key) {
@@ -384,6 +382,13 @@ pub(super) fn ref_edit(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog, key: &
             }
         }
         let t = theme::Tokens::get(ui.ctx());
+        let next = cycle_anchors(&s);
+        let tip = lang.tr("Cycle Reference Anchors");
+        let cycle = ui.add_enabled(next != s, egui::Button::new("F4")).on_hover_text(tip).accessible_name(format!("F4: {tip}"));
+        if cycle_key || cycle.clicked() {
+            s = next;
+            r.request_focus();
+        }
         let (icon, tip) = if collapsed { (Icon::Expand, "Expand dialog") } else { (Icon::Collapse, "Collapse dialog") };
         let b = crate::widgets::icon_button(ui, icon, t.text_dim, tip, vec2(22.0, 20.0));
         let name = lang.tr(tip).to_string();

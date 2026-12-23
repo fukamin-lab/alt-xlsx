@@ -127,6 +127,14 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
                     app.open_dialog("insertFunction", json!({}));
                 }
                 layout.buttons = cancel.rect.union(fx.rect);
+                if let Some(ed) = app.editor.as_mut().filter(|ed| ed.text.starts_with('=')) {
+                    let tip = app.ui.language.tr("Cycle Reference Anchors");
+                    let anchors = ui.button("F4").on_hover_text(tip).accessible_name(format!("F4: {tip}"));
+                    layout.buttons = layout.buttons.union(anchors.rect);
+                    if anchors.clicked() {
+                        cycle_anchor(ed);
+                    }
+                }
                 if let Some(badge) = python_badge(app, ui, &t) {
                     layout.buttons = layout.buttons.union(badge);
                 }

@@ -424,9 +424,19 @@ pub fn status_bar(app: &mut SheetApp, ui: &mut Ui) {
                 };
                 text(ui, egui::RichText::new(app.ui.language.tr(mode)).font(theme::ui_font(12.5)).color(t.text_dim));
                 // F8 / Shift+F8 selection mode.
-                if let Some(label) = app.grid.selection_mode.status_text() {
-                    ui.add_space(12.0);
-                    text(ui, egui::RichText::new(app.ui.language.tr(label)).font(theme::ui_font(12.5)).color(t.text_dim));
+                if app.session.active().is_some() && app.editor.is_none() {
+                    use crate::grid::SelectionMode;
+                    let lang = app.ui.language;
+                    let current = app.grid.selection_mode;
+                    ui.menu_button(lang.tr(current.status_text().unwrap_or("Selection Mode")), |ui| {
+                        for mode in [SelectionMode::Off, SelectionMode::Extend, SelectionMode::Add] {
+                            let label = mode.status_text().unwrap_or("Normal Selection");
+                            if ui.selectable_label(current == mode, lang.tr(label)).clicked() {
+                                app.run_or_alert("ui.selectionMode", json!({"mode": mode.id()}));
+                                ui.close();
+                            }
+                        }
+                    });
                 }
                 crate::macro_ui::status(app, ui);
                 if let Some(d) = app.session.active() {

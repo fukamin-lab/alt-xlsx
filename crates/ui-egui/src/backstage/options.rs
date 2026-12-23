@@ -49,9 +49,16 @@ pub(super) fn options(app: &mut SheetApp, ui: &mut Ui) {
     }
     ui.add_space(18.0);
     section(ui, lang, "Display options for this worksheet");
-    let mut page_breaks = app.session.active().and_then(|d| d.wb.active().map(|s| s.show_page_breaks)).unwrap_or(false);
-    if ui.checkbox(&mut page_breaks, lang.tr("Show page breaks")).changed() {
-        app.run_or_alert("view.showPageBreaks", json!({"on": page_breaks}));
+    if let Some(sheet) = app.session.active().and_then(|d| d.wb.active()) {
+        for (mut on, label, command) in [
+            (sheet.show_page_breaks, "Show page breaks", "view.showPageBreaks"),
+            (sheet.show_zeros, "Show Zeros", "view.showZeros"),
+            (sheet.show_outline_symbols, "Show Outline Symbols", "view.showOutlineSymbols"),
+        ] {
+            if ui.checkbox(&mut on, lang.tr(label)).changed() {
+                app.run_or_alert(command, json!({"on": on}));
+            }
+        }
     }
     ui.add_space(18.0);
     section(ui, lang, "Formulas");
