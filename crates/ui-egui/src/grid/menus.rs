@@ -514,7 +514,7 @@ fn object_arrangement(app: &mut SheetApp, ui: &mut egui::Ui, kind: &str, id: u32
                     ] {
                         if ui.button(lang.tr(label)).clicked() {
                             action = Some(("arrange.align", json!({"kind": kind, "ids": [u64::from(id), other], "align": align})));
-                    }
+                        }
                     }
                 });
             }
