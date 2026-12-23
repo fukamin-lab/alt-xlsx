@@ -187,3 +187,57 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
         app.selected_object = None;
     }
 }
+
+/// Actions available when the selected cell belongs to a PivotTable.
+pub(super) fn pivot_table(app: &mut SheetApp, ui: &mut Ui) {
+    let Some(pivot) = crate::pivot_pane::active_pivot(app) else { return };
+    let lang = crate::i18n::current(ui.ctx());
+    let mut action = None;
+    for (label, command) in [
+        ("Change Data Source…", "pivot.changeSource"),
+        ("Calculated Field…", "pivot.calculatedField"),
+        ("PivotChart", "insert.pivotChart"),
+    ] {
+        if big_button(ui, Icon::PivotTable, label, label, false).clicked() {
+            action = Some((command, json!({"pivot": pivot})));
+        }
+    }
+    for (label, command, key, choices) in [
+        ("Report Layout", "pivot.reportLayout", "layout",
+         &[("Compact", "compact"), ("Outline", "outline"), ("Tabular", "tabular")][..]),
+        ("Grand Totals", "pivot.grandTotals", "mode",
+         &[("On", "on"), ("Off", "off"), ("Rows Only", "rows"), ("Columns Only", "columns")][..]),
+        ("Subtotals", "pivot.subtotals", "mode",
+         &[("None", "none"), ("Top", "top"), ("Bottom", "bottom")][..]),
+    ] {
+        let button = big_button(ui, Icon::PivotTable, label, label, true);
+        egui::Popup::menu(&button).show(|ui| {
+            for (label, value) in choices {
+                if ui.button(lang.tr(label)).clicked() {
+                    let mut params = json!({"pivot": pivot});
+                    params[key] = json!(value);
+                    action = Some((command, params));
+                    ui.close();
+                }
+            }
+        });
+    }
+    let style = big_button(ui, Icon::PivotTable, "PivotTable Style", "PivotTable Style", true);
+    egui::Popup::menu(&style).show(|ui| {
+        for family in ["Light", "Medium", "Dark"] {
+            ui.menu_button(lang.tr(family), |ui| {
+                egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
+                    for number in 1..=28 {
+                        if ui.button(format!("{} {number}", lang.tr(family))).clicked() {
+                            action = Some(("pivot.style", json!({"pivot": pivot, "style": format!("PivotStyle{family}{number}")})));
+                            ui.close();
+                        }
+                    }
+                });
+            });
+        }
+    });
+    if let Some((command, params)) = action {
+        act(app, command, params);
+    }
+}

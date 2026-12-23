@@ -1013,6 +1013,36 @@ impl Dialog {
                 dialog.result = Some(json!(go_to_entries(app)));
                 dialog
             }
+            "pivotChangeSource" => {
+                let info = match app.session.run("pivot.fields", json!({"pivot": p("pivot")})) {
+                    Ok(info) => info,
+                    Err(e) => {
+                        app.message = Some(("Change PivotTable Source".into(), crate::clean_error(&e)));
+                        return None;
+                    }
+                };
+                Dialog::form(
+                    "pivotChangeSource",
+                    "Change PivotTable Source",
+                    "pivot.changeSource",
+                    vec![Text { key: "source", label: "Table or sheet range:" }],
+                    json!({"pivot": info["id"], "source": info["source"]}),
+                )
+            }
+            "recommendedPivotTables" => {
+                let recommendations = match app.session.run("insert.recommendedPivotTables", params.clone()) {
+                    Ok(result) => result,
+                    Err(e) => {
+                        app.message = Some(("Recommended PivotTables".into(), crate::clean_error(&e)));
+                        return None;
+                    }
+                };
+                let mut dialog = Dialog::custom("recommendedPivotTables", "Recommended PivotTables", params.clone());
+                dialog.command = Some("insert.recommendedPivotTables");
+                dialog.values.insert("source".into(), recommendations["source"].clone());
+                dialog.result = Some(recommendations);
+                dialog
+            }
             "pivotCalculatedField" => Dialog::form(
                 "pivotCalculatedField",
                 "Insert Calculated Field",
@@ -1238,6 +1268,34 @@ mod tests {
         let want = it.tr("Goal Seeking found a solution: {value}").replace("{value}", "5.0");
         assert_eq!(app.toast.map(|t| t.0), Some(want.clone()));
         assert!(!want.starts_with("Goal Seeking"));
+    }
+
+    #[test]
+    fn pivot_menu_invocations_collect_arguments_before_editing() {
+        let mut session = alt_xlsx_engine::Session::default();
+        session.new_workbook();
+        session.execute("range.setValues", json!({
+            "range": "A1:B5", "values": [["Region", "Sales"], ["East", 2], ["West", 3], ["East", 4], ["West", 5]]
+        })).unwrap();
+        let mut app = SheetApp::new(session, Default::default());
+
+        app.run_or_alert("insert.recommendedPivotTables", json!({}));
+        let mut dialog = app.dialog.take().unwrap();
+        assert_eq!(dialog.name(), "recommendedPivotTables");
+        assert_eq!(app.run("pivot.list", json!({})).unwrap(), json!([]));
+        let candidate = dialog.result.as_ref().unwrap()["suggestions"][1]["index"].clone();
+        assert!(candidate.is_number());
+        dialog.set_value("apply", candidate);
+        app.run(dialog.command.unwrap(), build_params(&dialog)).unwrap();
+
+        app.run_or_alert("pivot.changeSource", json!({}));
+        let mut dialog = app.dialog.take().unwrap();
+        assert_eq!(dialog.name(), "pivotChangeSource");
+        let old_source = dialog.values["source"].clone();
+        dialog.set_value("source", json!("Sheet1!A1:B4"));
+        let changed = app.run(dialog.command.unwrap(), build_params(&dialog)).unwrap();
+        assert_ne!(changed["source"], old_source);
+        assert_eq!(app.run("pivot.list", json!({})).unwrap()[0]["source"], changed["source"]);
     }
 
     #[test]

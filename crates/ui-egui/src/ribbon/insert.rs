@@ -10,6 +10,11 @@ pub(super) fn insert(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         act(app, "insert.pivotTable", json!({}));
     }
+    let recommended = big_button(ui, Icon::PivotTable, "Recommended\nPivotTables", "Recommended PivotTables", false);
+    control_keytip(app, ui, &recommended, "insert.recommendedPivotTables");
+    if recommended.clicked() {
+        act(app, "insert.recommendedPivotTables", json!({}));
+    }
     let __k = big_button(ui, Icon::Table, "Table", "Table", false);
     control_keytip(app, ui, &__k, "insert.table");
     if __k.clicked() {

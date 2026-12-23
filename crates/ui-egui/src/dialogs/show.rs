@@ -231,6 +231,23 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                 "pasteName" => paste_name(app, ui, &mut d, &mut confirm, &mut open),
                 "manageRules" => manage_rules(app, ui),
                 "newFormattingRule" => super::cond_format_rules::new_formatting_rule(ui, &mut d, &mut confirm, &mut open),
+                "recommendedPivotTables" => {
+                    let lang = crate::i18n::current(ui.ctx());
+                    let suggestions = d.result.as_ref().and_then(|result| result["suggestions"].as_array());
+                    if let Some(suggestions) = suggestions.filter(|suggestions| !suggestions.is_empty()) {
+                        for suggestion in suggestions {
+                            if let (Some(index), Some(title)) = (suggestion["index"].as_u64(), suggestion["title"].as_str()) {
+                                let selected = d.values.get("apply").and_then(Json::as_u64) == Some(index);
+                                if ui.radio(selected, title).clicked() {
+                                    d.values.insert("apply".into(), json!(index));
+                                }
+                            }
+                        }
+                    } else {
+                        ui.label(lang.tr("No PivotTable recommendations for this data."));
+                    }
+                    ok_cancel_enabled(ui, &mut confirm, &mut open, d.values.contains_key("apply"));
+                }
                 "recommendedCharts" => recommended_charts(app, ui, &mut d, &mut confirm, &mut open),
                 "selectData" => select_data(app, ui, &mut d, &mut confirm, &mut open),
                 "commandSearch" => command_search(app, ui, &mut d, &mut confirm),

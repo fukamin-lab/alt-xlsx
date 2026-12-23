@@ -152,6 +152,12 @@ impl SheetApp {
         {
             return self.auto_sum_in_editor(params);
         }
+        if id == "pivot.changeSource" && params.get("source").is_none() && params.get("range").is_none() {
+            return self.open_dialog("pivotChangeSource", params);
+        }
+        if id == "insert.recommendedPivotTables" && params.get("apply").is_none() {
+            return self.open_dialog("recommendedPivotTables", params);
+        }
         // Recommended Charts with no chart type named (ribbon button, keytip, command search) asks
         // which chart to insert; programmatic callers of `run` still get the first recommendation.
         if id == "insert.recommendedCharts" && params.get("type").is_none() {
