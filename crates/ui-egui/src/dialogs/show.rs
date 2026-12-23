@@ -16,6 +16,29 @@ use super::zoom::zoom;
 use super::{Dialog, Field, Json, Key, Map, RefPick, SheetApp, json, vec2};
 use alt_xlsx_engine::model::PageOrder;
 
+fn pivot_recommendation_label(lang: crate::i18n::Language, suggestion: &Json) -> String {
+    let mut sections = Vec::new();
+    for (key, heading) in [("rows", "Rows"), ("columns", "Columns"), ("values", "Values")] {
+        let Some(entries) = suggestion[key].as_array().filter(|entries| !entries.is_empty()) else { continue };
+        let fields: Vec<_> = entries
+            .iter()
+            .filter_map(|entry| {
+                let name = entry.as_str().or_else(|| entry["field"].as_str())?;
+                let detail = match (entry["func"].as_str(), entry["group"].as_str()) {
+                    (Some("sum"), _) => Some("Sum"),
+                    (Some("count"), _) => Some("Count"),
+                    (Some("average"), _) => Some("Average"),
+                    (_, Some("quarters")) => Some("Quarters"),
+                    _ => None,
+                };
+                Some(detail.map_or_else(|| name.to_owned(), |label| format!("{name} ({})", lang.tr(label))))
+            })
+            .collect();
+        sections.push(format!("{}: {}", lang.tr(heading), fields.join(", ")));
+    }
+    sections.join(" · ")
+}
+
 /// Builds the command params from form values for dialogs that need translation.
 /// The parameters OK sends to the dialog's command: its field values, reshaped per dialog.
 /// Unchanged hyperlink display text is omitted so its number or formula stays intact.
@@ -247,7 +270,12 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                         for suggestion in suggestions {
                             if let (Some(index), Some(title)) = (suggestion["index"].as_u64(), suggestion["title"].as_str()) {
                                 let selected = d.values.get("apply").and_then(Json::as_u64) == Some(index);
-                                if ui.radio(selected, title).clicked() {
+                                let label = if lang == crate::i18n::Language::Ja {
+                                    pivot_recommendation_label(lang, suggestion)
+                                } else {
+                                    title.to_owned()
+                                };
+                                if ui.radio(selected, label).clicked() {
                                     d.values.insert("apply".into(), json!(index));
                                 }
                             }

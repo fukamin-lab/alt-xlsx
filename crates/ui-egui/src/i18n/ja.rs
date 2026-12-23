@@ -48,6 +48,7 @@ pub(super) const CORE: &[(&str, &str)] = &[
     ("Medium", "中間色"),
     ("Refresh All", "すべて更新"),
     ("Refresh\nAll", "すべて\n更新"),
+    ("Quarters", "四半期"),
     ("Diagram", "図解"),
     ("Decorative Text", "装飾文字"),
     ("Paste", "貼り付け"),
