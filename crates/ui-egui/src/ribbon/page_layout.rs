@@ -5,6 +5,10 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
     let th = big_button(ui, Icon::Theme, "Themes", "Themes", true);
     anchor_keytip(app, ui, &th, &["pageLayout.theme"]);
     egui::Popup::menu(&th).show(|ui| {
+        if ui.button(app.ui.language.tr("Customize Theme Fonts")).clicked() {
+            app.open_dialog("themeFonts", json!({}));
+            ui.close();
+        }
         for (name, colors) in alt_xlsx_engine::cmd::view::themes() {
             ui.horizontal(|ui| {
                 for c in colors.iter().skip(4).take(6) {

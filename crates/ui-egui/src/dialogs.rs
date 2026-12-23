@@ -666,6 +666,19 @@ impl Dialog {
                     json!({"header": header, "footer": footer})
                 },
             ),
+            "themeFonts" => {
+                let theme = &app.session.active()?.wb.theme;
+                Dialog::form(
+                    "themeFonts",
+                    "Customize Theme Fonts",
+                    "pageLayout.themeFonts",
+                    vec![
+                        Text { key: "major", label: "Heading font" },
+                        Text { key: "minor", label: "Body font" },
+                    ],
+                    json!({"major": theme.major_font, "minor": theme.minor_font}),
+                )
+            }
             "pageSetup" => {
                 // Opens on the active sheet's saved margins and page order, so OK without edits
                 // rewrites them unchanged. One `pageLayout.pageSetup` sets them all: one undo step.

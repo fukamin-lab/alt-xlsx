@@ -8,6 +8,9 @@
 
 /// English label → Japanese, the shared reference set.
 pub(super) const CORE: &[(&str, &str)] = &[
+    ("Customize Theme Fonts", "テーマのフォントを設定"),
+    ("Heading font", "見出し用フォント"),
+    ("Body font", "本文用フォント"),
     ("Diagram", "図解"),
     ("Decorative Text", "装飾文字"),
     ("Paste", "貼り付け"),
