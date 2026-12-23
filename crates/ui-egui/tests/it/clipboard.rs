@@ -3,12 +3,12 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use egui::accesskit::Role;
-use egui::{Event, Modifiers, OutputCommand, PointerButton};
-use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_ui_egui::{Services, SheetApp, grid};
+use egui::accesskit::Role;
+use egui::{Event, Modifiers, OutputCommand, PointerButton};
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::json;
 
 fn harness(services: Services) -> egui_kittest::Harness<'static, SheetApp> {
@@ -101,6 +101,40 @@ fn markdown_copy_from_command_search_writes_only_plain_text() {
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].1, "Name\tScore\nAda\t42\n");
     assert!(calls[0].0.contains("<table"));
+}
+
+#[test]
+fn home_format_launchers_open_their_tabs() {
+    for (label, tab) in [("Font", "Font"), ("Format Cell Alignment…", "Alignment"), ("More Number Formats…", "Number")] {
+        let mut h = harness(Services::default());
+        h.get_by_label(label).click();
+        h.run_steps(3);
+        let dialog = h.state().dialog.as_ref().expect("format dialog");
+        assert_eq!(dialog.name(), "formatCells");
+        assert_eq!(dialog.tab, tab);
+        if tab == "Font" {
+            h.get_by_label("Superscript");
+            h.get_by_label("Subscript");
+            h.get_by_label("Single Accounting");
+            h.get_by_label("Double Accounting");
+        }
+    }
+}
+
+#[test]
+fn home_copy_menu_publishes_markdown() {
+    let mut h = harness(Services::default());
+    h.get_by_label("Copy options").click();
+    h.run_steps(3);
+    h.get_by_label("Copy as Markdown Table").click();
+    h.step();
+    assert!(
+        h.output()
+            .platform_output
+            .commands
+            .iter()
+            .any(|command| matches!(command, OutputCommand::CopyText(text) if text == "| Name | Score |\n| --- | --- |\n| Ada | 42 |\n"))
+    );
 }
 
 #[test]

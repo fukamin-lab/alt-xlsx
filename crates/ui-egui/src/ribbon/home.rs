@@ -86,11 +86,19 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
         if __k.clicked() {
             app.copy_to_clipboard(ui.ctx(), "edit.cut");
         }
-        let __k = icon_button(ui, Icon::Copy, t.text, "Copy", vec2(26.0, 23.0));
-        control_keytip(app, ui, &__k, "edit.copy");
-        if __k.clicked() {
+        let (copy, copy_menu) = small_split_button(ui, Icon::Copy, "Copy", "Copy");
+        let menu_label = app.ui.language.tr("Copy as Markdown Table");
+        let copy_menu = copy_menu.on_hover_text(menu_label);
+        control_keytip(app, ui, &copy, "edit.copy");
+        if copy.clicked() {
             app.copy_to_clipboard(ui.ctx(), "edit.copy");
         }
+        egui::Popup::menu(&copy_menu).show(|ui| {
+            if ui.button(menu_label).clicked() {
+                app.copy_to_clipboard(ui.ctx(), "edit.copyMarkdown");
+                ui.close();
+            }
+        });
         let fp_on = app.session.format_painter.is_some();
         let fp = toggle_button(ui, Icon::Brush, fp_on, "Format Painter (double-click to keep it on)");
         fp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), fp_on, "Format Painter"));
@@ -108,6 +116,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     // Font
     ui.vertical(|ui| {
+        let top = ui.next_widget_position().y;
         let gap = super::controls::begin_two_rows(ui, 24.0);
         ui.horizontal(|ui| {
             font_combo(app, ui, &st);
@@ -241,10 +250,12 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                     }
                 });
         });
+        format_launcher(app, ui, top, "Font", "Font");
     });
     sep(ui);
     // Alignment
     ui.vertical(|ui| {
+        let top = ui.next_widget_position().y;
         let gap = super::controls::begin_two_rows(ui, 24.0);
         ui.horizontal(|ui| {
             for (icon, v, id, tip) in [
@@ -272,8 +283,6 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                         ("Rotate Text Up", "home.orientation", json!({"angle": "up"})),
                         ("Rotate Text Down", "home.orientation", json!({"angle": "down"})),
                         ("Horizontal", "home.orientation", json!({"angle": 0})),
-                        ("-", "", json!(null)),
-                        ("Format Cell Alignment…", "dialog:formatCells", json!({"tab": "Alignment"})),
                     ],
                 );
             });
@@ -327,10 +336,12 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                 );
             });
         });
+        format_launcher(app, ui, top, "Alignment", "Format Cell Alignment…");
     });
     sep(ui);
     // Number
     ui.vertical(|ui| {
+        let top = ui.next_widget_position().y;
         let gap = super::controls::begin_two_rows(ui, 24.0);
         number_combo(app, ui, &st);
         ui.add_space(gap);
@@ -367,6 +378,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                 act(app, "home.decreaseDecimal", json!({}));
             }
         });
+        format_launcher(app, ui, top, "Number", "More Number Formats…");
     });
     sep(ui);
     // Styles
@@ -578,6 +590,17 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
             ],
         );
     });
+}
+
+fn format_launcher(app: &mut SheetApp, ui: &mut Ui, top: f32, tab: &str, label: &str) {
+    let corner = egui::pos2(ui.min_rect().right() + 18.0, top + 72.0);
+    let rect = Rect::from_min_max(corner - vec2(18.0, 18.0), corner);
+    let label = app.ui.language.tr(label);
+    let button = ui.put(rect, egui::Button::new("↘").min_size(rect.size()).frame(false)).on_hover_text(label);
+    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
+    if button.clicked() {
+        app.open_dialog("formatCells", json!({"tab": tab}));
+    }
 }
 
 fn font_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
