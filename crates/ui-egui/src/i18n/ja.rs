@@ -501,6 +501,27 @@ pub(super) const CORE: &[(&str, &str)] = &[
 
 /// English label → Japanese for the dialog, message, Backstage and menu strings beyond [`CORE`].
 pub(super) const DIALOGS: &[(&str, &str)] = &[
+    // Rounding, text and date argument help.
+    ("The number to round.", "四捨五入する数値です。"),
+    ("How many decimal places to round to: 0 rounds to a whole number, a negative number to tens, hundreds and so on.", "丸める桁数です。正の数は小数点以下の桁数、0 は整数、負の数は 10 の位、100 の位などを指定します。"),
+    ("The number to round away from zero.", "絶対値が大きくなる方向に切り上げる数値です。"),
+    ("The number to round toward zero.", "絶対値が小さくなる方向に切り捨てる数値です。"),
+    ("The number, date or time to format.", "表示形式を適用する数値、日付、または時刻です。"),
+    ("A number format as text, such as \"0.00\", \"#,##0\" or \"yyyy-mm-dd\".", "文字列で指定する表示形式コードです。例は \"0.00\"、\"#,##0\"、\"yyyy-mm-dd\" です。"),
+    ("A text, number, cell or range to join.", "結合する文字列、数値、セル、または範囲です。"),
+    ("A text, number or cell to join.", "結合する文字列、数値、またはセルです。"),
+    ("The text put between the joined values; it may be empty.", "結合する値の間に挿入する区切り記号です。空の文字列も指定できます。"),
+    ("TRUE leaves empty cells out; FALSE joins them too.", "TRUE は空のセルを無視し、FALSE は空のセルも結合に含めます。"),
+    ("The text to take characters from.", "文字を取り出す対象の文字列です。"),
+    ("How many characters to take from the start. Left out, 1.", "左端から取り出す文字数です。省略すると 1 文字を取り出します。"),
+    ("How many characters to take from the end. Left out, 1.", "右端から取り出す文字数です。省略すると 1 文字を取り出します。"),
+    ("The position of the first character to take; the text starts at 1.", "文字を取り出す開始位置です。先頭の文字を 1 とします。"),
+    ("How many characters to take.", "取り出す文字数です。"),
+    ("The text whose characters are counted.", "文字数を数える対象の文字列です。"),
+    ("The text to remove extra spaces from.", "余分なスペースを削除する対象の文字列です。"),
+    ("The year. A year from 0 to 1899 is counted from 1900.", "年を指定します。0 から 1899 までは、指定した値に 1900 を加えた年になります。"),
+    ("The month, 1 to 12. Months beyond that carry into the years after or before.", "月を 1 から 12 で指定します。範囲外の値は、前年以前または翌年以降の月として扱います。"),
+    ("The day of the month. Days beyond the month carry into the months after or before.", "月内の日を指定します。その月の範囲外の値は、前月以前または翌月以降の日として扱います。"),
     // Lookup and reference argument help.
     ("The value to find in the first column of the table.", "表の先頭列で検索する値です。"),
     ("The table to search, with the values looked up in its first column.", "検索する表の範囲です。先頭列を検索します。"),
