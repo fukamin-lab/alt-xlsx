@@ -13,7 +13,7 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
     };
     ui.vertical(|ui| {
         let gap = super::controls::begin_two_rows(ui, 18.0);
-        ui.label(egui::RichText::new("Table Name:").small());
+        ui.label(egui::RichText::new(crate::i18n::current(ui.ctx()).tr("Table Name:")).small());
         ui.add_space(gap);
         let field = egui::Id::unique(("alt-xlsx.table_name", &tname));
         if let Some(name) = crate::widgets::committed_text(ui, field, &tname, Some(120.0))
@@ -167,7 +167,7 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
             ("Funnel", "funnel", ""),
             ("Treemap", "treemap", ""),
         ] {
-            if ui.button(label).clicked() {
+            if ui.button(crate::i18n::current(ui.ctx()).tr(label)).clicked() {
                 act(app, "chart.set", json!({"chart": id, "type": k, "subtype": s}));
             }
         }
@@ -193,22 +193,17 @@ pub(super) fn pivot_table(app: &mut SheetApp, ui: &mut Ui) {
     let Some(pivot) = crate::pivot_pane::active_pivot(app) else { return };
     let lang = crate::i18n::current(ui.ctx());
     let mut action = None;
-    for (label, command) in [
-        ("Change Data Source…", "pivot.changeSource"),
-        ("Calculated Field…", "pivot.calculatedField"),
-        ("PivotChart", "insert.pivotChart"),
-    ] {
+    for (label, command) in
+        [("Change Data Source…", "pivot.changeSource"), ("Calculated Field…", "pivot.calculatedField"), ("PivotChart", "insert.pivotChart")]
+    {
         if big_button(ui, Icon::PivotTable, label, label, false).clicked() {
             action = Some((command, json!({"pivot": pivot})));
         }
     }
     for (label, command, key, choices) in [
-        ("Report Layout", "pivot.reportLayout", "layout",
-         &[("Compact", "compact"), ("Outline", "outline"), ("Tabular", "tabular")][..]),
-        ("Grand Totals", "pivot.grandTotals", "mode",
-         &[("On", "on"), ("Off", "off"), ("Rows Only", "rows"), ("Columns Only", "columns")][..]),
-        ("Subtotals", "pivot.subtotals", "mode",
-         &[("None", "none"), ("Top", "top"), ("Bottom", "bottom")][..]),
+        ("Report Layout", "pivot.reportLayout", "layout", &[("Compact", "compact"), ("Outline", "outline"), ("Tabular", "tabular")][..]),
+        ("Grand Totals", "pivot.grandTotals", "mode", &[("On", "on"), ("Off", "off"), ("Rows Only", "rows"), ("Columns Only", "columns")][..]),
+        ("Subtotals", "pivot.subtotals", "mode", &[("None", "none"), ("Top", "top"), ("Bottom", "bottom")][..]),
     ] {
         let button = big_button(ui, Icon::PivotTable, label, label, true);
         egui::Popup::menu(&button).show(|ui| {

@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use egui::{Align2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use alt_xlsx_engine::model::{Sheet, Visibility};
+use egui::{Align2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::json;
 
 use crate::SheetApp;
@@ -442,7 +442,12 @@ pub fn status_bar(app: &mut SheetApp, ui: &mut Ui) {
                 if let Some(d) = app.session.active() {
                     if d.wb.vba_project.is_some() {
                         ui.add_space(12.0);
-                        text(ui, egui::RichText::new("Macros preserved (not executed)").font(theme::ui_font(12.5)).color(t.danger));
+                        text(
+                            ui,
+                            egui::RichText::new(crate::i18n::current(ui.ctx()).tr("Macros preserved (not executed)"))
+                                .font(theme::ui_font(12.5))
+                                .color(t.danger),
+                        );
                     }
                     if d.wb.calc.mode == alt_xlsx_engine::model::CalcMode::Manual {
                         ui.add_space(12.0);
@@ -614,8 +619,8 @@ mod tests {
         tab_drop,
     };
     use crate::SheetApp;
-    use egui::Modifiers;
     use alt_xlsx_engine::model::{Sheet, Visibility};
+    use egui::Modifiers;
     use serde_json::json;
     use std::sync::Arc;
 

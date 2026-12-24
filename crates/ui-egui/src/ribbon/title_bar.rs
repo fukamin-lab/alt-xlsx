@@ -88,7 +88,7 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui, show_tabs: bool) {
                     Vec::new()
                 };
                 if labels.is_empty() {
-                    ui.label("Can't Undo");
+                    ui.label(crate::i18n::current(ui.ctx()).tr("Can't Undo"));
                 }
                 for (i, l) in labels.iter().enumerate() {
                     if ui.button(format!("Undo {l}")).clicked() {
@@ -110,7 +110,7 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui, show_tabs: bool) {
                     ("Sort A to Z", "data.sortAscending"),
                     ("Calculate Now", "formulas.calculateNow"),
                 ] {
-                    if ui.button(label).clicked() {
+                    if ui.button(app.ui.language.tr(label)).clicked() {
                         app.run_or_alert(id, json!({}));
                     }
                 }
@@ -137,7 +137,7 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui, show_tabs: bool) {
                     for (label, fmt) in
                         [("Save a Copy as Excel Workbook (.xlsx)…", "xlsx"), ("Export as CSV…", "csv"), ("Export as Web Page (.html)…", "html")]
                     {
-                        if ui.button(label).clicked() {
+                        if ui.button(app.ui.language.tr(label)).clicked() {
                             app.open_dialog("saveCopy", json!({"format": fmt}));
                         }
                     }
@@ -169,10 +169,7 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui, show_tabs: bool) {
                 let tabs_left = left_end + 6.0;
                 let tabs_right = title_left - 6.0;
                 if tabs_right > tabs_left {
-                    let tabs = egui::Rect::from_min_max(
-                        pos2(tabs_left, rect.top() + 1.0),
-                        pos2(tabs_right, rect.bottom()),
-                    );
+                    let tabs = egui::Rect::from_min_max(pos2(tabs_left, rect.top() + 1.0), pos2(tabs_right, rect.bottom()));
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(tabs).layout(egui::Layout::top_down(egui::Align::Min)));
                     child.set_clip_rect(ui.clip_rect().intersect(tabs));
                     super::tab_strip(app, &mut child);

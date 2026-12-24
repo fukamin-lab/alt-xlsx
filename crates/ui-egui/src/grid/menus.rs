@@ -40,12 +40,12 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
     let response = area.show(ui.ctx(), |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.set_width(230.0);
-            let ascending = ui.button("↑  Sort Ascending");
+            let ascending = ui.button(crate::i18n::current(ui.ctx()).tr("↑  Sort Ascending"));
             if ascending.clicked() {
                 let _ = app.run("data.sortAscending", json!({"column": col_to_letters(col)}));
                 close = true;
             }
-            let descending = ui.button("↓  Sort Descending");
+            let descending = ui.button(crate::i18n::current(ui.ctx()).tr("↓  Sort Descending"));
             if descending.clicked() {
                 let _ = app.run("data.sortDescending", json!({"column": col_to_letters(col)}));
                 close = true;
@@ -55,7 +55,8 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
             let mut checks = app.grid.filter_checks.clone().unwrap_or_else(|| alt_xlsx_engine::cmd::data::filter_choices(&wb, si, col));
             // A search narrows the list; Select All and Apply then only cover the matches.
             let mut search = app.grid.filter_search.clone();
-            let field = ui.add(egui::TextEdit::singleline(&mut search).hint_text("Search").desired_width(f32::INFINITY));
+            let field =
+                ui.add(egui::TextEdit::singleline(&mut search).hint_text(crate::i18n::current(ui.ctx()).tr("Search")).desired_width(f32::INFINITY));
             if !was_open {
                 field.request_focus();
             }
@@ -480,19 +481,16 @@ fn object_arrangement(app: &mut SheetApp, ui: &mut egui::Ui, kind: &str, id: u32
     let current = objects.iter().find(|o| o["kind"] == kind && o["id"] == id)?;
     let mut action = None;
     ui.collapsing(lang.tr("Cell Attachment"), |ui| {
-        for (mode, label) in [
-            ("moveAndSize", "Move and resize with cells"),
-            ("moveOnly", "Move with cells"),
-            ("absolute", "Keep position and size"),
-        ] {
+        for (mode, label) in [("moveAndSize", "Move and resize with cells"), ("moveOnly", "Move with cells"), ("absolute", "Keep position and size")]
+        {
             if ui.selectable_label(current["anchorMode"] == mode, lang.tr(label)).clicked() {
                 action = Some(("object.setAnchorMode", json!({"kind": kind, "id": id, "mode": mode})));
             }
         }
     });
     let sheet = app.session.active().and_then(|d| d.wb.active());
-    let can_rotate = kind == "shape"
-        && sheet.is_some_and(|s| s.shapes.iter().any(|shape| shape.id == id && shape.kind != alt_xlsx_engine::model::ShapeKind::Ink));
+    let can_rotate =
+        kind == "shape" && sheet.is_some_and(|s| s.shapes.iter().any(|shape| shape.id == id && shape.kind != alt_xlsx_engine::model::ShapeKind::Ink));
     if can_rotate && ui.button(lang.tr("Rotate Object")).clicked() {
         app.open_dialog("objectRotation", json!({"kind": kind, "id": id}));
         app.grid.object_menu = None;

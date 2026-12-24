@@ -522,6 +522,9 @@ fn insert_column_or_bar_menu_inserts_a_hundred_percent_stacked_bar() {
     s.execute("range.setValues", json!({"range": "A1", "values": [["Quarter", "North", "South"], ["Q1", 10, 30], ["Q2", 30, 10]]})).unwrap();
     s.execute("selection.set", json!({"range": "A1:C3"})).unwrap();
     let mut h = harness(s);
+    let lang = if alt_xlsx_ui_egui::theme::craft_fonts_loaded() { Language::Ja } else { Language::En };
+    h.state_mut().ui.language = lang;
+    h.run_steps(2);
     key(&mut h, Key::F10, Modifiers::NONE);
     for (k, t) in [(Key::N, "n"), (Key::C, "c"), (Key::Num1, "1")] {
         h.input_mut().events.push(Event::Key { key: k, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE });
@@ -531,9 +534,10 @@ fn insert_column_or_bar_menu_inserts_a_hundred_percent_stacked_bar() {
     }
     h.run_steps(2);
     for label in ["Clustered Column", "Stacked Column", "100% Stacked Column", "Clustered Bar", "Stacked Bar", "100% Stacked Bar"] {
+        let label = lang.tr(label);
         assert!(h.query_by_role_and_label(egui::accesskit::Role::Button, label).is_some(), "the menu lists {label}");
     }
-    h.get_by_role_and_label(egui::accesskit::Role::Button, "100% Stacked Bar").click();
+    h.get_by_role_and_label(egui::accesskit::Role::Button, lang.tr("100% Stacked Bar")).click();
     h.run_steps(2);
     let kinds: Vec<_> = h.state().session.active().unwrap().wb.active().unwrap().charts.iter().map(|c| c.kind).collect();
     assert_eq!(kinds, [alt_xlsx_engine::model::ChartKind::BarStacked100]);

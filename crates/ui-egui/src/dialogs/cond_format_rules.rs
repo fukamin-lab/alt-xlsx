@@ -41,7 +41,7 @@ pub(super) fn manage_rules(app: &mut SheetApp, ui: &mut egui::Ui) {
                 if ui.small_button("▼").clicked() {
                     action = Some(json!({"moveDown": i}));
                 }
-                if ui.small_button("Delete").clicked() {
+                if ui.small_button(crate::i18n::current(ui.ctx()).tr("Delete")).clicked() {
                     action = Some(json!({"delete": i}));
                 }
             });
