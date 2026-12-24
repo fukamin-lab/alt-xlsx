@@ -2,6 +2,7 @@
 //! (macros, Automate scripts and a VBA project), macro shortcuts and the question asked when a
 //! macro's output would land on data.
 
+use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers};
 use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
@@ -92,7 +93,7 @@ fn the_macros_dialog_runs_the_selected_macro() {
         json!({"name": "Fill", "output": {"onConflict": "overwrite"}, "steps": [{"command": "cell.set", "params": {"cell": "C3", "input": "done"}}]}),
     );
     save(&mut h, json!({"name": "Other", "steps": []}));
-    h.get_by_label("Macros").click();
+    h.get_by_role_and_label(Role::Button, "Macros").click();
     h.run_steps(2);
     assert_eq!(dialog_name(&h).as_deref(), Some("macros"));
     h.get_by_label("Fill").click();

@@ -142,7 +142,7 @@ fn the_editor_widgets_drive_the_scale() {
     // Midpoint: Percentile -> Number, then type a new threshold.
     h.get_all_by_role(egui::accesskit::Role::ComboBox).nth(2).expect("midpoint type").click();
     h.run_steps(2);
-    h.get_by_label("Number").click();
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Number").click();
     h.run_steps(2);
     h.get_all_by_role(egui::accesskit::Role::SpinButton).next().expect("midpoint threshold").click();
     h.run_steps(1);

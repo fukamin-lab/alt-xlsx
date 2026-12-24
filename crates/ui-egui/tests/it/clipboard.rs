@@ -107,7 +107,7 @@ fn markdown_copy_from_command_search_writes_only_plain_text() {
 fn home_format_launchers_open_their_tabs() {
     for (label, tab) in [("Font", "Font"), ("Format Cell Alignment…", "Alignment"), ("More Number Formats…", "Number")] {
         let mut h = harness(Services::default());
-        h.get_by_label(label).click();
+        h.get_by_role_and_label(Role::Button, label).click();
         h.run_steps(3);
         let dialog = h.state().dialog.as_ref().expect("format dialog");
         assert_eq!(dialog.name(), "formatCells");
