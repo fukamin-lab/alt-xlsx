@@ -62,6 +62,44 @@ pub const WRONG_PASSWORD: &str = "The password is incorrect.";
 /// The first open warning of a workbook decrypted with its password.
 pub const DECRYPTED_NOTICE: &str = "This workbook was password-protected. Alt-Xlsx saves it without the password.";
 
+pub const VBA_KEPT_NOTICE: &str = "macros (VBA project) were kept but not executed";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum OpenWarningDisplay {
+    InfoBar,
+    Modal,
+    Diagnostic,
+}
+
+/// The reader's warning strings remain in the command result for diagnostics.
+/// Unknown warnings stay visible until their effect on the workbook is understood.
+pub fn open_warning_display(warning: &str) -> OpenWarningDisplay {
+    match warning {
+        DECRYPTED_NOTICE
+        | VBA_KEPT_NOTICE
+        | "the workbook's Data Model is kept for saving as it is; it can't be viewed, edited or refreshed here"
+        | "links to external workbooks were kept; they are not followed or refreshed" => OpenWarningDisplay::InfoBar,
+        _ if warning.starts_with("sheet \"")
+            && (warning.ends_with("\": pictures in the header and footer are not shown; they are kept for saving")
+                || warning.ends_with("\": embedded objects and form controls are not shown; they are kept for saving")) =>
+        {
+            OpenWarningDisplay::InfoBar
+        }
+        _ if warning.strip_prefix("shared strings: ").and_then(|detail| detail.split_once(' ')).is_some_and(|(count, detail)| {
+            count.parse::<usize>().is_ok()
+                && matches!(
+                    detail,
+                    "phonetic readings were dropped because another <si> with the same text already had one"
+                        | "phonetic runs were dropped (bad sb/eb or no reading)"
+                )
+        }) =>
+        {
+            OpenWarningDisplay::Diagnostic
+        }
+        _ => OpenWarningDisplay::Modal,
+    }
+}
+
 /// Parses a file's bytes into a workbook. `name` picks the format by extension when the bytes
 /// don't say. An encrypted workbook needs [`open_bytes_with_password`].
 pub fn open_bytes(name: &str, bytes: &[u8]) -> Result<(Workbook, Vec<String>)> {

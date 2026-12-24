@@ -1,4 +1,5 @@
 use super::{Json, Notice, NoticeKind, OpenWindow, SaveRequest, SheetApp, clean_error, json};
+use alt_xlsx_engine::io::{OpenWarningDisplay, VBA_KEPT_NOTICE, open_warning_display};
 
 impl SheetApp {
     pub fn open_path(&mut self, path: &str) {
@@ -27,9 +28,7 @@ impl SheetApp {
         self.show_open_warnings(r);
     }
 
-    /// Turns the `warnings` a `file.open` result carries into an info-bar notice, choosing the
-    /// most important one (a preserved VBA project outranks, say, a skipped optional part).
-    /// Kept deliberately generic: any open-time warning can reach the user this way.
+    /// Shows each handling notice in the opened workbook's info bar.
     pub fn show_open_warnings(&mut self, r: &Json) {
         // The opened workbook's window shows them, however it was opened (a script may have run
         // `file.open` on the session directly).
@@ -38,30 +37,25 @@ impl SheetApp {
             self.notice = None;
             return;
         };
-        let msgs: Vec<&str> = list.iter().filter_map(Json::as_str).collect();
+        let msgs: Vec<&str> =
+            list.iter().filter_map(Json::as_str).filter(|warning| open_warning_display(warning) == OpenWarningDisplay::InfoBar).collect();
         if msgs.is_empty() {
             // A clean open clears any notice left over from the previous document.
             self.notice = None;
             return;
         }
-        let vba: Vec<&str> = msgs.iter().copied().filter(|m| m.to_lowercase().contains("macro") || m.contains("VBA")).collect();
-        if !vba.is_empty() {
-            // The reader says "dropped" when the VBA project was missing or unreadable; never promise to keep it then.
-            let dropped = vba.iter().any(|m| m.contains("dropped"));
-            let text = if dropped {
-                "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file."
-            } else {
-                "This workbook contains VBA macros. Alt-Xlsx keeps them when you save as .xlsm, but does not run them."
-            };
-            self.notice = Some(Notice { text: text.into(), kind: NoticeKind::Warning, action: Some(("What this means".into(), "macros".into())) });
-        } else {
-            let text = if msgs.len() == 1 {
-                msgs[0].to_string()
-            } else {
-                format!("{} items in this file were handled differently. First: {}", msgs.len(), msgs[0])
-            };
-            self.notice = Some(Notice { text, kind: NoticeKind::Info, action: None });
-        }
+        let has_vba = msgs.contains(&VBA_KEPT_NOTICE);
+        let text = msgs
+            .into_iter()
+            .map(|warning| match warning {
+                VBA_KEPT_NOTICE => "This workbook contains VBA macros. Alt-Xlsx keeps them when you save as .xlsm, but does not run them.",
+                _ => warning,
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        let kind = if has_vba { NoticeKind::Warning } else { NoticeKind::Info };
+        let action = has_vba.then(|| ("What this means".into(), "macros".into()));
+        self.notice = Some(Notice { text, kind, action });
     }
 
     /// The open windows in order, for the Switch Windows lists.
