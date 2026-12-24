@@ -46,23 +46,6 @@ use view::view;
 pub const TABS: &[&str] = &["Home", "Insert", "Draw", "Page Layout", "Formulas", "Data", "Review", "View", "Automate"];
 const _: () = assert!(TITLE_CONTROL_H < TITLE_BAR_H, "title-bar controls keep a margin above and below");
 
-/// Draw the top band, with the ribbon tabs when the workbook view is visible.
-pub fn header(app: &mut SheetApp, ui: &mut Ui, show_tabs: bool) {
-    // A contextual tab exists only while its object is selected (Excel hides Table Design once the
-    // cell leaves the table); a remembered one that is gone would draw an empty ribbon.
-    if CONTEXTUAL_TABS.contains(&app.ui.ribbon_tab.as_str()) && !contextual_tabs(app).contains(&app.ui.ribbon_tab.as_str()) {
-        app.ui.ribbon_tab = "Home".to_string();
-    }
-    if app.chrome.title_bar {
-        title_bar(app, ui, show_tabs);
-    } else if show_tabs {
-        egui::Panel::top("ribbon_tabs")
-            .exact_size(34.0)
-            .frame(egui::Frame::NONE.fill(Tokens::get(ui.ctx()).window))
-            .show(ui, |ui| tab_strip(app, ui));
-    }
-}
-
 fn tab_strip(app: &mut SheetApp, ui: &mut Ui) {
     egui::ScrollArea::horizontal().id_salt("ribbon_tabs_scroll").show(ui, |ui| {
         ui.horizontal(|ui| ribbon_tabs(app, ui));
@@ -121,11 +104,21 @@ fn ribbon_tabs(app: &mut SheetApp, ui: &mut Ui) {
     }
 }
 
+/// Draws the ribbon tab band and, when expanded, the active tab's command card.
 pub fn show(app: &mut SheetApp, ui: &mut Ui) {
+    // A contextual tab exists only while its object is selected (Excel hides Table Design once the
+    // cell leaves the table); a remembered one that is gone would draw an empty ribbon.
+    if CONTEXTUAL_TABS.contains(&app.ui.ribbon_tab.as_str()) && !contextual_tabs(app).contains(&app.ui.ribbon_tab.as_str()) {
+        app.ui.ribbon_tab = "Home".to_string();
+    }
+    let t = Tokens::get(ui.ctx());
+    egui::Panel::top("ribbon_tabs")
+        .exact_size(34.0)
+        .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin::symmetric(8, 0)))
+        .show(ui, |ui| tab_strip(app, ui));
     if app.ui.ribbon_collapsed {
         return;
     }
-    let t = Tokens::get(ui.ctx());
     egui::Panel::top("ribbon")
         .exact_size(92.0)
         .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin { left: 10, right: 10, top: 0, bottom: 6 }))

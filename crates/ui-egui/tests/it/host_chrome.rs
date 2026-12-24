@@ -26,6 +26,11 @@ fn the_title_bar_and_file_tab_are_drawn_by_default() {
     let h = harness(Chrome::default());
     assert!(h.query_by_label("AutoSave").is_some(), "the title bar is drawn");
     assert!(h.query_by_label("File").is_some(), "the File tab is drawn");
+    let title = h.get_by_label("AutoSave").rect();
+    let tab = h.get_by_role_and_label(egui::Role::Tab, "Insert").rect();
+    let card = h.get_by_label("Paste").rect();
+    assert!(title.max.y < tab.center().y, "tabs are below the title bar");
+    assert!(tab.max.y < card.min.y, "the command card is below the tabs");
 }
 
 #[test]
@@ -37,7 +42,7 @@ fn a_host_can_leave_out_the_title_bar_and_the_file_tab() {
     // Tabs still occupy a band when the host supplies its own title bar.
     let (with_bar, without) = (full.get_by_label("Paste").rect(), h.get_by_label("Paste").rect());
     let moved = with_bar.min.y - without.min.y;
-    assert!(moved.abs() < 16.0, "the card remains in the second band, moved {moved}");
+    assert!(moved > 20.0, "omitting the title band moves the card up, moved {moved}");
     assert_eq!(with_bar.min.x, without.min.x, "the card keeps its horizontal position");
     assert!(h.get_by_role_and_label(egui::Role::Tab, "Insert").rect().max.y < without.min.y, "tabs stay above the card");
 }

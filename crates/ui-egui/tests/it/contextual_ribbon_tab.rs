@@ -88,7 +88,7 @@ fn a_second_window_does_not_reset_the_first_windows_table_design_tab() {
     h.state_mut().run("selection.set", json!({"cell": "D10"})).unwrap();
     h.state_mut().run("window.activate", json!({"window": first})).unwrap();
     h.run_steps(2);
-    // The strip shares its width with the title controls. Reveal the contextual tab first.
+    // Reveal the contextual tab if it extends past the visible tab strip.
     let tabs = h.get_by_label("File").rect();
     h.input_mut().events.extend([
         Event::PointerMoved(tabs.center()),
