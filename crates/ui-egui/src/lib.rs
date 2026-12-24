@@ -132,6 +132,7 @@ pub struct UiState {
     /// AutoSave (the title-bar switch): save saved-to-file .xlsx workbooks shortly after every
     /// change. A preference like the rest of this struct — it stays on across restarts (#1901).
     pub autosave: bool,
+    pub quick_access: Vec<String>,
     pub recent: Vec<String>,
     /// One-shot keytip request for a ribbon control: set when a keytip action resolves to
     /// [`keytips::Action::Control`], consumed (and cleared) by the control's render site.
@@ -183,6 +184,7 @@ impl Default for UiState {
             autocomplete: true,
             highlight_active_row: false,
             autosave: false,
+            quick_access: ribbon::default_quick_access(),
             recent: vec![],
             keytip_invoke: None,
             keytip_invoke_next: None,
@@ -199,6 +201,7 @@ impl UiState {
     /// (Table Design) cannot come back with nothing selected to justify it.
     pub fn at_startup(mut self) -> Self {
         self.ribbon_tab = "Home".into();
+        ribbon::normalize_quick_access(&mut self.quick_access);
         self
     }
 

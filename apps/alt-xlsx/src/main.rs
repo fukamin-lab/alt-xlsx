@@ -607,9 +607,8 @@ fn main() -> eframe::Result<()> {
     for f in &files {
         app.open_path(f);
     }
-    // Linux/BSD: Excel's layout — no window-manager title bar above ours; our title bar carries the
-    // window controls. `ALT_XLSX_SYSTEM_TITLEBAR=1` keeps the system frame.
-    app.window_controls = cfg!(not(any(target_os = "macos", target_os = "windows"))) && std::env::var_os("ALT_XLSX_SYSTEM_TITLEBAR").is_none();
+    // Outside macOS, the app draws the window controls unless the system frame is requested.
+    app.window_controls = cfg!(not(target_os = "macos")) && std::env::var_os("ALT_XLSX_SYSTEM_TITLEBAR").is_none();
     // The window carries its channel's name and OS app id: a nightly window is never mistaken for
     // the stable one by a dock, a window manager rule or the taskbar (Windows AUMID above). A
     // Flatpak package carries its own id instead, which is what its .desktop file and portal name.

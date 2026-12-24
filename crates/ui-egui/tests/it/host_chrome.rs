@@ -1,8 +1,8 @@
 //! A host that embeds the sheet in its own window can turn off the app's title bar and File tab.
 
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::{Chrome, Services, SheetApp, backstage::Page};
+use egui_kittest::kittest::Queryable as _;
 
 fn harness(chrome: Chrome) -> egui_kittest::Harness<'static, SheetApp> {
     let mut session = Session::new();
@@ -68,4 +68,49 @@ fn turning_the_file_tab_off_closes_an_open_backstage() {
     h.state_mut().chrome.file_tab = false;
     h.run_steps(3);
     assert!(h.state().backstage.is_none(), "and closes when the host turns the File tab off");
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn unified_title_bar_customizes_and_restores_quick_access() {
+    let mut h = harness(Chrome::default());
+    h.state_mut().window_controls = true;
+    h.run_steps(4);
+
+    let customize = "Quick access settings";
+    h.get_by_label(customize).click();
+    h.run_steps(4);
+    h.get_by_label("New Workbook").click();
+    h.run_steps(4);
+    h.get_by_label("Move Up: New Workbook").click();
+    h.run_steps(4);
+    h.get_by_role_and_label(egui::Role::CheckBox, "Home").click();
+    h.run_steps(4);
+
+    let edited = &h.state().ui;
+    let restarted: alt_xlsx_ui_egui::UiState = serde_json::from_value(serde_json::to_value(edited).unwrap()).unwrap();
+    let restarted = restarted.at_startup();
+    assert_eq!(restarted.quick_access, ["file.save", "edit.undo", "undoList", "file.new", "edit.redo"]);
+    let old: alt_xlsx_ui_egui::UiState = serde_json::from_value(serde_json::json!({"autosave": true})).unwrap();
+    assert_eq!(old.at_startup().quick_access, ["start", "file.save", "edit.undo", "undoList", "edit.redo"]);
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn empty_title_bar_space_requests_os_drag_at_minimum_width() {
+    let mut h = harness(Chrome::default());
+    h.state_mut().window_controls = true;
+    h.set_size(egui::vec2(640.0, 480.0));
+    h.run_steps(4);
+
+    let from = egui::pos2(405.0, 19.0);
+    let to = egui::pos2(427.0, 19.0);
+    h.hover_at(from);
+    h.run_steps(1);
+    h.drag_at(from);
+    h.run_steps(1);
+    h.hover_at(to);
+    h.run_steps(1);
+    assert!(h.output().viewport_output[&egui::ViewportId::ROOT].commands.contains(&egui::ViewportCommand::StartDrag));
+    h.drop_at(to);
 }

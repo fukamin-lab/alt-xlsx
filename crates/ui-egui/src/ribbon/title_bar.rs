@@ -59,113 +59,267 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
                 app.toggle_autosave();
             }
             ui.add_space(6.0);
-            let __k = icon_button(ui, Icon::Home, t.text_dim, "Home", vec2(26.0, ch));
-            control_keytip(app, ui, &__k, "start");
-            if __k.clicked() {
-                app.open_dialog("start", json!({}));
-            }
-            if icon_button(ui, Icon::Save, t.text_dim, "Save", vec2(26.0, ch)).clicked()
-                // File operations must include the cell the user is still editing (as the File > Save menu item already does).
-                && app.commit_edit(0, 0, false, false)
-            {
-                app.run_or_alert("file.save", json!({}));
-            }
-            // The commands' own availability: there must be a step, and no undo group may be open on
-            // the document (an action that spans several calls is still running).
-            let can_undo = alt_xlsx_engine::cmd::can_undo(&app.session).is_ok();
-            let can_redo = alt_xlsx_engine::cmd::can_redo(&app.session).is_ok();
-            // Named and marked enabled or not for assistive technology (and the UI tests).
-            let undo = icon_button(ui, Icon::Undo, if can_undo { t.text_dim } else { t.text_disabled }, "Undo", vec2(26.0, ch));
-            undo.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, can_undo, "Undo"));
-            if undo.clicked() && can_undo {
-                app.run_or_alert("edit.undo", json!({}));
-            }
-            let undo_list = icon_button(ui, Icon::Chevron, t.text_dim, "Undo list", vec2(14.0, ch));
-            egui::Popup::menu(&undo_list).show(|ui| {
-                let labels: Vec<String> = if can_undo {
-                    app.session.active().map(|d| d.undo.iter().rev().take(20).map(|e| e.label.clone()).collect()).unwrap_or_default()
-                } else {
-                    Vec::new()
-                };
-                if labels.is_empty() {
-                    ui.label(crate::i18n::current(ui.ctx()).tr("Can't Undo"));
+            let unified = cfg!(target_os = "windows") && app.window_controls;
+            if unified {
+                quick_access(app, ui, &t, rect.right());
+            } else {
+                let __k = icon_button(ui, Icon::Home, t.text_dim, "Home", vec2(26.0, ch));
+                control_keytip(app, ui, &__k, "start");
+                if __k.clicked() {
+                    app.open_dialog("start", json!({}));
                 }
-                for (i, l) in labels.iter().enumerate() {
-                    if ui.button(format!("Undo {l}")).clicked() {
-                        app.run_or_alert("edit.undo", json!({"steps": i + 1}));
-                    }
+                if icon_button(ui, Icon::Save, t.text_dim, "Save", vec2(26.0, ch)).clicked()
+                    // File operations must include the cell the user is still editing (as the File > Save menu item already does).
+                    && app.commit_edit(0, 0, false, false)
+                {
+                    app.run_or_alert("file.save", json!({}));
                 }
-            });
-            let redo = icon_button(ui, Icon::Redo, if can_redo { t.text_dim } else { t.text_disabled }, "Redo", vec2(26.0, ch));
-            redo.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, can_redo, "Redo"));
-            if redo.clicked() && can_redo {
-                app.run_or_alert("edit.redo", json!({}));
+                // The commands' own availability: there must be a step, and no undo group may be open on
+                // the document (an action that spans several calls is still running).
+                let can_undo = alt_xlsx_engine::cmd::can_undo(&app.session).is_ok();
+                let can_redo = alt_xlsx_engine::cmd::can_redo(&app.session).is_ok();
+                // Named and marked enabled or not for assistive technology (and the UI tests).
+                let undo = icon_button(ui, Icon::Undo, if can_undo { t.text_dim } else { t.text_disabled }, "Undo", vec2(26.0, ch));
+                undo.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, can_undo, "Undo"));
+                if undo.clicked() && can_undo {
+                    app.run_or_alert("edit.undo", json!({}));
+                }
+                let undo_list = icon_button(ui, Icon::Chevron, t.text_dim, "Undo list", vec2(14.0, ch));
+                egui::Popup::menu(&undo_list).show(|ui| {
+                    undo_history(app, ui);
+                });
+                let redo = icon_button(ui, Icon::Redo, if can_redo { t.text_dim } else { t.text_disabled }, "Redo", vec2(26.0, ch));
+                redo.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, can_redo, "Redo"));
+                if redo.clicked() && can_redo {
+                    app.run_or_alert("edit.redo", json!({}));
+                }
+                let more = icon_button(ui, Icon::More, t.text_dim, "More commands", vec2(26.0, ch));
+                egui::Popup::menu(&more).show(|ui| {
+                    more_commands(app, ui);
+                });
             }
-            let more = icon_button(ui, Icon::More, t.text_dim, "More commands", vec2(26.0, ch));
-            egui::Popup::menu(&more).show(|ui| {
-                for (label, id) in [
-                    ("New Workbook", "file.new"),
-                    ("Open…", "file.open"),
-                    ("Save As…", "file.saveAs"),
-                    ("Sort A to Z", "data.sortAscending"),
-                    ("Calculate Now", "formulas.calculateNow"),
-                ] {
-                    if ui.button(app.ui.language.tr(label)).clicked() {
-                        app.run_or_alert(id, json!({}));
-                    }
-                }
-                if ui.button(crate::i18n::current(ui.ctx()).tr("Print…")).clicked() {
-                    app.print_now(json!({}));
-                }
-            });
             let left_end = ui.min_rect().right();
             let right = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if app.window_controls {
                     ui.add_space(3.0 * CONTROL_W);
                 }
                 ui.add_space(8.0);
-                let __k = icon_button(ui, Icon::Search, t.text_dim, "Search commands", vec2(28.0, ch));
-                control_keytip(app, ui, &__k, "commandSearch");
-                if __k.clicked() {
-                    app.open_dialog("commandSearch", json!({}));
-                }
-                let share = small_button(ui, Icon::Share, "Share", "Share: export or save a copy", true);
-                egui::Popup::menu(&share).show(|ui| {
-                    if ui.button(crate::i18n::current(ui.ctx()).tr("Export as PDF…")).clicked() {
-                        app.run_or_alert("file.exportPdf", json!({}));
+                if unified {
+                    let more = icon_button(ui, Icon::More, t.text_dim, "More commands", vec2(28.0, ch));
+                    egui::Popup::menu(&more).show(|ui| window_menu(app, ui));
+                } else {
+                    let __k = icon_button(ui, Icon::Search, t.text_dim, "Search commands", vec2(28.0, ch));
+                    control_keytip(app, ui, &__k, "commandSearch");
+                    if __k.clicked() {
+                        app.open_dialog("commandSearch", json!({}));
                     }
-                    for (label, fmt) in
-                        [("Save a Copy as Excel Workbook (.xlsx)…", "xlsx"), ("Export as CSV…", "csv"), ("Export as Web Page (.html)…", "html")]
-                    {
-                        if ui.button(app.ui.language.tr(label)).clicked() {
-                            app.open_dialog("saveCopy", json!({"format": fmt}));
-                        }
+                    let share = small_button(ui, Icon::Share, "Share", "Share: export or save a copy", true);
+                    egui::Popup::menu(&share).show(|ui| {
+                        share_choices(app, ui);
+                    });
+                    let __k = icon_button(ui, Icon::Comment, t.text_dim, "Comments", vec2(28.0, ch));
+                    control_keytip(app, ui, &__k, "comments");
+                    if __k.clicked() {
+                        app.open_dialog("comments", json!({}));
                     }
-                });
-                let __k = icon_button(ui, Icon::Comment, t.text_dim, "Comments", vec2(28.0, ch));
-                control_keytip(app, ui, &__k, "comments");
-                if __k.clicked() {
-                    app.open_dialog("comments", json!({}));
+                    // Quick light/dark switch (#194); right-click offers System as well. The same
+                    // choice lives in File › Display theme and the View tab.
+                    let lang = app.ui.language;
+                    let theme = icon_button(ui, Icon::Appearance, t.text_dim, "Dark Mode", vec2(28.0, 26.0));
+                    let dark = ui.ctx().theme() == egui::Theme::Dark;
+                    theme.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, dark, lang.tr("Dark Mode")));
+                    if theme.clicked() {
+                        act(app, "view.darkMode", json!({}));
+                    }
+                    theme.context_menu(|ui| theme_choices(app, ui));
                 }
-                // Quick light/dark switch (#194); right-click offers System as well. The same
-                // choice lives in File › Display theme and the View tab.
-                let lang = app.ui.language;
-                let theme = icon_button(ui, Icon::Appearance, t.text_dim, "Dark Mode", vec2(28.0, 26.0));
-                let dark = ui.ctx().theme() == egui::Theme::Dark;
-                theme.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, dark, lang.tr("Dark Mode")));
-                if theme.clicked() {
-                    act(app, "view.darkMode", json!({}));
-                }
-                theme.context_menu(|ui| theme_choices(app, ui));
                 ui.min_rect().left()
             });
             // Centred title, cut with "…" so it never runs under the controls on either side.
             let title = app.session.active().map(|d| d.display_title()).unwrap_or_default();
             let dirty = app.session.active().is_some_and(|d| d.is_dirty());
             let max_w = title_max_width(rect.center().x, left_end, right.inner);
-            paint_title(ui, rect.center(), &title, dirty, max_w, t.text);
+            if !unified || max_w >= 56.0 {
+                paint_title(ui, rect.center(), &title, dirty, max_w, t.text);
+            }
         });
     });
+}
+
+const QUICK_COMMANDS: &[(&str, &str, Icon)] = &[
+    ("start", "Home", Icon::Home),
+    ("file.save", "Save", Icon::Save),
+    ("edit.undo", "Undo", Icon::Undo),
+    ("undoList", "Undo list", Icon::Chevron),
+    ("edit.redo", "Redo", Icon::Redo),
+    ("file.new", "New Workbook", Icon::NewFile),
+    ("file.open", "Open…", Icon::OpenFolder),
+    ("file.saveAs", "Save As…", Icon::FileName),
+    ("data.sortAscending", "Sort A to Z", Icon::SortAsc),
+    ("formulas.calculateNow", "Calculate Now", Icon::Calc),
+    ("file.print", "Print…", Icon::Print),
+];
+
+pub(crate) fn default_quick_access() -> Vec<String> {
+    QUICK_COMMANDS[..5].iter().map(|(id, _, _)| (*id).into()).collect()
+}
+
+pub(crate) fn normalize_quick_access(order: &mut Vec<String>) {
+    let mut seen = std::collections::HashSet::new();
+    order.retain(|id| QUICK_COMMANDS.iter().any(|(known, _, _)| known == id) && seen.insert(id.clone()));
+}
+
+fn run_quick_command(app: &mut SheetApp, id: &str) {
+    match id {
+        "start" => app.open_dialog("start", json!({})),
+        "file.print" => app.print_now(json!({})),
+        "file.save" if !app.commit_edit(0, 0, false, false) => {}
+        _ => app.run_or_alert(id, json!({})),
+    }
+}
+
+fn command_enabled(app: &SheetApp, id: &str) -> bool {
+    match id {
+        "edit.undo" => alt_xlsx_engine::cmd::can_undo(&app.session).is_ok(),
+        "edit.redo" => alt_xlsx_engine::cmd::can_redo(&app.session).is_ok(),
+        _ => true,
+    }
+}
+
+fn undo_history(app: &mut SheetApp, ui: &mut Ui) {
+    let labels: Vec<String> = if command_enabled(app, "edit.undo") {
+        app.session.active().map(|d| d.undo.iter().rev().take(20).map(|e| e.label.clone()).collect()).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    if labels.is_empty() {
+        ui.label(app.ui.language.tr("Can't Undo"));
+    }
+    for (i, label) in labels.iter().enumerate() {
+        if ui.button(format!("Undo {label}")).clicked() {
+            app.run_or_alert("edit.undo", json!({"steps": i + 1}));
+        }
+    }
+}
+
+fn quick_access(app: &mut SheetApp, ui: &mut Ui, t: &Tokens, right_edge: f32) {
+    let step = 26.0 + ui.spacing().item_spacing.x;
+    // Leave room for the customization button, the window menu, and an empty drag area.
+    let right_reserved = 3.0 * CONTROL_W + 28.0 + 8.0 + 4.0 * ui.spacing().item_spacing.x + 44.0;
+    let available = right_edge - ui.next_widget_position().x - right_reserved;
+    let visible = ((available / step).floor() as usize).saturating_sub(1);
+    let order = app.ui.quick_access.clone();
+    for id in order.iter().take(visible) {
+        let Some(&(_, label, icon)) = QUICK_COMMANDS.iter().find(|(known, _, _)| known == id) else { continue };
+        let enabled = command_enabled(app, id);
+        let resp = icon_button(ui, icon, if enabled { t.text_dim } else { t.text_disabled }, label, vec2(26.0, TITLE_CONTROL_H));
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, app.ui.language.tr(label)));
+        if id == "start" {
+            control_keytip(app, ui, &resp, "start");
+        }
+        if id == "undoList" {
+            egui::Popup::menu(&resp).show(|ui| undo_history(app, ui));
+        } else if resp.clicked() && enabled {
+            run_quick_command(app, id);
+        }
+    }
+    let label = "Quick access settings";
+    let menu = icon_button(ui, Icon::Chevron, t.text_dim, label, vec2(26.0, TITLE_CONTROL_H));
+    menu.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, app.ui.language.tr(label)));
+    egui::Popup::menu(&menu).id(ui.make_persistent_id("quick_access_settings")).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(
+        |ui| {
+            let max_height = (ui.ctx().content_rect().height() - TITLE_BAR_H - 24.0).max(64.0);
+            egui::ScrollArea::vertical().max_height(max_height).show(ui, |ui| {
+                let lang = app.ui.language;
+                if order.len() > visible {
+                    for id in order.iter().skip(visible) {
+                        let Some(&(_, label, _)) = QUICK_COMMANDS.iter().find(|(known, _, _)| known == id) else { continue };
+                        if id == "undoList" {
+                            ui.menu_button(lang.tr(label), |ui| undo_history(app, ui));
+                        } else if ui.add_enabled(command_enabled(app, id), egui::Button::new(lang.tr(label))).clicked() {
+                            ui.close();
+                            run_quick_command(app, id);
+                        }
+                    }
+                    ui.separator();
+                }
+
+                ui.label(lang.tr(label));
+                for (index, id) in order.iter().enumerate() {
+                    let Some(&(_, label, _)) = QUICK_COMMANDS.iter().find(|(known, _, _)| known == id) else { continue };
+                    ui.push_id(id, |ui| {
+                        ui.horizontal(|ui| {
+                            let up = ui.add_enabled(index > 0, egui::Button::new("↑")).on_hover_text(lang.tr("Move Up"));
+                            up.widget_info(|| {
+                                egui::WidgetInfo::labeled(egui::Role::Button, index > 0, format!("{}: {}", lang.tr("Move Up"), lang.tr(label)))
+                            });
+                            let down = ui.add_enabled(index + 1 < order.len(), egui::Button::new("↓")).on_hover_text(lang.tr("Move Down"));
+                            down.widget_info(|| {
+                                egui::WidgetInfo::labeled(
+                                    egui::Role::Button,
+                                    index + 1 < order.len(),
+                                    format!("{}: {}", lang.tr("Move Down"), lang.tr(label)),
+                                )
+                            });
+                            let mut selected = true;
+                            if up.clicked() {
+                                app.ui.quick_access.swap(index, index - 1);
+                            } else if down.clicked() {
+                                app.ui.quick_access.swap(index, index + 1);
+                            }
+                            if ui.checkbox(&mut selected, lang.tr(label)).changed() {
+                                app.ui.quick_access.remove(index);
+                            }
+                        });
+                    });
+                }
+                if order.len() < QUICK_COMMANDS.len() {
+                    ui.separator();
+                    for &(id, label, _) in QUICK_COMMANDS.iter().filter(|(id, _, _)| !order.iter().any(|chosen| chosen == id)) {
+                        let mut selected = false;
+                        if ui.checkbox(&mut selected, lang.tr(label)).changed() {
+                            app.ui.quick_access.push(id.into());
+                        }
+                    }
+                }
+            });
+        },
+    );
+}
+
+fn window_menu(app: &mut SheetApp, ui: &mut Ui) {
+    let lang = app.ui.language;
+    if ui.button(lang.tr("Search commands")).clicked() {
+        app.open_dialog("commandSearch", json!({}));
+    }
+    if ui.button(lang.tr("Comments")).clicked() {
+        app.open_dialog("comments", json!({}));
+    }
+    ui.menu_button(lang.tr("Share"), |ui| share_choices(app, ui));
+    ui.menu_button(lang.tr("Display theme"), |ui| theme_choices(app, ui));
+    ui.separator();
+    more_commands(app, ui);
+}
+
+fn share_choices(app: &mut SheetApp, ui: &mut Ui) {
+    let lang = app.ui.language;
+    if ui.button(lang.tr("Export as PDF…")).clicked() {
+        app.run_or_alert("file.exportPdf", json!({}));
+    }
+    for (label, fmt) in [("Save a Copy as Excel Workbook (.xlsx)…", "xlsx"), ("Export as CSV…", "csv"), ("Export as Web Page (.html)…", "html")]
+    {
+        if ui.button(lang.tr(label)).clicked() {
+            app.open_dialog("saveCopy", json!({"format": fmt}));
+        }
+    }
+}
+
+fn more_commands(app: &mut SheetApp, ui: &mut Ui) {
+    for &(id, label, _) in &QUICK_COMMANDS[5..] {
+        if ui.button(app.ui.language.tr(label)).clicked() {
+            run_quick_command(app, id);
+        }
+    }
 }
 
 /// Lay out the title truncated to fit `max_w` together with the unsaved marker (when `dirty`).
@@ -265,7 +419,7 @@ pub fn window_frame(app: &mut SheetApp, ctx: &egui::Context) {
                         ui.painter().line_segment([egui::pos2(m.x + 5.0, m.y - 5.0), egui::pos2(m.x + 5.0, m.y + 3.0)], stroke);
                     }
                     "maximize" => {
-                        ui.painter().rect_stroke(r.shrink(15.0), 0.0, stroke, egui::StrokeKind::Inside);
+                        ui.painter().rect_stroke(egui::Rect::from_center_size(m, vec2(10.0, 10.0)), 0.0, stroke, StrokeKind::Inside);
                     }
                     _ => {
                         ui.painter().line_segment([m - egui::vec2(5.0, 5.0), m + egui::vec2(5.0, 5.0)], stroke);

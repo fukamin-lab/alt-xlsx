@@ -92,7 +92,7 @@ impl Viewports {
     }
 
     /// Draws every window of `windows`: the root's into `ui`, every other one in an immediate
-    /// viewport built by `builder` (with system decorations) and drawn by `content`. Returns what
+    /// viewport built by `builder` and drawn by `content`. Returns what
     /// happened to the windows this frame.
     pub fn show<T>(
         &mut self,
@@ -122,7 +122,11 @@ impl Viewports {
         let children: Vec<WindowId> = windows.ids().filter(|&id| self.root != Some(id)).collect();
         for id in children {
             let Some(data) = windows.get(id) else { continue };
-            let mut viewport = builder(id, data).with_decorations(true);
+            let mut viewport = builder(id, data);
+            // Windows workbook windows share the frame choice of the root workbook.
+            if !cfg!(target_os = "windows") || viewport.decorations.is_none() {
+                viewport = viewport.with_decorations(true);
+            }
             let position = match self.seen.get(&id) {
                 Some(seen) => seen.position,
                 None => self.place(windows, id, &viewport),
