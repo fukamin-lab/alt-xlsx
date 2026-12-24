@@ -1,7 +1,8 @@
-use super::controls::{act, anchor_keytip, control_keytip, menu_items, sep};
+use super::controls::{RibbonGroups, act, anchor_keytip, control_keytip, menu_items};
 use super::{Icon, SheetApp, Stroke, StrokeKind, Tokens, Ui, big_button, json, small_button};
 
 pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
+    let mut groups = RibbonGroups::new(ui);
     let __k = big_button(ui, Icon::Spell, "Spelling", "Spelling (F7)", false);
     control_keytip(app, ui, &__k, "dialog:spelling");
     if __k.clicked() {
@@ -12,12 +13,13 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         app.open_dialog("statistics", json!({}));
     }
+    groups.next(ui, "Proofing");
     let __k = big_button(ui, Icon::Validation, "Check\nAccessibility", "Check Accessibility", false);
     control_keytip(app, ui, &__k, "dialog:accessibility");
     if __k.clicked() {
         app.open_dialog("accessibility", json!({}));
     }
-    sep(ui);
+    groups.next(ui, "Accessibility");
     let __k = big_button(ui, Icon::Comment, "New\nComment", "New Comment", false);
     control_keytip(app, ui, &__k, "dialog:comment");
     if __k.clicked() {
@@ -55,6 +57,7 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
             app.grid.pane = None;
         }
     }
+    groups.next(ui, "Comments");
     let notes = big_button(ui, Icon::Note, "Notes", "Notes", true);
     anchor_keytip(app, ui, &notes, &["review.nextComment"]);
     egui::Popup::menu(&notes).show(|ui| {
@@ -70,7 +73,7 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
             ],
         );
     });
-    sep(ui);
+    groups.next(ui, "Notes");
     let protected = app.active_sheet_protected();
     let __k = big_button(ui, Icon::Lock, if protected { "Unprotect\nSheet" } else { "Protect\nSheet" }, "Protect Sheet", false);
     control_keytip(app, ui, &__k, "dialog:protectSheet");
@@ -85,4 +88,5 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
     if big_button(ui, Icon::Validation, "Allow Edit\nRanges", "Allow Edit Ranges", false).clicked() {
         app.open_dialog("allowEditRanges", json!({}));
     }
+    groups.finish(ui, "Protect");
 }

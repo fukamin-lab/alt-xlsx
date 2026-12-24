@@ -38,6 +38,28 @@ fn every_tab_fits_the_card_height() {
 }
 
 #[test]
+fn home_group_captions_follow_the_language_in_the_same_footer() {
+    let mut h = app_at(1600.0, "Home");
+    let before = RibbonOverflow::get(&h.ctx);
+    let clipboard = h.get_by_value("Clipboard").rect();
+    assert!(clipboard.center().y > h.get_by_label("Paste").rect().bottom());
+    if !alt_xlsx_ui_egui::theme::craft_fonts_loaded() {
+        // The strict harness needs the optional craft-fonts bundle to render Japanese.
+        return;
+    }
+    h.state_mut().run("app.language.set", serde_json::json!({"language": "ja"})).unwrap();
+    h.run_steps(4);
+
+    assert!(h.query_by_value("Clipboard").is_none());
+    for label in ["クリップボード", "フォント", "配置", "数値", "スタイル", "セル", "編集"] {
+        let caption = h.get_by_value(label).rect();
+        assert!((caption.center().y - clipboard.center().y).abs() < 0.5, "{label}: caption stays in the footer");
+    }
+    let after = RibbonOverflow::get(&h.ctx);
+    assert!((after.visible_height - before.visible_height).abs() < 0.5);
+    assert!((after.content_height - before.content_height).abs() < 0.5);
+}
+#[test]
 fn an_overflowing_tab_shows_scroll_arrows_that_scroll() {
     let mut h = app_at(700.0, "Home");
     let o = RibbonOverflow::get(&h.ctx);

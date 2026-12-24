@@ -1,7 +1,8 @@
-use super::controls::{act, anchor_keytip, checkbox_on, control_keytip, invoke, keytip, menu_items, sep};
+use super::controls::{RibbonGroups, act, anchor_keytip, checkbox_on, control_keytip, invoke, keytip, menu_items};
 use super::{Color32, Icon, Sense, SheetApp, Tokens, Ui, big_button, json, keytip_table, vec2};
 
 pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
+    let mut groups = RibbonGroups::new(ui);
     let th = big_button(ui, Icon::Theme, "Themes", "Themes", true);
     anchor_keytip(app, ui, &th, &["pageLayout.theme"]);
     egui::Popup::menu(&th).show(|ui| {
@@ -21,7 +22,7 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
             });
         }
     });
-    sep(ui);
+    groups.next(ui, "Themes");
     let m = big_button(ui, Icon::Margins, "Margins", "Margins", true);
     for sequence in keytip_table::group_extension(app.keytips.prefix().unwrap_or_default(), &["pageLayout.margins", "dialog:pageSetup"]) {
         keytip(app, ui, sequence, m.rect.center_bottom());
@@ -113,11 +114,11 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         app.open_dialog("pageSetup", json!({"tab": "Sheet"}));
     }
-    sep(ui);
+    groups.next(ui, "Page Setup");
     if ui.button(app.ui.language.tr("Print Scaling")).clicked() {
         app.open_dialog("printScaling", json!({}));
     }
-    sep(ui);
+    groups.next(ui, "Scale to Fit");
     let sh = app
         .session
         .active()
@@ -166,4 +167,5 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
     if r.clicked() {
         act(app, "view.rightToLeft", json!({"on": !rtl}));
     }
+    groups.finish(ui, "Sheet Options");
 }

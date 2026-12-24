@@ -1,5 +1,5 @@
 use super::controls::{
-    ComboResult, act, active_style, anchor_keytip, control_keytip, editable_combo, invoke, keytip, list_combo, menu_items, popup_command, sep,
+    ComboResult, RibbonGroups, act, active_style, anchor_keytip, control_keytip, editable_combo, invoke, keytip, list_combo, menu_items, popup_command,
     theme_colors,
 };
 use super::galleries::{cell_style_gallery, table_gallery};
@@ -26,6 +26,7 @@ const ACCOUNTING_SYMBOLS: &[(&str, &str)] = &[
 
 /// Draws the Home tab: clipboard/paste menu, font, alignment, number, style, cell and editing commands with keytips.
 pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
+    let mut groups = RibbonGroups::new(ui);
     let t = Tokens::get(ui.ctx());
     let st = active_style(app);
     // Clipboard
@@ -113,7 +114,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
             }
         }
     });
-    sep(ui);
+    groups.next(ui, "Clipboard");
     // Font
     ui.vertical(|ui| {
         let top = ui.next_widget_position().y;
@@ -252,7 +253,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
         });
         format_launcher(app, ui, top, "Font", "Font");
     });
-    sep(ui);
+    groups.next(ui, "Font");
     // Alignment
     ui.vertical(|ui| {
         let top = ui.next_widget_position().y;
@@ -338,7 +339,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
         });
         format_launcher(app, ui, top, "Alignment", "Format Cell Alignment…");
     });
-    sep(ui);
+    groups.next(ui, "Alignment");
     // Number
     ui.vertical(|ui| {
         let top = ui.next_widget_position().y;
@@ -380,7 +381,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
         });
         format_launcher(app, ui, top, "Number", "More Number Formats…");
     });
-    sep(ui);
+    groups.next(ui, "Number");
     // Styles
     let cf = big_button(ui, Icon::CondFormat, "Conditional\nFormatting", "Conditional Formatting", true);
     anchor_keytip(app, ui, &cf, &["home.conditionalFormat", "home.manageRules", "home.clearRules"]);
@@ -391,7 +392,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     let cs = big_button(ui, Icon::CellStyles, "Cell\nStyles", "Cell Styles", true);
     anchor_keytip(app, ui, &cs, &["home.newCellStyle"]);
     egui::Popup::menu(&cs).show(|ui| cell_style_gallery(app, ui));
-    sep(ui);
+    groups.next(ui, "Styles");
     // Cells
     ui.vertical(|ui| {
         let ins = small_button(ui, Icon::Insert, "Insert", "Insert", true);
@@ -490,7 +491,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
             );
         });
     });
-    sep(ui);
+    groups.next(ui, "Cells");
     // Editing
     ui.vertical(|ui| {
         ui.horizontal(|ui| {
@@ -590,6 +591,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
             ],
         );
     });
+    groups.finish(ui, "Editing");
 }
 
 fn format_launcher(app: &mut SheetApp, ui: &mut Ui, top: f32, tab: &str, label: &str) {

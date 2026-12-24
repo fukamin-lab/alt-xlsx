@@ -1,10 +1,11 @@
-use super::controls::{control_keytip, sep};
+use super::controls::{RibbonGroups, control_keytip};
 use super::{Icon, SheetApp, Ui, big_button, json};
 use crate::theme::Tokens;
 use crate::widgets::{big_split_button, small_button, small_toggle_button};
 use egui::vec2;
 
 pub(super) fn automate(app: &mut SheetApp, ui: &mut Ui) {
+    let mut groups = RibbonGroups::new(ui);
     // Macros: the Macros dialog; Record Macro (Stop Recording while recording), Use Relative
     // References; Run Macro, whose main part runs the last macro and whose menu lists them all.
     if big_button(ui, Icon::Script, "Macros", "Macros and scripts in this workbook (Alt+F8)", false).clicked() {
@@ -69,7 +70,7 @@ pub(super) fn automate(app: &mut SheetApp, ui: &mut Ui) {
             app.open_dialog("macros", json!({}));
         }
     });
-    sep(ui);
+    groups.next(ui, "Macros");
     let __k = big_button(ui, Icon::Script, "Command\nPalette", "Search and run any command", false);
     control_keytip(app, ui, &__k, "commandSearch");
     if __k.clicked() {
@@ -95,4 +96,5 @@ pub(super) fn automate(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         app.open_dialog("about", json!({}));
     }
+    groups.finish(ui, "Tools");
 }

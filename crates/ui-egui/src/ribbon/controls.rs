@@ -8,10 +8,48 @@ pub(super) fn begin_two_rows(ui: &mut Ui, row_height: f32) -> f32 {
     32.0 - row_height - ui.spacing().item_spacing.y
 }
 
-pub(super) fn sep(ui: &mut Ui) {
-    let t = Tokens::get(ui.ctx());
-    let (r, _) = ui.allocate_exact_size(vec2(13.0, 72.0), Sense::hover());
-    ui.painter().line_segment([pos2(r.center().x, r.top() + 6.0), pos2(r.center().x, r.bottom() - 6.0)], Stroke::new(1.0, t.separator));
+/// Paints captions in the card's existing bottom margin without allocating a row.
+pub(crate) struct RibbonGroups {
+    left: f32,
+    caption_y: f32,
+}
+
+impl RibbonGroups {
+    pub(crate) fn new(ui: &Ui) -> Self {
+        let start = ui.cursor().min;
+        // Controls get 72 points from this origin. The card ends 82 points below it.
+        Self { left: start.x, caption_y: start.y + 76.5 }
+    }
+
+    pub(crate) fn next(&mut self, ui: &mut Ui, key: &str) {
+        self.finish(ui, key);
+        let t = Tokens::get(ui.ctx());
+        let (r, _) = ui.allocate_exact_size(vec2(13.0, 72.0), Sense::hover());
+        ui.painter().line_segment([pos2(r.center().x, r.top() + 6.0), pos2(r.center().x, r.bottom() - 6.0)], Stroke::new(1.0, t.separator));
+        self.left = ui.cursor().left();
+    }
+
+    pub(crate) fn finish(&self, ui: &mut Ui, key: &str) {
+        let label = crate::i18n::current(ui.ctx()).tr(key);
+        let color = Tokens::get(ui.ctx()).text_dim;
+        let galley = ui.painter().layout_no_wrap(label.to_owned(), theme::ui_font(9.0), color);
+        let mut right = ui.min_rect().right();
+        let extra = galley.size().x + 4.0 - (right - self.left);
+        if extra > 0.0 {
+            ui.add_space(extra);
+            right = ui.min_rect().right();
+        }
+        let rect = Rect::from_center_size(pos2((self.left + right) / 2.0, self.caption_y), galley.size());
+        let response = ui.interact(rect, ui.scope_id().with(("ribbon_group", key)), Sense::hover());
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, label));
+        // The scroll area clips on both axes. Keep its horizontal clip while painting
+        // into the card's footer below the controls.
+        let mut painter = ui.painter().clone();
+        let mut clip = painter.clip_rect();
+        clip.max.y = self.caption_y + 5.5;
+        painter.set_clip_rect(clip);
+        painter.galley(rect.min, galley, color);
+    }
 }
 
 pub(super) fn active_style(app: &SheetApp) -> Style {

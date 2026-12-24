@@ -1,4 +1,4 @@
-use super::controls::{act, anchor_keytip, control_keytip, keytip, menu_items, sep};
+use super::controls::{RibbonGroups, act, anchor_keytip, control_keytip, keytip, menu_items};
 use super::galleries::{paint_table_swatch, table_gallery};
 use super::{Color32, Icon, Sense, SheetApp, Stroke, StrokeKind, Tokens, Ui, big_button, icon_button, json, keytip_table, vec2};
 
@@ -11,6 +11,7 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
     }) else {
         return;
     };
+    let mut groups = RibbonGroups::new(ui);
     ui.vertical(|ui| {
         let gap = super::controls::begin_two_rows(ui, 18.0);
         ui.label(egui::RichText::new(crate::i18n::current(ui.ctx()).tr("Table Name:")).small());
@@ -27,7 +28,7 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         app.open_dialog("tableResize", json!({}));
     }
-    sep(ui);
+    groups.next(ui, "Properties");
     let __k = big_button(ui, Icon::Duplicates, "Remove\nDuplicates", "Remove Duplicates", false);
     control_keytip(app, ui, &__k, "data.removeDuplicates");
     if __k.clicked() {
@@ -38,11 +39,11 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         act(app, "table.convertToRange", json!({"table": tname}));
     }
-    sep(ui);
+    groups.next(ui, "Tools");
     if big_button(ui, Icon::Filter, "Insert\nSlicer", "Insert Slicer", false).clicked() {
         act(app, "table.insertSlicer", json!({"table": tname}));
     }
-    sep(ui);
+    groups.next(ui, "Filters");
     ui.vertical(|ui| {
         for (label, cmd, v) in [
             ("Header Row", "table.headerRow", header && filter),
@@ -67,8 +68,9 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
             }
         }
     });
-    sep(ui);
+    groups.next(ui, "Table Style Options");
     table_style_strip(app, ui, &tname, &style);
+    groups.finish(ui, "Table Styles");
 }
 
 /// The first page of Excel's Table Styles gallery, drawn in the ribbon. The More arrow opens the
@@ -112,6 +114,7 @@ fn table_style_strip(app: &mut SheetApp, ui: &mut Ui, tname: &str, current: &str
 
 pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
     let Some(id) = app.selected_chart() else { return };
+    let mut groups = RibbonGroups::new(ui);
     let ae = big_button(ui, Icon::Chart, "Add Chart\nElement", "Add Chart Element", true);
     for sequence in keytip_table::group_extension(app.keytips.prefix().unwrap_or_default(), &["chart.set"]) {
         keytip(app, ui, sequence, ae.rect.center_bottom());
@@ -136,6 +139,7 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
             ],
         );
     });
+    groups.next(ui, "Chart Layouts");
     let __k = big_button(ui, Icon::Redo, "Switch\nRow/Column", "Switch Row/Column", false);
     control_keytip(app, ui, &__k, "chart.switchRowColumn");
     if __k.clicked() {
@@ -144,6 +148,7 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
     if big_button(ui, Icon::Table, "Select\nData", "Select Data", false).clicked() {
         app.open_dialog("selectData", json!({"chart": id}));
     }
+    groups.next(ui, "Data");
     let ct = big_button(ui, Icon::ChartBar, "Change\nChart Type", "Change Chart Type", true);
     for sequence in keytip_table::group_extension(
         app.keytips.prefix().unwrap_or_default(),
@@ -172,6 +177,7 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
             }
         }
     });
+    groups.next(ui, "Type");
     if big_button(ui, Icon::Settings, "Format\nPane", "Format Chart pane", false).clicked() {
         app.grid.pane = Some("formatChart".into());
     }
@@ -186,11 +192,13 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
         act(app, "chart.delete", json!({"chart": id}));
         app.selected_object = None;
     }
+    groups.finish(ui, "Format");
 }
 
 /// Actions available when the selected cell belongs to a PivotTable.
 pub(super) fn pivot_table(app: &mut SheetApp, ui: &mut Ui) {
     let Some(pivot) = crate::pivot_pane::active_pivot(app) else { return };
+    let mut groups = RibbonGroups::new(ui);
     let lang = crate::i18n::current(ui.ctx());
     let mut action = None;
     for (label, command) in
@@ -200,6 +208,7 @@ pub(super) fn pivot_table(app: &mut SheetApp, ui: &mut Ui) {
             action = Some((command, json!({"pivot": pivot})));
         }
     }
+    groups.next(ui, "Data");
     for (label, command, key, choices) in [
         ("Report Layout", "pivot.reportLayout", "layout", &[("Compact", "compact"), ("Outline", "outline"), ("Tabular", "tabular")][..]),
         ("Grand Totals", "pivot.grandTotals", "mode", &[("On", "on"), ("Off", "off"), ("Rows Only", "rows"), ("Columns Only", "columns")][..]),
@@ -217,6 +226,7 @@ pub(super) fn pivot_table(app: &mut SheetApp, ui: &mut Ui) {
             }
         });
     }
+    groups.next(ui, "Layout");
     let style = big_button(ui, Icon::PivotTable, "PivotTable Style", "PivotTable Style", true);
     egui::Popup::menu(&style).show(|ui| {
         for family in ["Light", "Medium", "Dark"] {
@@ -235,4 +245,5 @@ pub(super) fn pivot_table(app: &mut SheetApp, ui: &mut Ui) {
     if let Some((command, params)) = action {
         act(app, command, params);
     }
+    groups.finish(ui, "PivotTable Styles");
 }

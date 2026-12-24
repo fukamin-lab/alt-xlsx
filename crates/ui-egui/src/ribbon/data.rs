@@ -1,7 +1,8 @@
-use super::controls::{act, control_keytip, keytip, menu_items, popup_command, sep};
+use super::controls::{RibbonGroups, act, control_keytip, keytip, menu_items, popup_command};
 use super::{Icon, SheetApp, Ui, big_button, big_split_button, json, keytip_table, small_button};
 
 pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
+    let mut groups = RibbonGroups::new(ui);
     // The button opens a text or CSV file; its menu can also import the text on the clipboard.
     let (gd, gd_menu) = big_split_button(ui, Icon::Folder, "Get Data\n(Text/CSV)", "Import a text or CSV file");
     // Alt, A, P, N opens the menu with its item letters, G for a file and C for the clipboard,
@@ -24,7 +25,7 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
             ],
         );
     });
-    sep(ui);
+    groups.next(ui, "Get & Transform Data");
     ui.vertical(|ui| {
         let gap = super::controls::begin_two_rows(ui, 23.0);
         let __k = small_button(ui, Icon::SortAsc, "", "Sort A to Z", false);
@@ -66,7 +67,7 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
             app.open_dialog("advancedFilter", json!({}));
         }
     });
-    sep(ui);
+    groups.next(ui, "Sort & Filter");
     let __k = big_button(ui, Icon::TextColumns, "Text to\nColumns", "Text to Columns", false);
     control_keytip(app, ui, &__k, "dialog:textToColumns");
     if __k.clicked() {
@@ -102,7 +103,7 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
             ],
         );
     });
-    sep(ui);
+    groups.next(ui, "Data Tools");
     let wi = big_button(ui, Icon::Calc, "What-If\nAnalysis", "What-If Analysis", true);
     for sequence in
         keytip_table::group_extension(app.keytips.prefix().unwrap_or_default(), &["dialog:goalSeek", "data.scenarioManager", "data.dataTable"])
@@ -123,7 +124,7 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
     if big_button(ui, Icon::ChartLine, "Forecast\nSheet", "Forecast Sheet", false).clicked() {
         app.open_dialog("forecastSheet", json!({}));
     }
-    sep(ui);
+    groups.next(ui, "Forecast");
     ui.vertical(|ui| {
         let __k = small_button(ui, Icon::Group, "Group", "Group", false);
         control_keytip(app, ui, &__k, "data.group");
@@ -152,12 +153,12 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
             app.open_dialog("outlineSettings", json!({}));
         }
     });
-    sep(ui);
+    groups.next(ui, "Ribbon|Outline");
     if big_button(ui, Icon::ChartBar, "Data\nAnalysis", "Data Analysis", false).clicked() {
         app.open_dialog("analysisToolPak", json!({}));
     }
-    sep(ui);
     if big_button(ui, Icon::Function, "Solver", "Solver", false).clicked() {
         app.open_dialog("solver", json!({}));
     }
+    groups.finish(ui, "Analysis");
 }

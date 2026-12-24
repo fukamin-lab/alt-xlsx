@@ -29,7 +29,7 @@ mod view;
 
 use automate::automate;
 use contextual::{chart_design, pivot_table, table_design};
-pub(crate) use controls::{ComboResult, editable_combo};
+pub(crate) use controls::{ComboResult, RibbonGroups, editable_combo};
 use controls::{act, keytip};
 use data::data;
 use formulas::formulas;

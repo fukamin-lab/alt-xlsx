@@ -876,8 +876,10 @@ fn ruler_margins(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, pg: &PageGrid
 
 /// The Header & Footer contextual ribbon tab.
 pub fn ribbon_tab(app: &mut SheetApp, ui: &mut egui::Ui) {
+    use crate::ribbon::RibbonGroups;
     use crate::widgets::big_button;
     let Some(e) = app.grid.hf_edit.as_ref() else { return };
+    let mut groups = RibbonGroups::new(ui);
     let (footer, kind) = (e.footer, e.kind);
     let (sheet_name, file) =
         app.session.active().map(|d| (d.wb.sheet(e.sheet).map(|s| s.name.clone()).unwrap_or_default(), d.display_title())).unwrap_or_default();
@@ -904,7 +906,7 @@ pub fn ribbon_tab(app: &mut SheetApp, ui: &mut egui::Ui) {
             }
         });
     }
-    sep(ui);
+    groups.next(ui, "Header & Footer");
     for (icon, label, tip, field) in [
         (Icon::PageNumber, "Page\nNumber", "Page Number", "&[Page]"),
         (Icon::PageCount, "Number\nof Pages", "Number of Pages", "&[Pages]"),
@@ -918,14 +920,14 @@ pub fn ribbon_tab(app: &mut SheetApp, ui: &mut egui::Ui) {
             insert_field(app, field);
         }
     }
-    sep(ui);
+    groups.next(ui, "Header & Footer Elements");
     if big_button(ui, Icon::Header, "Go to\nHeader", "Go to Header", false).clicked() && footer {
         go_to(app, false);
     }
     if big_button(ui, Icon::Footer, "Go to\nFooter", "Go to Footer", false).clicked() && !footer {
         go_to(app, true);
     }
-    sep(ui);
+    groups.next(ui, "Navigation");
     let (first, odd_even, scale_doc, align) =
         app.session.active().and_then(|d| d.wb.sheet(app.grid.hf_edit.as_ref().map_or(0, |e| e.sheet))).map_or((false, false, true, true), |s| {
             (s.print.different_first, s.print.different_odd_even, s.print.hf_scale_with_doc, s.print.hf_align_with_margins)
@@ -948,12 +950,7 @@ pub fn ribbon_tab(app: &mut SheetApp, ui: &mut egui::Ui) {
             set_option(app, "alignWithMargins", am);
         }
     });
-}
-
-fn sep(ui: &mut egui::Ui) {
-    let t = Tokens::get(ui.ctx());
-    let (r, _) = ui.allocate_exact_size(vec2(13.0, 72.0), egui::Sense::hover());
-    ui.painter().line_segment([pos2(r.center().x, r.top() + 6.0), pos2(r.center().x, r.bottom() - 6.0)], Stroke::new(1.0, t.separator));
+    groups.finish(ui, "Options");
 }
 
 #[cfg(test)]
