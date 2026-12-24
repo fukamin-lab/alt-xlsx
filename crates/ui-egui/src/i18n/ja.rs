@@ -1005,6 +1005,7 @@ pub(super) const DIALOGS: &[(&str, &str)] = &[
     ("Highlighter", "蛍光ペン"),
     ("How agents drive Alt-Xlsx (MCP / control channel)", "エージェントによる Alt-Xlsx の操作 (MCP / 制御チャネル)"),
     ("Import a text or CSV file", "テキストまたは CSV ファイルのインポート"),
+    ("Import Visible Range as a New Table", "範囲の表示データを新しいテーブルに取り込む"),
     ("Insert Function", "関数の挿入"),
     ("Insert Function (⇧F3)", "関数の挿入 (⇧F3)"),
     ("Insert Link", "リンクの挿入"),

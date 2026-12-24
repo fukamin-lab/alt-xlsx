@@ -14,7 +14,15 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
         app.open_dialog("open", json!({}));
     }
     egui::Popup::menu(&gd_menu).open_memory(popup_command(keyed, gd_menu.clicked())).show(|ui| {
-        menu_items(app, ui, &[("From Text/CSV…", "data.getData", json!({})), ("From Clipboard…", "dialog:fromClipboard", json!({}))]);
+        menu_items(
+            app,
+            ui,
+            &[
+                ("From Text/CSV…", "data.getData", json!({})),
+                ("From Clipboard…", "dialog:fromClipboard", json!({})),
+                ("Import Visible Range as a New Table", "data.fromTableRange", json!({})),
+            ],
+        );
     });
     sep(ui);
     ui.vertical(|ui| {
