@@ -105,7 +105,11 @@ fn markdown_copy_from_command_search_writes_only_plain_text() {
 
 #[test]
 fn home_format_launchers_open_their_tabs() {
-    for (label, tab) in [("Font", "Font"), ("Format Cell Alignment…", "Alignment"), ("More Number Formats…", "Number")] {
+    for (label, tab) in [
+        ("Format Cells… — Font", "Font"),
+        ("Format Cell Alignment…", "Alignment"),
+        ("More Number Formats…", "Number"),
+    ] {
         let mut h = harness(Services::default());
         h.get_by_role_and_label(Role::Button, label).click();
         h.run_steps(3);

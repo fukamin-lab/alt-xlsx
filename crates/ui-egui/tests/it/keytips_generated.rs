@@ -6,10 +6,10 @@
 //! today: journaled, ran clean, surfaced a missing-params error, opened a
 //! dialog, switched tabs, waited for more input, or stayed silent (pending).
 
-use egui::os::OperatingSystem;
-use egui::{Event, Key, Modifiers};
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::os::OperatingSystem;
+use egui::{Event, Key, Modifiers};
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;
 
@@ -875,7 +875,7 @@ fn keytip_hod_() {
 fn keytip_hoe_() {
     let mut h = harness(blank());
     sequence(&mut h, "HOE", false);
-    assert!(h.state().session.journal.iter().any(|(id, _)| id == "home.formatCells"), "HOE must journal home.formatCells");
+    assert!(h.state().dialog.is_some(), "HOE must open the formatCells dialog");
 }
 
 #[test]
@@ -2962,7 +2962,7 @@ fn keytip_ohu_() {
 fn keytip_oe_() {
     let mut h = harness(blank());
     sequence(&mut h, "OE", false);
-    assert!(h.state().session.journal.iter().any(|(id, _)| id == "home.formatCells"), "OE must journal home.formatCells");
+    assert!(h.state().dialog.is_some(), "OE must open the formatCells dialog");
 }
 
 #[test]

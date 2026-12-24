@@ -3,6 +3,7 @@
 use egui::{Event, Modifiers, PointerButton, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;
@@ -67,4 +68,28 @@ fn dialogs_keep_the_same_top_edge_when_dragged_or_reopened() {
         h.state_mut().dialog = None;
         h.run_steps(3);
     }
+}
+
+#[test]
+fn format_cells_arrow_keys_switch_tabs_without_applying_style() {
+    let mut h = harness();
+    let journal = h.state().session.journal.len();
+    h.state_mut().open_dialog("formatCells", json!({"tab": "Protection"}));
+    h.run_steps(6);
+    let lang = h.state().ui.language;
+    for key in ["Format Cells|Number", "Alignment", "Font", "Border", "Format Cells|Fill", "Protection"] {
+        h.get_by_role_and_label(egui::accesskit::Role::Tab, lang.tr(key));
+    }
+
+    h.key_press(egui::Key::ArrowRight);
+    h.run_steps(4);
+    assert_eq!(h.state().dialog.as_ref().unwrap().tab, "Number");
+    h.key_press(egui::Key::ArrowLeft);
+    h.run_steps(4);
+    assert_eq!(h.state().dialog.as_ref().unwrap().tab, "Protection");
+
+    h.key_press(egui::Key::Escape);
+    h.run_steps(4);
+    assert!(h.state().dialog.is_none());
+    assert_eq!(h.state().session.journal.len(), journal);
 }

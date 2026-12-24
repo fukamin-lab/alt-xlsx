@@ -936,6 +936,7 @@ pub(super) const DIALOGS: &[(&str, &str)] = &[
     ("— VBA project (preserved, not run)", "— VBA プロジェクト (保持されますが、実行されません)"),
     ("— 1 step", "— 1 ステップ"),
     ("— {steps} steps", "— {steps} ステップ"),
+    ("Format Cells|Number", "表示形式"),
     ("Alignment", "配置"),
     ("Font", "フォント"),
     ("Border", "罫線"),

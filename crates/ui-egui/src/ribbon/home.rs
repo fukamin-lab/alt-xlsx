@@ -595,11 +595,11 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
 }
 
 fn format_launcher(app: &mut SheetApp, ui: &mut Ui, top: f32, tab: &str, label: &str) {
-    let corner = egui::pos2(ui.min_rect().right() + 18.0, top + 72.0);
-    let rect = Rect::from_min_max(corner - vec2(18.0, 18.0), corner);
-    let label = app.ui.language.tr(label);
-    let button = ui.put(rect, egui::Button::new("↘").min_size(rect.size()).frame(false)).on_hover_text(label);
-    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
+    let rect = Rect::from_min_size(egui::pos2(ui.min_rect().right(), top + 48.0), vec2(24.0, 24.0));
+    let lang = app.ui.language;
+    let label = if tab == "Font" { format!("{} — {}", lang.tr("Format Cells…"), lang.tr("Font")) } else { lang.tr(label).to_string() };
+    let button = ui.put(rect, egui::Button::new("↘").min_size(rect.size()).frame(false)).on_hover_text(&label);
+    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &label));
     if button.clicked() {
         app.open_dialog("formatCells", json!({"tab": tab}));
     }

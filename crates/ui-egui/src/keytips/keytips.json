@@ -821,8 +821,8 @@
   },
   {
    "seq": "HOE",
-   "kind": "command",
-   "target": "home.formatCells",
+   "kind": "dialog",
+   "target": "formatCells",
    "excel": "Format Cells",
    "note": ""
   },
@@ -2785,8 +2785,8 @@
   },
   {
    "seq": "OE",
-   "kind": "command",
-   "target": "home.formatCells",
+   "kind": "dialog",
+   "target": "formatCells",
    "excel": "Format > Cells",
    "note": "Legacy Excel 2003 menu path (#941)."
   },

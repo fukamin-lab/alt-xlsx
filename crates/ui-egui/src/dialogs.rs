@@ -1036,7 +1036,8 @@ impl Dialog {
             }
             "formatCells" => {
                 let mut d = Dialog::custom("formatCells", "Format Cells", json!({}));
-                d.tab = p("tab").as_str().unwrap_or("Number").to_string();
+                d.tab = format_cells::initial_tab(p("tab").as_str()).into();
+                d.focus_first_field = true;
                 if let Ok(st) = app.session.run("cell.get", json!({})) {
                     d.values.insert("style".into(), st["style"].clone());
                 }
