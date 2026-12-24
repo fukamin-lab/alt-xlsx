@@ -1279,9 +1279,12 @@ fn show_editor_suggestions(ui: &mut egui::Ui, suggestion: EditorSuggestion<'_>) 
                         }
                         ui.label(egui::RichText::new(")").font(theme::ui_font(12.0)));
                     });
-                    // The description too, so values an argument takes (DATEDIF's units, #363) show
-                    // while it's typed; wrapped to the hint's width.
-                    if let Some(desc) = crate::formula_locale::description(&name, ed.locale, language) {
+                    // Functions without active argument help still show the function description
+                    // (for example, DATEDIF's units).
+                    let help = crate::formula_locale::argument_help(&name, arg, ed.locale, language)
+                        .map(str::to_owned)
+                        .or_else(|| crate::formula_locale::description(&name, ed.locale, language));
+                    if let Some(desc) = help {
                         ui.set_max_width(ui.min_rect().width().max(220.0));
                         ui.separator();
                         ui.add(egui::Label::new(egui::RichText::new(desc).small()).wrap());

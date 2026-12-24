@@ -501,6 +501,74 @@ pub(super) const CORE: &[(&str, &str)] = &[
 
 /// English label → Japanese for the dialog, message, Backstage and menu strings beyond [`CORE`].
 pub(super) const DIALOGS: &[(&str, &str)] = &[
+    // Function argument help (aggregation and logical functions).
+    (
+        "A number, cell, range or expression to add. Text and logical values in ranges are skipped.",
+        "合計する数値、セル、範囲、または式です。範囲内の文字列と論理値は除きます。",
+    ),
+    (
+        "A number, cell or range to average. Text, logical values and blank cells in ranges are skipped.",
+        "平均を求める数値、セル、または範囲です。範囲内の文字列、論理値、空白セルは除きます。",
+    ),
+    ("A number, cell or range among which to find the largest number.", "最大値を求める数値、セル、または範囲です。"),
+    ("A number, cell or range among which to find the smallest number.", "最小値を求める数値、セル、または範囲です。"),
+    ("A value, cell or range whose numbers are counted.", "数値の個数を数える対象の値、セル、または範囲です。"),
+    (
+        "A value, cell or range whose non-blank entries are counted.",
+        "空白以外の値の個数を数える対象の値、セル、または範囲です。",
+    ),
+    ("The cells to count in.", "個数を数えるセルの範囲です。"),
+    (
+        "The condition a cell must meet: a number, an expression or text, such as 32, \">32\", B4 or \"apples\".",
+        "セルが満たすべき検索条件です。数値、式、セル参照、文字列で指定できます。例は 32、\">32\"、B4、\"apples\" です。",
+    ),
+    ("A range whose cells are tested against the criteria that follows it.", "直後の検索条件を適用するセルの範囲です。"),
+    ("The cells tested against the criteria.", "検索条件を適用するセルの範囲です。"),
+    (
+        "The cells to add. Left out, the cells of the range are added.",
+        "合計対象範囲です。省略すると、検索条件を適用した範囲の該当セルを合計します。",
+    ),
+    ("The cells to add.", "合計対象範囲です。"),
+    (
+        "The cells to average. Left out, the cells of the range are averaged.",
+        "平均対象範囲です。省略すると、検索条件を適用した範囲の該当セルの平均を求めます。",
+    ),
+    ("The cells to average.", "平均対象範囲です。"),
+    (
+        "A range or array whose items are multiplied with those of the others at the same position, then added.",
+        "計算に使う範囲または配列です。各配列の同じ位置にある要素どうしを掛け、その積を合計します。",
+    ),
+    ("The condition to check: any value or expression that is TRUE or FALSE.", "TRUE または FALSE として評価する値または式です。"),
+    ("The result when the condition is TRUE.", "論理式が TRUE の場合に返す値です。"),
+    (
+        "The result when the condition is FALSE. Left out, IF returns FALSE.",
+        "論理式が FALSE の場合に返す値です。省略すると FALSE を返します。",
+    ),
+    ("The value, reference or expression to check for an error.", "エラーかどうかを調べる値、セル参照、または式です。"),
+    (
+        "The result when the value is an error, such as #N/A, #VALUE! or #DIV/0!.",
+        "値が #N/A、#VALUE!、#DIV/0! などのエラーの場合に返す値です。",
+    ),
+    ("The value, reference or expression to check for #N/A.", "#N/A かどうかを調べる値、セル参照、または式です。"),
+    ("The result when the value is #N/A.", "値が #N/A の場合に返す値です。"),
+    (
+        "A condition that is TRUE or FALSE; the first one that is TRUE gives the result.",
+        "TRUE または FALSE として評価する条件です。最初に TRUE になった条件が結果を決めます。",
+    ),
+    (
+        "The result when the condition before it is the first that is TRUE.",
+        "直前の条件が最初に TRUE になった場合に返す値です。",
+    ),
+    (
+        "A condition, value or range that is TRUE or FALSE. AND is TRUE when all of them are.",
+        "TRUE または FALSE として評価する条件、値、または範囲です。すべてが TRUE なら TRUE を返します。",
+    ),
+    (
+        "A condition, value or range that is TRUE or FALSE. OR is TRUE when any of them is.",
+        "TRUE または FALSE として評価する条件、値、または範囲です。いずれかが TRUE なら TRUE を返します。",
+    ),
+    ("A value or expression that is TRUE or FALSE, to turn the other way round.", "TRUE と FALSE を反転する対象の値または式です。"),
+
     ("OK", "OK"),
     ("Cancel", "キャンセル"),
     ("Don't Save", "保存しない"),

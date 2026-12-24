@@ -97,6 +97,16 @@ pub(crate) fn signature(name: &str, locale: FormulaLocale, language: Language) -
     Some(format!("{}({args})", locale.function_name(head)))
 }
 
+/// The active argument's help, using the canonical signature even when the editor is localized.
+pub(crate) fn argument_help(name: &str, index: usize, locale: FormulaLocale, language: Language) -> Option<&'static str> {
+    use alt_xlsx_engine::functions::params::{Params, describe};
+
+    let canonical = locale.canonical_name(name);
+    let signature = crate::formula_bar::function_signature(canonical)?;
+    let argument = Params::parse(&signature).fields(index.saturating_add(1)).into_iter().nth(index)?;
+    describe(canonical, &argument.name).map(|english| language.tr(english))
+}
+
 /// A function's description in the interface language (English while untranslated).
 pub(crate) fn description(name: &str, locale: FormulaLocale, language: Language) -> Option<String> {
     let english = crate::formula_bar::function_description(locale.canonical_name(name))?;
@@ -154,6 +164,18 @@ mod tests {
     /// The hint for `name`, empty when there is none.
     fn sig(name: &str, locale: FormulaLocale, language: Language) -> String {
         signature(name, locale, language).unwrap_or_default()
+    }
+
+    #[test]
+    fn argument_help_follows_the_active_argument_and_localizes_repeats() {
+        use FormulaLocale::En;
+        assert_eq!(argument_help("IF", 0, En, Language::Ja), Some("TRUE または FALSE として評価する値または式です。"));
+        assert_eq!(argument_help("IF", 1, En, Language::Ja), Some("論理式が TRUE の場合に返す値です。"));
+        assert_eq!(argument_help("IF", 3, En, Language::Ja), None);
+        assert_eq!(argument_help("SUMIFS", 1, En, Language::Ja), argument_help("SUMIFS", 3, En, Language::Ja));
+        assert_eq!(argument_help("SUMIFS", 2, En, Language::Ja), argument_help("SUMIFS", 4, En, Language::Ja));
+        assert_ne!(argument_help("SUMIFS", 1, En, Language::Ja), argument_help("SUMIFS", 2, En, Language::Ja));
+        assert_eq!(argument_help("DATEDIF", 2, En, Language::Ja), None);
     }
 
     /// Hints keep the formula syntax's name and separators and translate the argument names
