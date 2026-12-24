@@ -501,6 +501,48 @@ pub(super) const CORE: &[(&str, &str)] = &[
 
 /// English label → Japanese for the dialog, message, Backstage and menu strings beyond [`CORE`].
 pub(super) const DIALOGS: &[(&str, &str)] = &[
+    // Lookup and reference argument help.
+    ("The value to find in the first column of the table.", "表の先頭列で検索する値です。"),
+    ("The table to search, with the values looked up in its first column.", "検索する表の範囲です。先頭列を検索します。"),
+    ("Which column of the table to return a value from; its first column is 1.", "値を返す列の番号です。範囲の先頭列を 1 とします。"),
+    (
+        "FALSE finds an exact match. TRUE or left out finds the closest smaller value, which needs the first column sorted ascending.",
+        "FALSE は完全一致を検索します。TRUE または省略時は、完全一致がなければ検索値未満の最大値を使用します。先頭列は昇順に並べ替えておきます。",
+    ),
+    ("The value to find in the first row of the table.", "表の先頭行で検索する値です。"),
+    ("The table to search, with the values looked up in its first row.", "検索する表の範囲です。先頭行を検索します。"),
+    ("Which row of the table to return a value from; its first row is 1.", "値を返す行の番号です。範囲の先頭行を 1 とします。"),
+    (
+        "FALSE finds an exact match. TRUE or left out finds the closest smaller value, which needs the first row sorted ascending.",
+        "FALSE は完全一致を検索します。TRUE または省略時は、完全一致がなければ検索値未満の最大値を使用します。先頭行は昇順に並べ替えておきます。",
+    ),
+    ("The value to search for.", "検索する値です。"),
+    ("The row, column or array to search.", "検索する行、列、または配列です。"),
+    ("The range or array to return a value from, as long as the lookup array.", "値を返す範囲または配列です。検索範囲と同じ長さにします。"),
+    ("What to return when nothing matches. Left out, the result is #N/A.", "一致する値が見つからない場合に返す値です。省略すると #N/A を返します。"),
+    (
+        "0 or left out: exact match. -1: exact match or the next smaller value. 1: exact match or the next larger value. 2: wildcards *, ? and ~.",
+        "0 または省略時は完全一致です。-1 は完全一致または次に小さい値、1 は完全一致または次に大きい値、2 はワイルドカード（*、?、~）を使って検索します。",
+    ),
+    (
+        "1 or left out: first to last. -1: last to first. 2: binary search of ascending values. -2: binary search of descending values.",
+        "1 または省略時は先頭から末尾へ検索します。-1 は末尾から先頭へ検索します。2 は昇順、-2 は降順に並べ替えた値をバイナリ検索します。",
+    ),
+    ("The value to find.", "照合する検査値です。"),
+    ("The single row or column to search.", "照合する 1 行または 1 列の範囲です。"),
+    (
+        "1 or left out: the largest value up to the lookup value (sorted ascending). 0: an exact match. -1: the smallest value from the lookup value up (sorted descending).",
+        "1 または省略時は検査値以下の最大値を検索します（昇順）。0 は完全一致を検索します。-1 は検査値以上の最小値を検索します（降順）。",
+    ),
+    ("The range or array to take a value from.", "値を取り出す範囲または配列です。"),
+    ("Which row to return, counting from 1; 0 returns the whole column.", "値を返す行の番号です。先頭行を 1 とし、0 を指定すると列全体を返します。"),
+    ("Which column to return, counting from 1; 0 returns the whole row.", "値を返す列の番号です。先頭列を 1 とし、0 を指定すると行全体を返します。"),
+    (
+        "For a reference made of several areas, which area to use; the first is 1.",
+        "参照が複数の領域で構成される場合に使用する領域の番号です。最初の領域を 1 とします。",
+    ),
+    ("Which value to return, counting from 1.", "返す値の位置を指定するインデックス番号です。最初の値を 1 とします。"),
+    ("A value, reference or expression to choose from.", "選択候補となる値、セル参照、または式です。"),
     // Function argument help (aggregation and logical functions).
     (
         "A number, cell, range or expression to add. Text and logical values in ranges are skipped.",
@@ -1073,6 +1115,8 @@ pub(super) const DIALOGS: &[(&str, &str)] = &[
     ("Highlighter", "蛍光ペン"),
     ("How agents drive Alt-Xlsx (MCP / control channel)", "エージェントによる Alt-Xlsx の操作 (MCP / 制御チャネル)"),
     ("Import a text or CSV file", "テキストまたは CSV ファイルのインポート"),
+    ("From Text/CSV…", "テキストまたは CSV から…"),
+    ("From Clipboard…", "クリップボードから…"),
     ("Import Visible Range as a New Table", "範囲の表示データを新しいテーブルに取り込む"),
     ("Insert Function", "関数の挿入"),
     ("Insert Function (⇧F3)", "関数の挿入 (⇧F3)"),

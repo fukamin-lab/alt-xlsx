@@ -846,9 +846,13 @@ fn get_data_key_tips_open_its_menu_and_arrows_move_through_it() {
     key(&mut h, Key::ArrowDown);
     assert!(focused(&h, "From Clipboard…"));
     key(&mut h, Key::ArrowDown);
+    assert!(focused(&h, "Import Visible Range as a New Table"));
+    key(&mut h, Key::ArrowDown);
     assert!(focused(&h, "From Text/CSV…"), "Down on the last item wraps to the first");
     key(&mut h, Key::ArrowUp);
-    assert!(focused(&h, "From Clipboard…"), "Up on the first item wraps to the last");
+    assert!(focused(&h, "Import Visible Range as a New Table"), "Up on the first item wraps to the last");
+    key(&mut h, Key::ArrowUp);
+    assert!(focused(&h, "From Clipboard…"));
     // Enter runs the focused item and closes the menu, and doesn't also dismiss what the item
     // shows: this harness has no system clipboard, which From Clipboard says.
     key(&mut h, Key::Enter);
