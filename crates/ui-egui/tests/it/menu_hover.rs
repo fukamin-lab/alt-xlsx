@@ -1,8 +1,7 @@
 //! Menu items highlight under the pointer, as in Excel (#1174): no background at rest, the hover
 //! background while the pointer is on an item.
 
-use egui::{Event, Modifiers, PointerButton, Pos2, Shape, accesskit::Role};
-use egui_kittest::kittest::Queryable as _;
+use egui::{Event, Modifiers, PointerButton, Pos2, Shape};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::{SheetApp, grid};
@@ -44,8 +43,18 @@ fn hover_fill_under(h: &Harness, at: Pos2) -> bool {
     h.output().shapes.iter().any(|s| matches!(&s.shape, Shape::Rect(r) if r.fill == fill && r.rect.contains(at)))
 }
 
-fn check_item(h: &mut Harness, label: &str) {
-    let at = h.get_by_role_and_label(Role::Button, label).rect().center();
+pub(super) fn popup_button<'a>(h: &'a Harness, area: &str, label: &'a str) -> egui_kittest::Node<'a> {
+    use egui_kittest::kittest::Queryable as _;
+
+    let popup = h.ctx.memory(|memory| memory.area_rect(egui::Id::unique(area))).expect("worksheet popup is visible");
+    let mut matches = h.query_all_by_role_and_label(egui::accesskit::Role::Button, label).filter(|node| popup.contains(node.rect().center()));
+    let button = matches.next().unwrap_or_else(|| panic!("no {label:?} button in {area}"));
+    assert!(matches.next().is_none(), "multiple {label:?} buttons in {area}");
+    button
+}
+
+fn check_item(h: &mut Harness, area: &str, label: &str) {
+    let at = popup_button(h, area, label).rect().center();
     assert!(!hover_fill_under(h, at), "{label} has no background before the pointer is on it");
     h.input_mut().events.push(Event::PointerMoved(at));
     h.run_steps(2);
@@ -58,7 +67,7 @@ fn cell_menu_items_highlight_under_the_pointer() {
     let pos = cell_center(&h, "C5").center();
     right_click(&mut h, pos);
     assert!(h.state().grid.context_menu.is_some());
-    check_item(&mut h, "Copy");
+    check_item(&mut h, "cell_context", "Copy");
 }
 
 #[test]
@@ -67,5 +76,5 @@ fn header_menu_items_highlight_under_the_pointer() {
     let c1 = cell_center(&h, "C1");
     right_click(&mut h, egui::pos2(c1.center().x, c1.top() - 6.0));
     assert!(h.state().grid.header_menu.is_some());
-    check_item(&mut h, "Copy");
+    check_item(&mut h, "header_menu", "Copy");
 }
