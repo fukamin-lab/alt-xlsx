@@ -75,6 +75,8 @@ fn macros_in_a_newer_format_are_written_back_as_the_file_held_them() {
 
 #[test]
 fn what_is_not_a_json_workbook_says_so() {
-    let err = crate::io::open_bytes("bad.json", b"{\"sheets\": 7}").unwrap_err().to_string();
-    check("bad.error.txt", err.as_bytes());
+    for name in ["bad.json", "bad.scjson"] {
+        let err = crate::io::open_bytes(name, b"{\"sheets\": 7}").unwrap_err().to_string();
+        check("bad.error.txt", err.as_bytes());
+    }
 }

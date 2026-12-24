@@ -105,9 +105,11 @@ methods `-32601`.
 
 ## Resources
 
-- `gridcraft://workbook` — `document.inspect` of the active workbook.
-- `gridcraft://commands` — every command with its parameter docs.
-- `gridcraft://functions` — every worksheet function.
+- `alt-xlsx://workbook` — `document.inspect` of the active workbook.
+- `alt-xlsx://commands` — every command with its parameter docs.
+- `alt-xlsx://functions` — every worksheet function.
+
+Existing `gridcraft://` resource URIs with the same names remain readable.
 
 `prompts/list` returns an empty list.
 

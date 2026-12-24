@@ -355,7 +355,12 @@ fn read_plain(name: &str, bytes: &[u8], csv_as_text: bool) -> Result<(Workbook, 
     }
     match kind {
         Some(FileKind::Json) => {
-            let mut wb: Workbook = craft_gridcraft_format::read(bytes).map_err(|e| EngineError::Other(e.to_string()))?;
+            let mut wb: Workbook = craft_gridcraft_format::read(bytes).map_err(|e| {
+                EngineError::Other(match e {
+                    craft_gridcraft_format::Error::Read(detail) => format!("not an Alt-Xlsx JSON workbook: {detail}"),
+                    other => other.to_string(),
+                })
+            })?;
             wb.styles.rebuild_index();
             if wb.sheets.is_empty() {
                 // The file's macros are read after this (`macros::load`), so they come along, and

@@ -179,15 +179,23 @@ fn resources() {
     let mut s = server();
     let v = rpc(&mut s, 1, "resources/list", json!({}));
     let uris: Vec<&str> = v["result"]["resources"].as_array().unwrap().iter().map(|r| r["uri"].as_str().unwrap()).collect();
-    assert_eq!(uris, ["gridcraft://workbook", "gridcraft://commands", "gridcraft://functions"]);
-    for uri in uris {
-        let v = rpc(&mut s, 2, "resources/read", json!({"uri": uri}));
-        let text = v["result"]["contents"][0]["text"].as_str().unwrap();
-        let parsed: Value = serde_json::from_str(text).unwrap();
-        assert!(!parsed.is_null(), "{uri}");
+    assert_eq!(uris, ["alt-xlsx://workbook", "alt-xlsx://commands", "alt-xlsx://functions"]);
+    for (uri, legacy_uri) in uris.into_iter().zip(["gridcraft://workbook", "gridcraft://commands", "gridcraft://functions"]) {
+        let read = |s: &mut Server, uri: &str| {
+            let v = rpc(s, 2, "resources/read", json!({"uri": uri}));
+            let contents = &v["result"]["contents"][0];
+            assert_eq!(contents["uri"], uri);
+            assert_eq!(contents["mimeType"], "application/json");
+            serde_json::from_str::<Value>(contents["text"].as_str().unwrap()).unwrap()
+        };
+        let contents = read(&mut s, uri);
+        assert!(!contents.is_null(), "{uri}");
+        assert_eq!(contents, read(&mut s, legacy_uri), "{legacy_uri}");
+        if uri == "alt-xlsx://functions" {
+            assert!(contents.to_string().contains("VLOOKUP"));
+        }
     }
-    let v = rpc(&mut s, 3, "resources/read", json!({"uri": "gridcraft://functions"}));
-    assert!(v["result"]["contents"][0]["text"].as_str().unwrap().contains("VLOOKUP"));
+    assert_eq!(err_code(&rpc(&mut s, 3, "resources/read", json!({"uri": "alt-xlsx://nope"}))), -32002);
 }
 
 #[test]

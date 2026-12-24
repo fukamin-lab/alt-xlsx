@@ -25,8 +25,11 @@ list_functions lists the worksheet functions.";
 
 /// Resource URIs.
 pub const WORKBOOK_URI: &str = "gridcraft://workbook";
+const ALT_XLSX_WORKBOOK_URI: &str = "alt-xlsx://workbook";
 pub const COMMANDS_URI: &str = "gridcraft://commands";
+const ALT_XLSX_COMMANDS_URI: &str = "alt-xlsx://commands";
 pub const FUNCTIONS_URI: &str = "gridcraft://functions";
+const ALT_XLSX_FUNCTIONS_URI: &str = "alt-xlsx://functions";
 
 struct AltXlsxTools {
     backend: Box<dyn Backend>,
@@ -50,17 +53,17 @@ impl Tools for AltXlsxTools {
 
     fn resources(&self) -> Vec<Value> {
         vec![
-            json!({"uri": WORKBOOK_URI, "name": "workbook", "title": "Active workbook", "description": "Sheets, used ranges, tables, charts, names, selection and undo history of the active workbook (document.inspect)", "mimeType": "application/json"}),
-            json!({"uri": COMMANDS_URI, "name": "commands", "title": "Commands", "description": "Every command: id, label, ribbon path, shortcut, params, enabled (engine.commands)", "mimeType": "application/json"}),
-            json!({"uri": FUNCTIONS_URI, "name": "functions", "title": "Worksheet functions", "description": "Every worksheet function: name, category, signature, description (formulas.functions)", "mimeType": "application/json"}),
+            json!({"uri": ALT_XLSX_WORKBOOK_URI, "name": "workbook", "title": "Active workbook", "description": "Sheets, used ranges, tables, charts, names, selection and undo history of the active workbook (document.inspect)", "mimeType": "application/json"}),
+            json!({"uri": ALT_XLSX_COMMANDS_URI, "name": "commands", "title": "Commands", "description": "Every command: id, label, ribbon path, shortcut, params, enabled (engine.commands)", "mimeType": "application/json"}),
+            json!({"uri": ALT_XLSX_FUNCTIONS_URI, "name": "functions", "title": "Worksheet functions", "description": "Every worksheet function: name, category, signature, description (formulas.functions)", "mimeType": "application/json"}),
         ]
     }
 
     fn read_resource(&mut self, uri: &str) -> Option<Result<Contents, String>> {
         let result = match uri {
-            WORKBOOK_URI => self.backend.call("document.inspect", json!({})),
-            COMMANDS_URI => self.backend.call("engine.commands", json!({})),
-            FUNCTIONS_URI => self.backend.call("engine.execute", json!({"command": "formulas.functions", "params": {}})),
+            ALT_XLSX_WORKBOOK_URI | WORKBOOK_URI => self.backend.call("document.inspect", json!({})),
+            ALT_XLSX_COMMANDS_URI | COMMANDS_URI => self.backend.call("engine.commands", json!({})),
+            ALT_XLSX_FUNCTIONS_URI | FUNCTIONS_URI => self.backend.call("engine.execute", json!({"command": "formulas.functions", "params": {}})),
             _ => return None,
         };
         Some(result.map(|v| Contents::Text { mime_type: "application/json".into(), text: serde_json::to_string_pretty(&v).unwrap_or_default() }))
