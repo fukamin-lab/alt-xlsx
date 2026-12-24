@@ -85,7 +85,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Format Cells…",
             ["Home", "Cells", "Format"],
             Some("Cmd+1"),
-            "{range?, style: {font?, fill?, borders?, align?: {reading_order?: Context|LeftToRight|RightToLeft|null, ...}, numFmt?, protection?}} (partial Style JSON merged in; null clears reading_order)",
+            "{range?, fillBackground?: Color, style: {font?, fill?, borders?, align?: {reading_order?: Context|LeftToRight|RightToLeft|null, ...}, numFmt?, protection?}} (partial Style JSON merged in; null clears reading_order)",
             has_doc,
             format_cells
         ),
@@ -264,8 +264,19 @@ pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> 
             let full_rows = r.is_full_rows();
             let full_cols = r.is_full_cols();
             if full_rows || full_cols {
-                // Line formats.
-                let lines: Vec<u32> = if full_rows && !full_cols { (r.start.row..=r.end.row).collect() } else { (r.start.col..=r.end.col).collect() };
+                let by_row = full_rows && !full_cols;
+                let lines = if by_row { r.start.row..=r.end.row } else { r.start.col..=r.end.col };
+                let sh = cx.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
+                let perpendicular = if by_row { &sh.cols } else { &sh.rows };
+                let explicit: Vec<u32> = perpendicular.iter().filter(|(_, info)| info.style.is_some()).map(|(&i, _)| i).collect();
+                if u64::from(*lines.end() - *lines.start() + 1) * explicit.len() as u64 > 4_000_000 {
+                    return Err(bad("format", "too many intersecting line formats"));
+                }
+                // Preserve effective style fields at blank row/column intersections. Capture
+                // them before updating line defaults, and write only the necessary exceptions.
+                let crossings: Vec<_> = lines.clone().flat_map(|line| explicit.iter().map(move |&other| {
+                    if by_row { CellRef::new(line, other) } else { CellRef::new(other, line) }
+                })).filter(|&c| sh.cells.get(c).is_none()).map(|c| (c, sh.style_id(c))).collect();
                 for line in lines {
                     let cur = {
                         let sh = cx.wb.sheet(sheet);
@@ -285,6 +296,14 @@ pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> 
                     let new = *cache.entry(*st).or_insert_with(|| cx.wb.styles.derive(*st, &f));
                     guard_flags!(*st, new);
                     cx.sheet_mut(sheet)?.set_style(*c, new);
+                }
+                for (c, old) in crossings {
+                    let new = *cache.entry(old).or_insert_with(|| cx.wb.styles.derive(old, &f));
+                    guard_flags!(old, new);
+                    let sh = cx.sheet_mut(sheet)?;
+                    if new != sh.style_id(c) {
+                        sh.set_style(c, new);
+                    }
                 }
                 // Formatting touched these cells: re-fit their rows (Excel auto-fits).
                 cx.fit_rows.extend(cells.iter().map(|(c, _)| (sheet, c.row)));
@@ -543,6 +562,11 @@ fn format_cells(s: &mut Session, p: &Json) -> Result<Json> {
         s.ui_requests.push(crate::UiRequest::Dialog("formatCells".into(), json!({})));
         return ok();
     };
+    let background = p.get("fillBackground").cloned().map(serde_json::from_value::<Color>).transpose()
+        .map_err(|e| bad("home.formatCells", e.to_string()))?;
+    if patch == json!({}) && background.is_none() {
+        return ok();
+    }
     // Validate by merging into the active style once.
     let base = serde_json::to_value(active_style(s)?).map_err(|e| EngineError::Other(e.to_string()))?;
     let merged = merge_json(base, &patch);
@@ -552,6 +576,14 @@ fn format_cells(s: &mut Session, p: &Json) -> Result<Json> {
             && let Ok(new) = serde_json::from_value::<Style>(merge_json(cur, &patch))
         {
             *st = new;
+        }
+        if let Some(color) = background {
+            match st.fill.pattern {
+                alt_xlsx_model::PatternType::None | alt_xlsx_model::PatternType::Solid => {
+                    st.fill = if color == Color::Auto { Fill::default() } else { Fill::solid(color) };
+                }
+                _ => st.fill.bg = color,
+            }
         }
     })?;
     // A number format set here widens columns as the ribbon's do (observed: Excel 16.0).
@@ -590,6 +622,8 @@ fn snake_case_keys(v: &Json) -> Json {
 /// Deep-merges `patch` into `base` (objects merge, everything else replaces).
 pub(crate) fn merge_json(mut base: Json, patch: &Json) -> Json {
     match (&mut base, patch) {
+        // Object-valued enum variants (such as Theme and Rgb) are atomic values.
+        (Json::Object(_), Json::Object(p)) if p.keys().any(|k| k.starts_with(|c: char| c.is_ascii_uppercase())) => patch.clone(),
         (Json::Object(b), Json::Object(p)) => {
             for (k, v) in p {
                 let cur = b.remove(k).unwrap_or(Json::Null);
@@ -1056,6 +1090,36 @@ mod tests {
         s.execute("home.formatCells", json!({"range": "A1", "style": {"numFmt": "#,##0.000000"}})).unwrap();
         assert!(col(&s, 0).0 > default, "A widens for 1,234,567.891000, as Excel's Format Cells does");
         assert!(!col(&s, 0).1);
+        s.execute("edit.undo", json!({})).unwrap();
+        assert_eq!(col(&s, 0).0, default);
+        assert_eq!(s.execute("cell.get", json!({"cell": "A1"})).unwrap()["style"]["num_fmt"], "General");
+    }
+
+    #[test]
+    fn format_cells_preserves_other_fields_at_blank_line_intersections() {
+        let (mut s, _) = book();
+        s.execute("home.formatCells", json!({"range": "A:A", "style": {"font": {"italic": true}}})).unwrap();
+        s.execute("home.formatCells", json!({"range": "2:2", "style": {"font": {"bold": true}}})).unwrap();
+        s.execute("home.formatCells", json!({"range": "A:A", "style": {"align": {"wrap": true}}})).unwrap();
+        let sh = s.active().unwrap().wb.active().unwrap();
+        let styles = &s.active().unwrap().wb.styles;
+        let at = |row, col| styles.get(sh.style_id(CellRef::new(row, col)));
+        assert!(at(0, 0).font.italic && at(0, 0).align.wrap && !at(0, 0).font.bold);
+        assert!(at(1, 0).font.italic && at(1, 0).font.bold && at(1, 0).align.wrap);
+        assert!(!at(1, 1).font.italic && at(1, 1).font.bold && !at(1, 1).align.wrap);
+    }
+
+    #[test]
+    fn format_cells_replaces_color_variants_and_preserves_pattern_foreground() {
+        let (mut s, _) = book();
+        s.execute("home.formatCells", json!({"range": "A1", "style": {"font": {"color": {"Theme": [2, 0]}}, "fill": {"pattern": "DarkGrid", "fg": {"Rgb": 255}}}})).unwrap();
+        s.execute("home.formatCells", json!({"range": "A1:B1", "fillBackground": {"Rgb": 65535}, "style": {"font": {"color": {"Rgb": 123}}}})).unwrap();
+        let get = |s: &mut Session, cell| s.execute("cell.get", json!({"cell": cell})).unwrap()["style"].clone();
+        let a = get(&mut s, "A1");
+        let b = get(&mut s, "B1");
+        assert_eq!(a["font"]["color"], json!({"Rgb": 123}));
+        assert_eq!(a["fill"], json!({"pattern": "DarkGrid", "fg": {"Rgb": 255}, "bg": {"Rgb": 65535}}));
+        assert_eq!(b["fill"], json!({"pattern": "Solid", "fg": {"Rgb": 65535}, "bg": "Auto"}));
     }
 
     #[test]
@@ -1098,8 +1162,7 @@ mod tests {
         assert_eq!(s.execute("cell.get", json!({"cell": "A1"})).unwrap()["style"]["font"]["outline"], false);
     }
 
-    /// The Format Cells dialog sends the active cell's whole style to every selected cell, so a
-    /// non-outlined active cell must clear outline on the others, as it does bold.
+    /// Automation clients supplying an explicit whole style can still reset every field.
     #[test]
     fn format_cells_whole_style_clears_outline_on_the_selection() {
         let mut s = crate::Session::new();

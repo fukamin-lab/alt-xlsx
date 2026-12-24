@@ -363,6 +363,14 @@ pub fn handle(app: &mut SheetApp, ctx: &egui::Context, method: &str, p: &Json) -
             None => err("no dialog is open"),
         },
         "ui.dialog.confirm" => match app.dialog.take() {
+            Some(d) if d.name == "formatCells" => {
+                let result = crate::dialogs::format_cells::apply(app, &d);
+                if result.is_err() {
+                    app.dialog = Some(d);
+                }
+                wrap(result.map(|()| Json::Null))
+            }
+
             Some(mut d) => match d.command {
                 Some(cmd) => {
                     // References without a sheet name mean the sheet the dialog was opened on,

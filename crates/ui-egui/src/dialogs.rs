@@ -20,7 +20,7 @@ mod command_search;
 mod cond_format_rules;
 mod data;
 mod find;
-mod format_cells;
+pub(crate) mod format_cells;
 mod function_arguments;
 mod insert_function;
 mod names;
@@ -69,6 +69,7 @@ pub struct Dialog {
     pub list_index: usize,
     /// Custom Sort's own state: the selection to restore and the column choices.
     sort: sort_dialog::State,
+    format_cells: Option<Box<format_cells::State>>,
     pub result: Option<Json>,
     /// "Show password" is ticked: password fields show their text.
     pub show_password: bool,
@@ -245,6 +246,7 @@ impl Dialog {
             search: String::new(),
             list_index: 0,
             sort: Default::default(),
+            format_cells: None,
             result: None,
             show_password: false,
             focus_first_field: true,
@@ -272,6 +274,7 @@ impl Dialog {
             search: String::new(),
             list_index: 0,
             sort: Default::default(),
+            format_cells: None,
             result: None,
             show_password: false,
             focus_first_field: false,
@@ -1038,9 +1041,9 @@ impl Dialog {
                 let mut d = Dialog::custom("formatCells", "Format Cells", json!({}));
                 d.tab = format_cells::initial_tab(p("tab").as_str()).into();
                 d.focus_first_field = true;
-                if let Ok(st) = app.session.run("cell.get", json!({})) {
-                    d.values.insert("style".into(), st["style"].clone());
-                }
+                let state = format_cells::State::open(app)?;
+                d.values.insert("style".into(), state.style());
+                d.format_cells = Some(Box::new(state));
                 d
             }
             "functionArguments" => function_arguments::open(app, &params)?,

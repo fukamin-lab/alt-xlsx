@@ -519,6 +519,10 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
             super::function_arguments::closed(app, &d);
         }
     }
+    if open && confirm && d.name == "formatCells" && let Err(e) = super::format_cells::apply(app, &d) {
+        command_error(app, &mut d, e);
+        confirm = false;
+    }
     if confirm && d.name == "insertPicture" && d.picture_target != app.view_key() {
         app.message = Some((d.title.clone(), "Return to the original worksheet to insert this picture, or cancel and choose another cell.".into()));
         confirm = false;

@@ -690,6 +690,62 @@ fn format_cells_draws_its_labels_in_the_interface_language() {
 }
 
 #[test]
+fn format_cells_mixed_edit_preserves_unedited_fields_and_original_selection() {
+    let mut s = blank();
+    s.execute("cell.set", json!({"cell": "A1", "input": "1234"})).unwrap();
+    s.execute("cell.set", json!({"cell": "B2", "input": "=2+3"})).unwrap();
+    s.execute("home.formatCells", json!({"range": "A1", "style": {"numFmt": "$0.00", "font": {"bold": true}, "fill": {"pattern": "Solid", "fg": {"Rgb": 255}}}})).unwrap();
+    s.execute("home.formatCells", json!({"range": "B2", "style": {"numFmt": "m/d/yyyy", "font": {"italic": true, "outline": true}, "protection": {"locked": false}}})).unwrap();
+    s.execute("home.formatCells", json!({"range": "A:A", "style": {"align": {"wrap": true}}})).unwrap();
+    s.execute("home.mergeCells", json!({"range": "D1:E1"})).unwrap();
+    s.execute("selection.set", json!({"range": "A1:B2,D1:E1"})).unwrap();
+    let mut h = harness(s);
+    let read = |app: &mut SheetApp| {
+        ["A1", "B1", "A2", "B2", "D1", "E1", "H1"].map(|cell| app.run("cell.get", json!({"cell": cell})).unwrap())
+    };
+    let before = read(h.state_mut());
+    for close in ["   OK   ", " Cancel "] {
+        h.state_mut().open_dialog("formatCells", json!({"tab": "Font"}));
+        h.run_steps(4);
+        let journal = h.state().session.journal.len();
+        assert!(h.query_by_label("Bold (Mixed)").is_some());
+        if close == " Cancel " {
+            h.get_by_label("Bold (Mixed)").click();
+            h.run_steps(2);
+        }
+        h.get_by_label(close).click();
+        h.run_steps(4);
+        assert!(h.state().dialog.is_none());
+        assert_eq!(h.state().session.journal.len(), journal);
+        assert_eq!(read(h.state_mut()), before);
+    }
+    h.state_mut().open_dialog("formatCells", json!({"tab": "Font"}));
+    h.run_steps(4);
+    h.get_by_label("Bold (Mixed)").click();
+    h.run_steps(2);
+    h.state_mut().run("selection.set", json!({"range": "H1"})).unwrap();
+    h.get_by_label("   OK   ").click();
+    h.run_steps(4);
+    let mut expected = before.clone();
+    for cell in &mut expected[..6] {
+        cell["style"]["font"]["bold"] = json!(true);
+    }
+    let after = read(h.state_mut());
+    for (actual, expected) in after.iter().zip(&expected) {
+        for key in ["style", "value", "formula"] {
+            assert_eq!(actual[key], expected[key], "{key}");
+        }
+    }
+    let (command, params) = h.state().session.journal.last().unwrap();
+    assert_eq!(command, "home.formatCells");
+    assert_eq!(params["style"], json!({"font": {"bold": true}}));
+    h.state_mut().run("edit.undo", json!({})).unwrap();
+    assert_eq!(read(h.state_mut()), before);
+    h.state_mut().run("edit.redo", json!({})).unwrap();
+    assert_eq!(read(h.state_mut()), after);
+}
+
+#[test]
 fn name_manager_new_and_edit_open_the_name_dialog_and_come_back() {
     // #238: New… in the Name Manager did nothing (the manager put itself back over the dialog it
     // had just opened).
