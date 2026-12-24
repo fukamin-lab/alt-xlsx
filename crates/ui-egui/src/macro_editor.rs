@@ -927,7 +927,7 @@ pub fn window(app: &mut SheetApp, ctx: &egui::Context, d: &mut Dialog, open: &mu
         .default_size(vec2(840.0, 560.0).min(fit))
         .min_size(vec2(660.0, 380.0).min(fit))
         // To the right, so the data the overlays mark (usually top left) stays in view.
-        .default_pos(pos2((screen.right() - 860.0).max(screen.left() + 20.0), screen.top() + 190.0))
+        .fixed_pos(pos2((screen.right() - 860.0).max(screen.left() + 20.0), screen.top() + 20.0))
         .open(&mut win_open)
         .show(ctx, |ui| {
             if !home {

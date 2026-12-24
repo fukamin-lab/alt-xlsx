@@ -226,14 +226,15 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
         _ => 380.0,
     };
     let window_id = egui::Id::unique("dialog").with(&d.name);
+    let screen = ctx.content_rect();
     let window = egui::Window::new(app.ui.language.tr(&d.title))
         .id(window_id)
         .collapsible(false)
         .resizable(false)
         .default_width(width)
-        // A default position, not an anchor: egui anchors can't be dragged, and dialogs move by their title bar.
-        .pivot(egui::Align2::CENTER_CENTER)
-        .default_pos(ctx.content_rect().center() + vec2(0.0, -40.0))
+        // Center horizontally and keep the title bar independent of the dialog's height.
+        .pivot(egui::Align2::CENTER_TOP)
+        .fixed_pos(egui::pos2(screen.center().x, screen.top() + 20.0))
         .open(&mut win_open);
     let window = match d.name.as_str() {
         "insertPicture" => window.default_height(240.0),
@@ -241,7 +242,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
         _ => window,
     };
     let window = super::sort_dialog::window(window, &d.name, ctx, app.ui.language);
-    let (window, collapsed) = place_window(app, ctx, &mut d, window, window_id);
+    let (window, collapsed) = place_window(app, ctx, &mut d, window);
     let shown = window.show(ctx, |ui| {
             if let Some(key) = &collapsed {
                 let title = d.title.clone();

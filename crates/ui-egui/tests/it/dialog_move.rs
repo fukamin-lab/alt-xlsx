@@ -1,4 +1,4 @@
-//! Dialogs can be dragged by their title bar, like Excel's, and stay where they are dropped.
+//! Fixed dialog placement across opening, title-bar dragging, and reopening.
 
 use egui::{Event, Modifiers, PointerButton, vec2};
 use alt_xlsx_engine::Session;
@@ -44,28 +44,27 @@ fn drag_title_bar(h: &mut Harness, name: &str, by: egui::Vec2) {
 }
 
 #[test]
-fn dragging_the_find_and_replace_title_bar_moves_the_dialog_and_it_stays_there() {
+fn dialogs_keep_the_same_top_edge_when_dragged_or_reopened() {
     let mut h = harness();
-    h.state_mut().open_dialog("find", json!({}));
-    h.run_steps(6);
-    let before = dialog_rect(&h, "find");
-    drag_title_bar(&mut h, "find", vec2(120.0, 80.0));
-    h.run_steps(10);
-    let after = dialog_rect(&h, "find");
-    assert_eq!(after.min - before.min, vec2(120.0, 80.0), "dialog went from {before:?} to {after:?}");
-    assert!(h.state().dialog.is_some(), "the drag does not close the dialog");
-}
+    let expected_top = h.ctx.content_rect().top() + 20.0;
 
-#[test]
-fn go_to_format_cells_and_sort_can_be_dragged_too() {
-    for name in ["goTo", "formatCells", "sort"] {
-        let mut h = harness();
+    for name in ["find", "goTo", "formatCells", "sort"] {
         h.state_mut().open_dialog(name, json!({}));
         h.run_steps(6);
         let before = dialog_rect(&h, name);
-        drag_title_bar(&mut h, name, vec2(-100.0, 60.0));
-        h.run_steps(10);
-        let after = dialog_rect(&h, name);
-        assert_eq!(after.min - before.min, vec2(-100.0, 60.0), "{name} went from {before:?} to {after:?}");
+        assert_eq!(before.top(), expected_top, "{name} top");
+
+        drag_title_bar(&mut h, name, vec2(120.0, 80.0));
+        h.run_steps(6);
+        assert_eq!(dialog_rect(&h, name), before, "{name} moved after the drag");
+        assert!(h.state().dialog.is_some(), "{name} closed after the drag");
+
+        h.state_mut().dialog = None;
+        h.run_steps(3);
+        h.state_mut().open_dialog(name, json!({}));
+        h.run_steps(6);
+        assert_eq!(dialog_rect(&h, name).min, before.min, "{name} moved on reopen");
+        h.state_mut().dialog = None;
+        h.run_steps(3);
     }
 }

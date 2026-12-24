@@ -42,7 +42,6 @@ pub(super) struct RefBoxes {
     /// and the expanded one comes back where it was.
     rect: Option<egui::Rect>,
     /// The dialog was drawn collapsed last frame.
-    was_collapsed: bool,
     /// A text field other than the collapsed box (the Name Box, say) owned the keyboard when
     /// the last frame ended: its keys are its own, not the collapsed picker's (see
     /// [`place_window`]). Kept from the frame before because egui drops the focus for Escape
@@ -179,7 +178,6 @@ pub(super) fn place_window<'a>(
     ctx: &egui::Context,
     d: &mut Dialog,
     window: egui::Window<'a>,
-    window_id: egui::Id,
 ) -> (egui::Window<'a>, Option<String>) {
     if let Some(key) = d.refs.collapsed.as_deref() {
         let other_field = d.refs.other_field || other_field_focused(ctx, key);
@@ -195,17 +193,6 @@ pub(super) fn place_window<'a>(
         }
     }
     let collapsed = d.refs.collapsed.clone();
-    if collapsed.is_none()
-        && d.refs.was_collapsed
-        && let Some(rect) = d.refs.rect
-        && let Some(mut state) = egui::AreaState::load(ctx, window_id)
-    {
-        // The window's stored position wins over `current_pos` for a window moved by its title
-        // bar, so the expanded position is written into its state.
-        state.pivot = egui::Align2::CENTER_CENTER;
-        state.pivot_pos = Some(rect.center());
-        ctx.memory_mut(|m| m.areas_mut().set_state(egui::LayerId::new(egui::Order::Middle, window_id), state));
-    }
     let window = match (&collapsed, d.refs.rect) {
         (Some(_), Some(rect)) => window.pivot(egui::Align2::LEFT_TOP).fixed_pos(rect.min),
         _ => window,
@@ -264,7 +251,6 @@ pub(super) fn window_shown(ctx: &egui::Context, d: &mut Dialog, collapsed: bool,
     if !collapsed {
         d.refs.rect = rect;
     }
-    d.refs.was_collapsed = collapsed;
     // A press the boxes did not take this frame (none was picking) is not kept for a later one.
     d.refs.pressed = false;
     d.refs.other_field = d.refs.collapsed.as_deref().is_some_and(|key| other_field_focused(ctx, key));
