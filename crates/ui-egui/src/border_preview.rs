@@ -49,34 +49,61 @@ pub(crate) fn preset_button(ui: &mut Ui, label: &str, preset: &str) -> Response 
     response
 }
 
-/// Preview only reads the dialog draft. A white worksheet surface keeps automatic
-/// and explicit border colors faithful in both light and dark application themes.
-pub(crate) fn sample(ui: &mut Ui, borders: &Borders, theme: &Theme) {
-    ui.add_space(8.0);
-    ui.label(crate::i18n::current(ui.ctx()).tr("Preview"));
-    let (area, response) = ui.allocate_exact_size(vec2(248.0, 104.0), Sense::hover());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, "Border preview"));
-    let t = Tokens::get(ui.ctx());
-    ui.painter().rect_filled(area, 4.0, t.grid_bg);
-    ui.painter().rect_stroke(area, 4.0, Stroke::new(1.0, t.input_border), StrokeKind::Inside);
-    let rect = area.shrink2(vec2(30.0, 20.0));
+pub(crate) struct InteractiveSample {
+    response: Response,
+    edges: [[egui::Pos2; 2]; 6],
+}
+
+pub(crate) fn interactive_sample(ui: &mut Ui) -> InteractiveSample {
+    let lang = crate::i18n::current(ui.ctx());
+    ui.label(lang.tr("Preview"));
+    let (area, response) = ui.allocate_exact_size(vec2(ui.available_width().min(248.0), 104.0), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, lang.tr("Border preview")));
+    let rect = area.shrink2(vec2(16.0, 14.0));
     let edges = [
-        (borders.top, [rect.left_top(), rect.right_top()]),
-        (borders.bottom, [rect.left_bottom(), rect.right_bottom()]),
-        (borders.left, [rect.left_top(), rect.left_bottom()]),
-        (borders.right, [rect.right_top(), rect.right_bottom()]),
-        (borders.diag_down, [rect.left_top(), rect.right_bottom()]),
-        (borders.diag_up, [rect.left_bottom(), rect.right_top()]),
+        [rect.left_top(), rect.right_top()],
+        [rect.left_bottom(), rect.right_bottom()],
+        [rect.left_top(), rect.left_bottom()],
+        [rect.right_top(), rect.right_bottom()],
+        [rect.left_top(), rect.right_bottom()],
+        [rect.left_bottom(), rect.right_top()],
     ];
-    for (line, points) in edges.iter().take(4) {
-        if line.is_none() {
-            ui.painter().extend(egui::Shape::dotted_line(points, Color32::from_gray(190), 4.0, 0.5));
+    InteractiveSample { response, edges }
+}
+
+impl InteractiveSample {
+    pub(crate) fn clicked_edge(&self) -> Option<usize> {
+        if !self.response.clicked() {
+            return None;
         }
+        let pointer = self.response.interact_pointer_pos()?;
+        self.edges
+            .iter()
+            .enumerate()
+            .filter_map(|(index, &[start, end])| {
+                let vector = end - start;
+                let projection = ((pointer - start).dot(vector) / vector.length_sq()).clamp(0.0, 1.0);
+                let distance = pointer.distance(start + projection * vector);
+                (distance <= 9.0).then_some((index, distance))
+            })
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(index, _)| index)
     }
-    for (line, points) in edges {
-        if !line.is_none() {
-            let color = line.color.resolve(theme).map(theme::color32).unwrap_or(Color32::BLACK);
-            paint_border(ui.painter(), points, line.style, color);
+
+    pub(crate) fn paint(&self, ui: &Ui, borders: &Borders, workbook_theme: &Theme) {
+        let area = self.response.rect;
+        let t = Tokens::get(ui.ctx());
+        let painter = ui.painter_at(area);
+        painter.rect_filled(area, 4.0, t.grid_bg);
+        painter.rect_stroke(area, 4.0, Stroke::new(1.0, t.input_border), StrokeKind::Inside);
+        let lines = [borders.top, borders.bottom, borders.left, borders.right, borders.diag_down, borders.diag_up];
+        for (index, (line, points)) in lines.into_iter().zip(self.edges).enumerate() {
+            if !line.is_none() {
+                let color = line.color.resolve(workbook_theme).map(theme::color32).unwrap_or(Color32::BLACK);
+                paint_border(&painter, points, line.style, color);
+            } else if index < 4 {
+                painter.extend(egui::Shape::dotted_line(&points, Color32::from_gray(150), 4.0, 0.6));
+            }
         }
     }
 }

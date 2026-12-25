@@ -1,11 +1,11 @@
 //! Border menu and dialog behavior through real egui controls.
 
-use egui::{Color32, Shape, vec2};
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_engine::model::{BorderLine, BorderStyle, Borders, Color};
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Color32, Shape, vec2};
+use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 fn harness() -> egui_kittest::Harness<'static, SheetApp> {
@@ -108,17 +108,23 @@ fn border_preview_uses_the_colored_draft_until_ok_and_cancel_discards_it() {
         let [r, g, b] = line.color.resolve(&Default::default()).unwrap();
         assert_eq!(preview_lines(&h, Color32::from_rgb(r, g, b)), 1);
     }
-    h.get_by_label("Top double").click();
+    h.get_by_label("double").click();
+    h.run_steps(6);
+    assert_eq!(preview_lines(&h, Color32::from_rgb(0xab, 0x19, 0x2d)), 1);
+    h.get_by_label("Top").click();
     h.run_steps(6);
     assert_eq!(borders(&h, "A1"), original);
-    assert_eq!(preview_lines(&h, Color32::from_rgb(0xab, 0x19, 0x2d)), 2);
+    assert_eq!(preview_lines(&h, Color32::BLACK), 2);
     h.get_by_label(" Cancel ").click();
     h.run_steps(6);
     assert!(h.state().dialog.is_none());
     assert_eq!(borders(&h, "A1"), original);
     h.state_mut().open_dialog("formatCells", json!({"tab": "Border"}));
     h.run_steps(6);
-    h.get_by_label("Top double").click();
+    h.get_by_label("double").click();
+    h.run_steps(6);
+    assert_eq!(preview_lines(&h, Color32::from_rgb(0xab, 0x19, 0x2d)), 1);
+    h.get_by_label("Top").click();
     h.run_steps(6);
     h.get_by_label("   OK   ").click();
     h.run_steps(6);

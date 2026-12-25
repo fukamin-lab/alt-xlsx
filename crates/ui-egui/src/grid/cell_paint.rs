@@ -15,7 +15,7 @@ pub(super) fn col32(c: Color, wb: &Workbook, default: Color32) -> Color32 {
     c.resolve(&wb.theme).map(theme::color32).unwrap_or(default)
 }
 
-pub(super) fn numfmt_color(c: alt_xlsx_engine::numfmt::FormatColor) -> Color32 {
+pub(crate) fn numfmt_color(c: alt_xlsx_engine::numfmt::FormatColor) -> Color32 {
     c.rgb().map(|[r, g, b]| Color32::from_rgb(r, g, b)).unwrap_or(Color32::BLACK)
 }
 

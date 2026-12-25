@@ -119,6 +119,8 @@ fn home_format_launchers_open_their_tabs() {
         if tab == "Font" {
             h.get_by_label("Superscript");
             h.get_by_label("Subscript");
+            h.get_by_role_and_label(Role::ComboBox, "Underline").click();
+            h.run_steps(3);
             h.get_by_label("Single Accounting");
             h.get_by_label("Double Accounting");
         }

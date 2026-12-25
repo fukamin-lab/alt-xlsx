@@ -5,10 +5,10 @@
 
 use std::sync::Arc;
 
-use egui::{Align2, Color32, CursorIcon, FontId, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use alt_xlsx_engine::cf::{CfCache, CfLook};
 use alt_xlsx_engine::core::{CellRef, MAX_COLS, MAX_ROWS, RangeRef, Value, col_to_letters};
 use alt_xlsx_engine::model::{BorderLine, BorderStyle, Color, HAlign, LineIndex, PatternType, Sheet, Style, Underline, VAlign, Workbook};
+use egui::{Align2, Color32, CursorIcon, FontId, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 
 use crate::SheetApp;
@@ -41,11 +41,11 @@ mod selection;
 mod show;
 mod tables;
 
-pub(crate) use cell_paint::paint_border;
+pub(crate) use cell_paint::{numfmt_color, paint_border};
 #[cfg(test)]
 pub(crate) use cell_paint::{cell_text_y, rotated_text_pos, wrapped_cell_text_y};
 #[cfg(test)]
-use cell_paint::{center_across_end, display_text, look, numfmt_color, painted_halign};
+use cell_paint::{center_across_end, display_text, look, painted_halign};
 pub use editor::validation_arrow;
 #[cfg(test)]
 use editor::{editor_slack, editor_width, list_picker_height};
