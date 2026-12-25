@@ -101,6 +101,7 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
     let h = ui.ctx().animate_value_with_time(egui::Id::unique("formula_bar.height"), target, EASE_SECONDS);
     let mut layout = BarLayout { height: h, ..Default::default() };
     let panel = egui::Panel::top("formula_bar")
+        .show_separator_line(false)
         .exact_size(h)
         .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin { left: 8, right: 8, top: 3, bottom: 3 }))
         .show(ui, |ui| {

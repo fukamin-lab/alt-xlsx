@@ -114,6 +114,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
     }
     let t = Tokens::get(ui.ctx());
     egui::Panel::top("ribbon_tabs")
+        .show_separator_line(false)
         .exact_size(34.0)
         .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin::symmetric(8, 0)))
         .show(ui, |ui| tab_strip(app, ui));
@@ -121,6 +122,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
         return;
     }
     egui::Panel::top("ribbon")
+        .show_separator_line(false)
         .exact_size(92.0)
         .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin { left: 10, right: 10, top: 0, bottom: 6 }))
         .show(ui, |ui| {
