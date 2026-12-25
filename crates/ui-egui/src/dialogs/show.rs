@@ -186,6 +186,17 @@ fn command_error(app: &mut SheetApp, d: &mut Dialog, e: String) {
     }
 }
 
+fn finish_format_cells(app: &mut SheetApp, dialog: &mut Dialog) -> bool {
+    match super::format_cells::apply(app, dialog) {
+        Ok(applied) => applied,
+        Err(error) => {
+            super::format_cells::reset_confirmation(dialog);
+            command_error(app, dialog, error);
+            false
+        }
+    }
+}
+
 /// Takes and draws the active dialog, dispatches its body by name, consumes picture-inbox results, runs OK/confirm commands, handles Esc/close and restores the back-dialog stack.
 pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     let Some(mut d) = app.dialog.take() else { return };
@@ -519,9 +530,8 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
             super::function_arguments::closed(app, &d);
         }
     }
-    if open && confirm && d.name == "formatCells" && let Err(e) = super::format_cells::apply(app, &d) {
-        command_error(app, &mut d, e);
-        confirm = false;
+    if open && confirm && d.name == "formatCells" {
+        confirm = finish_format_cells(app, &mut d);
     }
     if confirm && d.name == "insertPicture" && d.picture_target != app.view_key() {
         app.message = Some((d.title.clone(), "Return to the original worksheet to insert this picture, or cancel and choose another cell.".into()));

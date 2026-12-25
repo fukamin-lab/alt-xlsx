@@ -363,13 +363,19 @@ pub fn handle(app: &mut SheetApp, ctx: &egui::Context, method: &str, p: &Json) -
             None => err("no dialog is open"),
         },
         "ui.dialog.confirm" => match app.dialog.take() {
-            Some(d) if d.name == "formatCells" => {
-                let result = crate::dialogs::format_cells::apply(app, &d);
-                if result.is_err() {
+            Some(mut d) if d.name == "formatCells" => match crate::dialogs::format_cells::apply(app, &mut d) {
+                Ok(true) => ok(Json::Null),
+                Ok(false) => {
+                    let count = crate::dialogs::format_cells::confirmation(&d);
                     app.dialog = Some(d);
+                    ok(json!({"confirmMergeLoss": count}))
                 }
-                wrap(result.map(|()| Json::Null))
-            }
+                Err(error) => {
+                    crate::dialogs::format_cells::reset_confirmation(&mut d);
+                    app.dialog = Some(d);
+                    err(&error)
+                }
+            },
 
             Some(mut d) => match d.command {
                 Some(cmd) => {

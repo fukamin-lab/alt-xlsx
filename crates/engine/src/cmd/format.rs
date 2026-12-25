@@ -85,7 +85,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Format Cells…",
             ["Home", "Cells", "Format"],
             Some("Cmd+1"),
-            "{range?, fillBackground?: Color, style: {font?, fill?, borders?, align?: {reading_order?: Context|LeftToRight|RightToLeft|null, ...}, numFmt?, protection?}} (partial Style JSON merged in; null clears reading_order)",
+            "{range?, fillBackground?: Color, mergeCells?: bool, confirmMergeLoss?: integer, style: {font?, fill?, borders?, align?: {reading_order?: Context|LeftToRight|RightToLeft|null, ...}, numFmt?, protection?}} (partial Style JSON merged in; null clears reading_order)",
             has_doc,
             format_cells
         ),
@@ -242,90 +242,98 @@ fn with(p: &Json, key: &str, v: Json) -> Json {
 pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> Result<Json> {
     let sheet = target_sheet(s, p)?;
     let ranges = target_ranges(s, p)?;
-    let guarded = s.doc()?.wb.sheet(sheet).is_some_and(|sh| sh.protection.is_some());
-    if s.doc()?.wb.sheet(sheet).is_some_and(|sh| sh.protection.as_ref().is_some_and(|pr| !pr.format_cells)) {
-        return Err(EngineError::Other("The cell or chart you're trying to change is on a protected sheet.".into()));
-    }
     edit(s, |cx| {
-        // Formatting on a protected sheet keeps the cell's permission flags: a format call
-        // that flips `locked` from the format permission would authorize content edits that
-        // the password should still gate, so those flags may not change (Excel keeps that
-        // checkbox disabled while the sheet is protected).
-        const FLAG_GUARD: &str = "You can't change cell protection on a protected sheet. Unprotect it first.";
-        macro_rules! guard_flags {
-            ($old:expr, $new:expr) => {
-                if guarded && cx.wb.styles.get($old).protection != cx.wb.styles.get($new).protection {
-                    return Err(EngineError::Other(FLAG_GUARD.into()));
-                }
-            };
-        }
-        let mut cache: std::collections::HashMap<StyleId, StyleId> = std::collections::HashMap::new();
-        for r in &ranges {
-            let full_rows = r.is_full_rows();
-            let full_cols = r.is_full_cols();
-            if full_rows || full_cols {
-                let by_row = full_rows && !full_cols;
-                let lines = if by_row { r.start.row..=r.end.row } else { r.start.col..=r.end.col };
-                let sh = cx.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
-                let perpendicular = if by_row { &sh.cols } else { &sh.rows };
-                let explicit: Vec<u32> = perpendicular.iter().filter(|(_, info)| info.style.is_some()).map(|(&i, _)| i).collect();
-                if u64::from(*lines.end() - *lines.start() + 1) * explicit.len() as u64 > 4_000_000 {
-                    return Err(bad("format", "too many intersecting line formats"));
-                }
-                // Preserve effective style fields at blank row/column intersections. Capture
-                // them before updating line defaults, and write only the necessary exceptions.
-                let crossings: Vec<_> = lines.clone().flat_map(|line| explicit.iter().map(move |&other| {
-                    if by_row { CellRef::new(line, other) } else { CellRef::new(other, line) }
-                })).filter(|&c| sh.cells.get(c).is_none()).map(|c| (c, sh.style_id(c))).collect();
-                for line in lines {
-                    let cur = {
-                        let sh = cx.wb.sheet(sheet);
-                        let info = if full_rows && !full_cols { sh.and_then(|s| s.rows.get(&line)) } else { sh.and_then(|s| s.cols.get(&line)) };
-                        info.and_then(|i| i.style).unwrap_or_default()
-                    };
-                    let new = *cache.entry(cur).or_insert_with(|| cx.wb.styles.derive(cur, &f));
-                    guard_flags!(cur, new);
-                    let sh = cx.sheet_mut(sheet)?;
-                    let map = if full_rows && !full_cols { &mut sh.rows } else { &mut sh.cols };
-                    map.entry(line).or_default().style = Some(new);
-                }
-                // Existing cells in those lines.
-                let cells: Vec<(CellRef, StyleId)> =
-                    cx.wb.sheet(sheet).map(|sh| sh.cells.iter_range(*r).map(|(c, x)| (c, x.style)).collect()).unwrap_or_default();
-                for (c, st) in &cells {
-                    let new = *cache.entry(*st).or_insert_with(|| cx.wb.styles.derive(*st, &f));
-                    guard_flags!(*st, new);
-                    cx.sheet_mut(sheet)?.set_style(*c, new);
-                }
-                for (c, old) in crossings {
-                    let new = *cache.entry(old).or_insert_with(|| cx.wb.styles.derive(old, &f));
-                    guard_flags!(old, new);
-                    let sh = cx.sheet_mut(sheet)?;
-                    if new != sh.style_id(c) {
-                        sh.set_style(c, new);
-                    }
-                }
-                // Formatting touched these cells: re-fit their rows (Excel auto-fits).
-                cx.fit_rows.extend(cells.iter().map(|(c, _)| (sheet, c.row)));
-                continue;
-            }
-            if r.count() > 4_000_000 {
-                return Err(bad("format", "selection too large to format cell by cell"));
-            }
-            if r.height() <= 100_000 {
-                cx.fit_rows.extend((r.start.row..=r.end.row).map(|row| (sheet, row)));
-            }
-            for c in r.iter() {
-                let st = cx.wb.sheet(sheet).map(|sh| sh.style_id(c)).unwrap_or_default();
-                let new = *cache.entry(st).or_insert_with(|| cx.wb.styles.derive(st, &f));
-                if new != st {
-                    guard_flags!(st, new);
-                    cx.sheet_mut(sheet)?.set_style(c, new);
-                }
-            }
-        }
+        apply_style_to(cx, sheet, &ranges, &f)?;
         Ok(Json::Null)
     })
+}
+
+fn apply_style_to(cx: &mut super::Ctx, sheet: usize, ranges: &[RangeRef], f: &impl Fn(&mut Style)) -> Result<()> {
+    let guarded = cx.wb.sheet(sheet).is_some_and(|sh| sh.protection.is_some());
+    if cx.wb.sheet(sheet).is_some_and(|sh| sh.protection.as_ref().is_some_and(|pr| !pr.format_cells)) {
+        return Err(EngineError::Other("The cell or chart you're trying to change is on a protected sheet.".into()));
+    }
+    // Formatting on a protected sheet keeps the cell's permission flags: a format call
+    // that flips `locked` from the format permission would authorize content edits that
+    // the password should still gate, so those flags may not change (Excel keeps that
+    // checkbox disabled while the sheet is protected).
+    const FLAG_GUARD: &str = "You can't change cell protection on a protected sheet. Unprotect it first.";
+    macro_rules! guard_flags {
+        ($old:expr, $new:expr) => {
+            if guarded && cx.wb.styles.get($old).protection != cx.wb.styles.get($new).protection {
+                return Err(EngineError::Other(FLAG_GUARD.into()));
+            }
+        };
+    }
+    let mut cache: std::collections::HashMap<StyleId, StyleId> = std::collections::HashMap::new();
+    for r in ranges {
+        let full_rows = r.is_full_rows();
+        let full_cols = r.is_full_cols();
+        if full_rows || full_cols {
+            let by_row = full_rows && !full_cols;
+            let lines = if by_row { r.start.row..=r.end.row } else { r.start.col..=r.end.col };
+            let sh = cx.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
+            let perpendicular = if by_row { &sh.cols } else { &sh.rows };
+            let explicit: Vec<u32> = perpendicular.iter().filter(|(_, info)| info.style.is_some()).map(|(&i, _)| i).collect();
+            if u64::from(*lines.end() - *lines.start() + 1) * explicit.len() as u64 > 4_000_000 {
+                return Err(bad("format", "too many intersecting line formats"));
+            }
+            // Preserve effective style fields at blank row/column intersections. Capture
+            // them before updating line defaults, and write only the necessary exceptions.
+            let crossings: Vec<_> = lines
+                .clone()
+                .flat_map(|line| explicit.iter().map(move |&other| if by_row { CellRef::new(line, other) } else { CellRef::new(other, line) }))
+                .filter(|&c| sh.cells.get(c).is_none())
+                .map(|c| (c, sh.style_id(c)))
+                .collect();
+            for line in lines {
+                let cur = {
+                    let sh = cx.wb.sheet(sheet);
+                    let info = if full_rows && !full_cols { sh.and_then(|s| s.rows.get(&line)) } else { sh.and_then(|s| s.cols.get(&line)) };
+                    info.and_then(|i| i.style).unwrap_or_default()
+                };
+                let new = *cache.entry(cur).or_insert_with(|| cx.wb.styles.derive(cur, f));
+                guard_flags!(cur, new);
+                let sh = cx.sheet_mut(sheet)?;
+                let map = if full_rows && !full_cols { &mut sh.rows } else { &mut sh.cols };
+                map.entry(line).or_default().style = Some(new);
+            }
+            // Existing cells in those lines.
+            let cells: Vec<(CellRef, StyleId)> =
+                cx.wb.sheet(sheet).map(|sh| sh.cells.iter_range(*r).map(|(c, x)| (c, x.style)).collect()).unwrap_or_default();
+            for (c, st) in &cells {
+                let new = *cache.entry(*st).or_insert_with(|| cx.wb.styles.derive(*st, f));
+                guard_flags!(*st, new);
+                cx.sheet_mut(sheet)?.set_style(*c, new);
+            }
+            for (c, old) in crossings {
+                let new = *cache.entry(old).or_insert_with(|| cx.wb.styles.derive(old, f));
+                guard_flags!(old, new);
+                let sh = cx.sheet_mut(sheet)?;
+                if new != sh.style_id(c) {
+                    sh.set_style(c, new);
+                }
+            }
+            // Formatting touched these cells: re-fit their rows (Excel auto-fits).
+            cx.fit_rows.extend(cells.iter().map(|(c, _)| (sheet, c.row)));
+            continue;
+        }
+        if r.count() > 4_000_000 {
+            return Err(bad("format", "selection too large to format cell by cell"));
+        }
+        if r.height() <= 100_000 {
+            cx.fit_rows.extend((r.start.row..=r.end.row).map(|row| (sheet, row)));
+        }
+        for c in r.iter() {
+            let st = cx.wb.sheet(sheet).map(|sh| sh.style_id(c)).unwrap_or_default();
+            let new = *cache.entry(st).or_insert_with(|| cx.wb.styles.derive(st, f));
+            if new != st {
+                guard_flags!(st, new);
+                cx.sheet_mut(sheet)?.set_style(c, new);
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The style of the active cell (what toggles read).
@@ -562,16 +570,27 @@ fn format_cells(s: &mut Session, p: &Json) -> Result<Json> {
         s.ui_requests.push(crate::UiRequest::Dialog("formatCells".into(), json!({})));
         return ok();
     };
-    let background = p.get("fillBackground").cloned().map(serde_json::from_value::<Color>).transpose()
-        .map_err(|e| bad("home.formatCells", e.to_string()))?;
-    if patch == json!({}) && background.is_none() {
+    let background =
+        p.get("fillBackground").cloned().map(serde_json::from_value::<Color>).transpose().map_err(|e| bad("home.formatCells", e.to_string()))?;
+    let merge_cells =
+        p.get("mergeCells").map(|value| value.as_bool().ok_or_else(|| bad("home.formatCells", "mergeCells must be a boolean"))).transpose()?;
+    if patch == json!({}) && background.is_none() && merge_cells.is_none() {
         return ok();
     }
-    // Validate by merging into the active style once.
+    let sheet = target_sheet(s, p)?;
+    let ranges = target_ranges(s, p)?;
+    let measure = s.text_width.clone();
+    if let Some(on) = merge_cells {
+        let sh = s.doc()?.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
+        let count = format_merge_loss(sh, &ranges, on)?;
+        if count > 0 && p.get("confirmMergeLoss").and_then(Json::as_u64) != Some(count as u64) {
+            return Err(bad("home.formatCells", format!("Merging would remove content from {count} cells; confirmation is required.")));
+        }
+    }
     let base = serde_json::to_value(active_style(s)?).map_err(|e| EngineError::Other(e.to_string()))?;
     let merged = merge_json(base, &patch);
     let _: Style = serde_json::from_value(merged).map_err(|e| bad("home.formatCells", e.to_string()))?;
-    apply_style(s, p, |st| {
+    let update_style = |st: &mut Style| {
         if let Ok(cur) = serde_json::to_value(&*st)
             && let Ok(new) = serde_json::from_value::<Style>(merge_json(cur, &patch))
         {
@@ -585,12 +604,49 @@ fn format_cells(s: &mut Session, p: &Json) -> Result<Json> {
                 _ => st.fill.bg = color,
             }
         }
+    };
+    edit(s, |cx| {
+        if patch != json!({}) || background.is_some() {
+            apply_style_to(cx, sheet, &ranges, &update_style)?;
+        }
+        if let Some(on) = merge_cells {
+            merge_in_edit(cx, sheet, &ranges, if on { "merge" } else { "unmerge" })?;
+        }
+        if patch.get("num_fmt").is_some() {
+            widen_numbers_in_edit(cx, sheet, &ranges, &measure)?;
+        }
+        Ok(())
     })?;
-    // A number format set here widens columns as the ribbon's do (observed: Excel 16.0).
-    if patch.get("num_fmt").is_some() {
-        widen_for_numbers(s, p)?;
-    }
     ok()
+}
+
+/// Validate the dialog's single-rectangle merge and count cells with content at risk.
+pub fn format_merge_loss(sh: &alt_xlsx_model::Sheet, ranges: &[RangeRef], on: bool) -> Result<usize> {
+    let [r] = ranges else { return Err(bad("home.formatCells", "Select one rectangular range.")) };
+    if sh.protection.is_some() || r.is_single() || r.count() > 1_000_000 {
+        return Err(bad("home.formatCells", "Merging requires an unprotected rectangular range of 2 to 1,000,000 cells."));
+    }
+    let mut merged = false;
+    for existing in sh.merges.iter().filter(|existing| existing.intersects(r)) {
+        if existing != r {
+            return Err(bad("home.formatCells", "The range overlaps a different merged area."));
+        }
+        merged = true;
+    }
+    if on == merged {
+        return Err(bad("home.formatCells", "The merge state has changed. Reopen Format Cells."));
+    }
+    if !on {
+        return Ok(0);
+    }
+    if sh.tables.iter().any(|table| table.range.intersects(r)) || sh.spill_ranges.iter().any(|(_, spill)| spill.intersects(r)) {
+        return Err(bad("home.formatCells", "The range overlaps a table or spilled array."));
+    }
+    Ok(sh
+        .cells
+        .iter_range(*r)
+        .filter(|(cell, data)| *cell != r.start && (!data.value.is_empty() || data.formula.is_some() || data.py.is_some()))
+        .count())
 }
 
 /// The style patch with camelCase keys (`numFmt`, `diagDown`, as documented) renamed to the
@@ -681,40 +737,30 @@ fn merge(s: &mut Session, p: &Json, how: &str) -> Result<Json> {
     if how != "unmerge" && s.doc()?.wb.sheet(sheet).is_some_and(|sh| sh.tables.iter().any(|t| ranges.iter().any(|r| t.range.intersects(r)))) {
         return Err(EngineError::Other("You can't merge cells in a table.".into()));
     }
-    edit(s, |cx| {
-        let mut touched = Vec::new();
-        // Areas whose merging changes: a merged cell blocks a dynamic array's spill.
-        let mut areas: Vec<RangeRef> = ranges.clone();
-        for r in &ranges {
-            let sh = cx.sheet_mut(sheet)?;
-            areas.extend(sh.merges.iter().filter(|m| m.intersects(r)));
-            sh.merges.retain(|m| !m.intersects(r));
-            match how {
-                "unmerge" => {}
-                "across" => {
-                    for row in r.start.row..=r.end.row {
-                        let m = RangeRef::new(CellRef::new(row, r.start.col), CellRef::new(row, r.end.col));
-                        if !m.is_single() {
-                            sh.merges.push(m);
-                            // As below: only the first value of each row survives.
-                            let others: Vec<CellRef> = sh.cells.iter_range(m).map(|(c, _)| c).filter(|c| *c != m.start).collect();
-                            for c in others {
-                                if let Some(mut cell) = sh.cells.get(c).cloned() {
-                                    cell.clear_content();
-                                    sh.set_cell(c, cell);
-                                }
-                                touched.push((sheet, c));
-                            }
-                        }
-                    }
-                }
-                _ => {
-                    if !r.is_single() {
-                        sh.merges.push(*r);
-                    }
-                    // Only the upper-left value survives (Excel warns about this).
-                    if r.count() <= 1_000_000 {
-                        let others: Vec<CellRef> = sh.cells.iter_range(*r).map(|(c, _)| c).filter(|c| *c != r.start).collect();
+    edit(s, |cx| merge_in_edit(cx, sheet, &ranges, how))?;
+    if how == "center" {
+        apply_style(s, p, |st| st.align.h = HAlign::Center)?;
+    }
+    ok()
+}
+
+fn merge_in_edit(cx: &mut super::Ctx, sheet: usize, ranges: &[RangeRef], how: &str) -> Result<()> {
+    let mut touched = Vec::new();
+    // Areas whose merging changes: a merged cell blocks a dynamic array's spill.
+    let mut areas: Vec<RangeRef> = ranges.to_vec();
+    for r in ranges {
+        let sh = cx.sheet_mut(sheet)?;
+        areas.extend(sh.merges.iter().filter(|m| m.intersects(r)));
+        sh.merges.retain(|m| !m.intersects(r));
+        match how {
+            "unmerge" => {}
+            "across" => {
+                for row in r.start.row..=r.end.row {
+                    let m = RangeRef::new(CellRef::new(row, r.start.col), CellRef::new(row, r.end.col));
+                    if !m.is_single() {
+                        sh.merges.push(m);
+                        // As below: only the first value of each row survives.
+                        let others: Vec<CellRef> = sh.cells.iter_range(m).map(|(c, _)| c).filter(|c| *c != m.start).collect();
                         for c in others {
                             if let Some(mut cell) = sh.cells.get(c).cloned() {
                                 cell.clear_content();
@@ -725,28 +771,38 @@ fn merge(s: &mut Session, p: &Json, how: &str) -> Result<Json> {
                     }
                 }
             }
+            _ => {
+                if !r.is_single() {
+                    sh.merges.push(*r);
+                }
+                // Only the upper-left value survives (Excel warns about this).
+                if r.count() <= 1_000_000 {
+                    let others: Vec<CellRef> = sh.cells.iter_range(*r).map(|(c, _)| c).filter(|c| *c != r.start).collect();
+                    for c in others {
+                        if let Some(mut cell) = sh.cells.get(c).cloned() {
+                            cell.clear_content();
+                            sh.set_cell(c, cell);
+                        }
+                        touched.push((sheet, c));
+                    }
+                }
+            }
         }
-        // Spills over the areas, and blocked ones that could reach them, are evaluated again.
-        let sh = cx.sheet_mut(sheet)?;
-        for a in &areas {
-            touched.extend(sh.spill_ranges.iter().filter(|(_, r)| r.intersects(a)).map(|(anchor, _)| (sheet, *anchor)));
-            let reach = RangeRef::new(CellRef::new(0, 0), a.end);
-            let blocked = sh
-                .cells
-                .iter_range(reach)
-                // A Python cell's result is blocked and unblocked like a formula's.
-                .filter(|(_, x)| {
-                    (x.formula.is_some() || x.py.is_some()) && x.value == alt_xlsx_core::Value::Error(alt_xlsx_core::CellError::Spill)
-                });
-            touched.extend(blocked.map(|(c, _)| (sheet, c)));
-        }
-        cx.changed.extend(touched);
-        Ok(())
-    })?;
-    if how == "center" {
-        apply_style(s, p, |st| st.align.h = HAlign::Center)?;
     }
-    ok()
+    // Spills over the areas, and blocked ones that could reach them, are evaluated again.
+    let sh = cx.sheet_mut(sheet)?;
+    for a in &areas {
+        touched.extend(sh.spill_ranges.iter().filter(|(_, r)| r.intersects(a)).map(|(anchor, _)| (sheet, *anchor)));
+        let reach = RangeRef::new(CellRef::new(0, 0), a.end);
+        let blocked = sh
+            .cells
+            .iter_range(reach)
+            // A Python cell's result is blocked and unblocked like a formula's.
+            .filter(|(_, x)| (x.formula.is_some() || x.py.is_some()) && x.value == alt_xlsx_core::Value::Error(alt_xlsx_core::CellError::Spill));
+        touched.extend(blocked.map(|(c, _)| (sheet, c)));
+    }
+    cx.changed.extend(touched);
+    Ok(())
 }
 
 /// Ribbon format names → codes.
@@ -796,75 +852,77 @@ fn widen_for_numbers(s: &mut Session, p: &Json) -> Result<Json> {
     let sheet = target_sheet(s, p)?;
     let ranges = target_ranges(s, p)?;
     let measure = s.text_width.clone();
-    edit(s, |cx| {
-        let Some(sh) = cx.wb.sheet(sheet) else { return Ok(Json::Null) };
-        let Some(used) = sh.used_range() else { return Ok(Json::Null) };
-        if sh.show_formulas {
-            return Ok(Json::Null);
-        }
-        let targets: Vec<RangeRef> = ranges.iter().filter_map(|r| r.intersection(&used)).collect();
-        // Merged areas over the targets as sorted row intervals per column, so each cell is checked
-        // with a binary search rather than a scan of every merge.
-        let mut merged: std::collections::HashMap<u32, Vec<(u32, u32)>> = Default::default();
-        for m in sh.merges.iter().filter(|m| !m.is_single()) {
-            for x in targets.iter().filter_map(|r| m.intersection(r)) {
-                for col in x.start.col..=x.end.col {
-                    merged.entry(col).or_default().push((m.start.row, m.end.row));
-                }
+    edit(s, |cx| widen_numbers_in_edit(cx, sheet, &ranges, &measure))
+}
+
+fn widen_numbers_in_edit(cx: &mut super::Ctx, sheet: usize, ranges: &[RangeRef], measure: &Option<crate::TextWidth>) -> Result<Json> {
+    let Some(sh) = cx.wb.sheet(sheet) else { return Ok(Json::Null) };
+    let Some(used) = sh.used_range() else { return Ok(Json::Null) };
+    if sh.show_formulas {
+        return Ok(Json::Null);
+    }
+    let targets: Vec<RangeRef> = ranges.iter().filter_map(|r| r.intersection(&used)).collect();
+    // Merged areas over the targets as sorted row intervals per column, so each cell is checked
+    // with a binary search rather than a scan of every merge.
+    let mut merged: std::collections::HashMap<u32, Vec<(u32, u32)>> = Default::default();
+    for m in sh.merges.iter().filter(|m| !m.is_single()) {
+        for x in targets.iter().filter_map(|r| m.intersection(r)) {
+            for col in x.start.col..=x.end.col {
+                merged.entry(col).or_default().push((m.start.row, m.end.row));
             }
         }
-        for v in merged.values_mut() {
-            v.sort_unstable();
-            v.dedup();
-        }
-        let in_merge = |c: CellRef| {
-            merged.get(&c.col).is_some_and(|v| {
-                let i = v.partition_point(|&(r0, _)| r0 <= c.row);
-                i > 0 && v.get(i - 1).is_some_and(|&(_, r1)| c.row <= r1)
-            })
-        };
-        let mut need: std::collections::BTreeMap<u32, f32> = std::collections::BTreeMap::new();
-        // Measured as AutoFit Column Width measures (the UI's font when it supplies one).
-        let mut measured: std::collections::HashMap<(StyleId, String), f32> = Default::default();
-        // The stored cells looked at are capped, not the area: a sparse target as tall as the sheet
-        // still widens for the numbers it holds. Spilled values count as the grid shows them.
-        let mut budget = MAX_WIDEN_CELLS;
-        for r in &targets {
-            let spilled = sh.spill.range(r.start..=r.end).map(|(c, _)| *c).filter(|c| r.contains(*c));
-            for c in sh.cells.iter_range(*r).map(|(c, _)| c).chain(spilled) {
-                if budget == 0 {
-                    break;
-                }
-                budget -= 1;
-                if !matches!(sh.value_ref(c), Some(alt_xlsx_core::Value::Number(_)))
-                    || sh.cols.get(&c.col).is_some_and(|i| i.custom || i.hidden)
-                    || in_merge(c)
-                {
-                    continue;
-                }
-                let id = sh.style_id(c);
-                let st = cx.wb.styles.get(id);
-                if st.num_fmt.as_str() == "General" || st.align.shrink || st.align.h == HAlign::Fill {
-                    continue;
-                }
-                let text = crate::display::cell_text(&cx.wb, sh, c);
-                let exact = measured.len() < EXACT_TEXT_WIDTHS;
-                let w = *measured.entry((id, text)).or_insert_with_key(|(_, t)| match &measure {
-                    Some(m) => m(t, &st.font, exact),
-                    None => approx_text_width(t, st.font.size, st.font.bold),
-                });
-                let w = w + 6.0 + st.align.indent as f32 * 9.0;
-                let e = need.entry(c.col).or_insert(0.0);
-                *e = e.max(w);
+    }
+    for v in merged.values_mut() {
+        v.sort_unstable();
+        v.dedup();
+    }
+    let in_merge = |c: CellRef| {
+        merged.get(&c.col).is_some_and(|v| {
+            let i = v.partition_point(|&(r0, _)| r0 <= c.row);
+            i > 0 && v.get(i - 1).is_some_and(|&(_, r1)| c.row <= r1)
+        })
+    };
+    let mut need: std::collections::BTreeMap<u32, f32> = std::collections::BTreeMap::new();
+    // Measured as AutoFit Column Width measures (the UI's font when it supplies one).
+    let mut measured: std::collections::HashMap<(StyleId, String), f32> = Default::default();
+    // The stored cells looked at are capped, not the area: a sparse target as tall as the sheet
+    // still widens for the numbers it holds. Spilled values count as the grid shows them.
+    let mut budget = MAX_WIDEN_CELLS;
+    for r in &targets {
+        let spilled = sh.spill.range(r.start..=r.end).map(|(c, _)| *c).filter(|c| r.contains(*c));
+        for c in sh.cells.iter_range(*r).map(|(c, _)| c).chain(spilled) {
+            if budget == 0 {
+                break;
             }
+            budget -= 1;
+            if !matches!(sh.value_ref(c), Some(alt_xlsx_core::Value::Number(_)))
+                || sh.cols.get(&c.col).is_some_and(|i| i.custom || i.hidden)
+                || in_merge(c)
+            {
+                continue;
+            }
+            let id = sh.style_id(c);
+            let st = cx.wb.styles.get(id);
+            if st.num_fmt.as_str() == "General" || st.align.shrink || st.align.h == HAlign::Fill {
+                continue;
+            }
+            let text = crate::display::cell_text(&cx.wb, sh, c);
+            let exact = measured.len() < EXACT_TEXT_WIDTHS;
+            let w = *measured.entry((id, text)).or_insert_with_key(|(_, t)| match measure {
+                Some(m) => m(t, &st.font, exact),
+                None => approx_text_width(t, st.font.size, st.font.bold),
+            });
+            let w = w + 6.0 + st.align.indent as f32 * 9.0;
+            let e = need.entry(c.col).or_insert(0.0);
+            *e = e.max(w);
         }
-        let widen: Vec<(u32, f32)> = need.into_iter().filter(|&(c, w)| w > sh.col_width(c)).collect();
-        let sh = cx.sheet_mut(sheet)?;
-        for (c, w) in widen {
-            sh.cols.entry(c).or_default().set_size(Some(w.ceil().min(1785.0)));
-        }
-        Ok(Json::Null)
-    })
+    }
+    let widen: Vec<(u32, f32)> = need.into_iter().filter(|&(c, w)| w > sh.col_width(c)).collect();
+    let sh = cx.sheet_mut(sheet)?;
+    for (c, w) in widen {
+        sh.cols.entry(c).or_default().set_size(Some(w.ceil().min(1785.0)));
+    }
+    Ok(Json::Null)
 }
 
 /// Adds or removes one decimal place in the number format (Increase/Decrease Decimal).
@@ -1112,14 +1170,44 @@ mod tests {
     #[test]
     fn format_cells_replaces_color_variants_and_preserves_pattern_foreground() {
         let (mut s, _) = book();
-        s.execute("home.formatCells", json!({"range": "A1", "style": {"font": {"color": {"Theme": [2, 0]}}, "fill": {"pattern": "DarkGrid", "fg": {"Rgb": 255}}}})).unwrap();
-        s.execute("home.formatCells", json!({"range": "A1:B1", "fillBackground": {"Rgb": 65535}, "style": {"font": {"color": {"Rgb": 123}}}})).unwrap();
+        s.execute(
+            "home.formatCells",
+            json!({"range": "A1", "style": {"font": {"color": {"Theme": [2, 0]}}, "fill": {"pattern": "DarkGrid", "fg": {"Rgb": 255}}}}),
+        )
+        .unwrap();
+        s.execute("home.formatCells", json!({"range": "A1:B1", "fillBackground": {"Rgb": 65535}, "style": {"font": {"color": {"Rgb": 123}}}}))
+            .unwrap();
         let get = |s: &mut Session, cell| s.execute("cell.get", json!({"cell": cell})).unwrap()["style"].clone();
         let a = get(&mut s, "A1");
         let b = get(&mut s, "B1");
         assert_eq!(a["font"]["color"], json!({"Rgb": 123}));
         assert_eq!(a["fill"], json!({"pattern": "DarkGrid", "fg": {"Rgb": 255}, "bg": {"Rgb": 65535}}));
         assert_eq!(b["fill"], json!({"pattern": "Solid", "fg": {"Rgb": 65535}, "bg": "Auto"}));
+    }
+
+    #[test]
+    fn format_cells_confirms_merge_and_undoes_format_and_content_together() {
+        let mut s = crate::Session::new();
+        s.new_workbook();
+        s.execute("cell.set", json!({"cell": "B1", "input": "=1+2"})).unwrap();
+        let get_b = |s: &mut crate::Session| s.execute("cell.get", json!({"cell": "B1"})).unwrap();
+        let before = get_b(&mut s);
+        let mut params = json!({"range": "A1:B1", "style": {"align": {"rotation": 255}, "numFmt": "0.00"}, "mergeCells": true});
+        assert!(s.execute("home.formatCells", params.clone()).is_err());
+        assert_eq!(get_b(&mut s), before);
+        params["confirmMergeLoss"] = json!(1);
+        s.execute("home.formatCells", params).unwrap();
+        let after = get_b(&mut s);
+        assert_eq!(after["style"]["align"]["rotation"], 255);
+        assert_ne!(after["formula"], before["formula"]);
+        assert_eq!(s.active().unwrap().wb.active().unwrap().merges.len(), 1);
+        assert!(s.execute("home.formatCells", json!({"range":"B1:C1", "style": {}, "mergeCells": false})).is_err());
+        s.execute("edit.undo", json!({})).unwrap();
+        assert_eq!(get_b(&mut s), before);
+        assert!(s.active().unwrap().wb.active().unwrap().merges.is_empty());
+        s.execute("edit.redo", json!({})).unwrap();
+        assert_eq!(get_b(&mut s), after);
+        assert_eq!(s.active().unwrap().wb.active().unwrap().merges.len(), 1);
     }
 
     #[test]

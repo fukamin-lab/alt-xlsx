@@ -38,6 +38,12 @@ pub fn number_format(code: &str) -> NumberFormat {
     parsed(code)
 }
 
+/// Visible grapheme clusters for vertically stacked cell text, bounded like print output.
+pub fn stacked_graphemes(text: &str) -> impl Iterator<Item = &str> {
+    use unicode_segmentation::UnicodeSegmentation;
+    text.graphemes(true).filter(|part| !part.contains(['\n', '\r'])).take(500)
+}
+
 /// Formats a value with a format code.
 pub fn format(v: &Value, code: &str, wb: &Workbook) -> Formatted {
     format_value(v, &parsed(code), wb.date_system)

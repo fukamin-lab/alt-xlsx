@@ -17,6 +17,13 @@ pub(super) struct State {
     background: Color,
     border_brush: BorderLine,
     font_entry: Option<String>,
+    number_category: Option<&'static str>,
+    number_region: usize,
+    applied_category: Option<&'static str>,
+    ranges: Vec<alt_xlsx_engine::core::RangeRef>,
+    initially_merged: bool,
+    merge_change: Option<bool>,
+    pub(super) merge_confirmation: Option<usize>,
 }
 
 fn background(style: &Style) -> Color {
@@ -87,6 +94,13 @@ impl State {
             background,
             border_brush: BorderLine { style: BorderStyle::Thin, color: Color::Auto },
             font_entry: None,
+            number_category: None,
+            number_region: 0,
+            applied_category: None,
+            ranges: selection.ranges.clone(),
+            initially_merged: selection.ranges.len() == 1 && sheet.merges.contains(&selection.ranges[0]),
+            merge_change: None,
+            merge_confirmation: None,
         })
     }
 
@@ -121,20 +135,45 @@ impl State {
                 }
             }
         }
-        (params["style"] != json!({}) || params.get("fillBackground").is_some()).then_some(params)
+        if let Some(on) = self.merge_change {
+            params["mergeCells"] = json!(on);
+        }
+        (params["style"] != json!({}) || params.get("fillBackground").is_some() || self.merge_change.is_some()).then_some(params)
     }
 }
 
-pub(crate) fn apply(app: &mut SheetApp, dialog: &Dialog) -> Result<(), String> {
-    let Some(state) = &dialog.format_cells else { return Ok(()) };
-    let Some(mut params) = state.params() else { return Ok(()) };
-    let target = app.session.active().and_then(|doc| Some((doc.uid, doc.wb.active()?.uid.get())));
-    if target != Some(state.target) {
-        return Err(app.ui.language.tr("Reopen Format Cells on the original worksheet.").into());
+pub(crate) fn confirmation(dialog: &Dialog) -> Option<usize> {
+    dialog.format_cells.as_ref().and_then(|state| state.merge_confirmation)
+}
+
+pub(crate) fn reset_confirmation(dialog: &mut Dialog) {
+    if let Some(state) = &mut dialog.format_cells {
+        state.merge_confirmation = None;
     }
-    // Explicit range keeps the dialog tied to the selection it opened on.
-    params["sheet"] = json!(app.session.active().map(|doc| doc.wb.active_sheet()));
-    app.run("home.formatCells", params).map(|_| ())
+}
+
+pub(crate) fn apply(app: &mut SheetApp, dialog: &mut Dialog) -> Result<bool, String> {
+    let Some(state) = &mut dialog.format_cells else { return Ok(true) };
+    let Some(mut params) = state.params() else { return Ok(true) };
+    let lang = app.ui.language;
+    let doc = app.session.active().ok_or_else(|| lang.tr("Reopen Format Cells on the original worksheet.").to_owned())?;
+    let sheet = doc
+        .wb
+        .active()
+        .filter(|sheet| (doc.uid, sheet.uid.get()) == state.target)
+        .ok_or_else(|| lang.tr("Reopen Format Cells on the original worksheet.").to_owned())?;
+    if let Some(on) = state.merge_change {
+        let count = alt_xlsx_engine::cmd::format::format_merge_loss(sheet, &state.ranges, on).map_err(|e| e.to_string())?;
+        if count > 0 {
+            if state.merge_confirmation != Some(count) {
+                state.merge_confirmation = Some(count);
+                return Ok(false);
+            }
+            params["confirmMergeLoss"] = json!(count);
+        }
+    }
+    params["sheet"] = json!(doc.wb.active_sheet());
+    app.run("home.formatCells", params).map(|_| true)
 }
 
 fn check(ui: &mut egui::Ui, state: &mut State, path: &str, value: &mut bool, label: &str) {
@@ -151,6 +190,11 @@ fn check(ui: &mut egui::Ui, state: &mut State, path: &str, value: &mut bool, lab
 /// Draws the six-tab Format Cells editor (number, alignment, font, border, fill, protection); the Number tab shows a sample preview, and the style draft updates.
 pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool, open: &mut bool) {
     let lang = app.ui.language;
+    if let Some(count) = d.format_cells.as_ref().and_then(|state| state.merge_confirmation) {
+        ui.label(format!("{} {count}", lang.tr("Merging will remove values or formulas from this many cells:")));
+        ok_cancel(ui, confirm, open);
+        return;
+    }
     tabs(ui, d, lang);
     ui.separator();
     let body_height = (ui.ctx().content_rect().height() - 160.0).clamp(48.0, 360.0);
@@ -243,51 +287,63 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
         "Number" => {
             let path = "/num_fmt";
             let mut edited = false;
-            let mut code = if state.pending(path) { String::new() } else { st.num_fmt.as_str().to_string() };
+            let current = st.num_fmt.as_str();
+            let mut code = current.to_owned();
             ui.columns(2, |cols| {
                 cols[0].label(egui::RichText::new(lang.tr("Category:")).strong());
-                for name in
-                    ["General", "Number", "Currency", "Accounting", "Short Date", "Long Date", "Time", "Percentage", "Fraction", "Scientific", "Text"]
-                {
-                    let c = alt_xlsx_engine::cmd::format::format_code_for(name).to_string();
-                    if cols[0].selectable_label((edited || !state.pending(path)) && code == c, lang.tr(name)).clicked() {
-                        code = c;
-                        edited = true;
+                const CATEGORIES: &[&str] = &[
+                    "General",
+                    "Number",
+                    "Currency",
+                    "Accounting",
+                    "Date",
+                    "Time",
+                    "Percentage",
+                    "Fraction",
+                    "Scientific",
+                    "Text",
+                    "Special",
+                    "Custom",
+                ];
+                let mut category = state.number_category.unwrap_or_else(|| number_category(current));
+                for &name in CATEGORIES {
+                    if cols[0].selectable_label(category == name, lang.tr(name)).clicked() {
+                        category = name;
+                        state.number_category = Some(name);
                     }
+                }
+                let mixed = state.pending(path);
+                let browsing = category != "Custom" && (mixed || (category != state.applied_category.unwrap_or_else(|| number_category(current))));
+                if browsing {
+                    code = number_default(category).to_owned();
+                } else if category == "Custom" && mixed {
+                    code.clear();
                 }
                 let sample_position = cols[1].cursor();
                 cols[1].allocate_space(egui::vec2(cols[1].available_width(), 64.0));
-                let label = cols[1].label(label!(path, "Type (custom format code):"));
-                edited |= cols[1].text_edit_singleline(&mut code).labelled_by(label.id).changed();
-                cols[1].horizontal_wrapped(|ui| {
-                    for c in [
-                        "0",
-                        "0.00",
-                        "#,##0",
-                        "#,##0.00",
-                        "#,##0;[Red]-#,##0",
-                        "0%",
-                        "0.00%",
-                        "0.00E+00",
-                        "# ?/?",
-                        "m/d/yyyy",
-                        "d-mmm-yy",
-                        "mmmm d, yyyy",
-                        "h:mm AM/PM",
-                        "h:mm:ss",
-                        "[h]:mm:ss",
-                        "@",
-                    ] {
-                        if ui.small_button(c).clicked() {
-                            code = c.to_string();
-                            edited = true;
-                        }
-                    }
-                });
+                if browsing && !matches!(category, "Date" | "Time" | "Fraction" | "Special") && cols[1].button(lang.tr("Use this format")).clicked() {
+                    edited = true;
+                }
+                edited |= number_options(&mut cols[1], state, doc.map(|doc| doc.wb.as_ref()), category, &mut code);
+                if edited {
+                    state.applied_category = Some(category);
+                }
                 let mixed = state.pending(path) && !edited;
-                let preview_code = if mixed { st.num_fmt.as_str() } else { &code };
+                let preview_code = if mixed && category == "Custom" { current } else { &code };
                 let example = sample.is_empty();
-                let value = if example { alt_xlsx_engine::core::Value::Number(1234.56) } else { sample };
+                let value = if example {
+                    use alt_xlsx_engine::core::Value;
+                    match category {
+                        "Date" => Value::Number(45_654.0),
+                        "Time" | "Fraction" => Value::Number(0.625),
+                        "Percentage" => Value::Number(0.1234),
+                        "Special" => Value::Number(12345.0),
+                        "Text" => Value::Text("Sample".into()),
+                        _ => Value::Number(1234.56),
+                    }
+                } else {
+                    sample
+                };
                 let preview = doc.map(|doc| alt_xlsx_engine::display::format(&value, preview_code, &doc.wb)).unwrap_or_default();
                 let mut sample_ui = cols[1].new_child(egui::UiBuilder::new().id_salt("number_sample").max_rect(sample_position));
                 sample_ui.label(
@@ -306,6 +362,17 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                     let text = if let Some(color) = preview.color { text.color(crate::grid::numfmt_color(color)) } else { text };
                     ui.add(egui::Label::new(text).truncate());
                 });
+                if category == "Custom" && !mixed {
+                    let trimmed = code.trim();
+                    if trimmed.is_empty() {
+                        sample_ui.label(lang.tr("Enter a format code to preview it."));
+                    } else if !trimmed.eq_ignore_ascii_case("General")
+                        && !trimmed.eq_ignore_ascii_case("checkbox")
+                        && alt_xlsx_engine::display::number_format(trimmed).is_general()
+                    {
+                        sample_ui.label(lang.tr("The preview uses General for this code."));
+                    }
+                }
             });
             if edited {
                 st.num_fmt = alt_xlsx_engine::model::NumFmt::new(&code);
@@ -349,6 +416,16 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                     ui.strong(lang.tr("Text control"));
                     check(ui, state, "/align/wrap", &mut st.align.wrap, lang.tr("Wrap text"));
                     check(ui, state, "/align/shrink", &mut st.align.shrink, lang.tr("Shrink to fit"));
+                    if let Some(sheet) = doc.and_then(|doc| doc.wb.active()) {
+                        let mut merged = state.merge_change.unwrap_or(state.initially_merged);
+                        let can_toggle =
+                            state.merge_change.is_some() || alt_xlsx_engine::cmd::format::format_merge_loss(sheet, &state.ranges, !merged).is_ok();
+                        let mixed = !merged && state.ranges.iter().any(|range| sheet.merges.iter().any(|m| m.intersects(range)));
+                        let label = if mixed { lang.tr("Merge cells (Mixed)") } else { lang.tr("Merge cells") };
+                        if ui.add_enabled(can_toggle, egui::Checkbox::new(&mut merged, label).indeterminate(mixed)).changed() {
+                            state.merge_change = (merged != state.initially_merged).then_some(merged);
+                        }
+                    }
                 });
                 let mut order = st.align.reading_order.unwrap_or_default();
                 if choose(
@@ -367,7 +444,17 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                 }
                 cols[1].group(|ui| {
                     ui.strong(lang.tr("Orientation"));
-                    orientation(ui, state, &mut st.align.rotation);
+                    let path = "/align/rotation";
+                    let mixed = state.pending(path);
+                    let mut stacked = !mixed && st.align.rotation == 255;
+                    if ui
+                        .add(egui::Checkbox::new(&mut stacked, state.label(path, lang, lang.tr("Stack text vertically"))).indeterminate(mixed))
+                        .changed()
+                    {
+                        st.align.rotation = if stacked { 255 } else { 0 };
+                        state.edited.insert(path.into());
+                    }
+                    ui.add_enabled_ui(!stacked, |ui| orientation(ui, state, &mut st.align.rotation));
                 });
                 alignment_sample(&mut cols[1], &st.align);
             });
@@ -383,7 +470,8 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                     state.font_entry = Some(name.clone());
                     if !name.trim().is_empty() {
                         st.font.name.clone_from(&name);
-                        state.edited.insert(path.into());
+                        st.font.minor = false;
+                        state.edited.extend([path.into(), "/font/minor".into()]);
                     }
                 }
                 egui::ComboBox::from_id_salt("font_candidates").selected_text(lang.tr("Font list")).show_ui(ui, |ui| {
@@ -393,10 +481,20 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                         if ui.selectable_label(!state.pending(path) && st.font.name == family, &family).clicked() {
                             st.font.name = family;
                             state.font_entry = None;
-                            state.edited.insert(path.into());
+                            st.font.minor = false;
+                            state.edited.extend([path.into(), "/font/minor".into()]);
                         }
                     }
                 });
+                if let Some(doc) = doc
+                    && ui.button(lang.tr("Reset to workbook font")).clicked()
+                {
+                    st.font = doc.wb.styles.get(alt_xlsx_engine::model::StyleId::DEFAULT).font.clone();
+                    state.font_entry = None;
+                    if let Some(fields) = json!(st.font).as_object() {
+                        state.edited.extend(fields.keys().map(|key| format!("/font/{key}")));
+                    }
+                }
                 let mut style = (st.font.bold, st.font.italic);
                 if choose(
                     ui,
@@ -537,6 +635,184 @@ fn integer<T: egui::emath::Numeric>(
     }
 }
 
+fn number_default(category: &str) -> &str {
+    alt_xlsx_engine::cmd::format::format_code_for(match category {
+        "Date" => "Short Date",
+        "Special" => "00000",
+        other => other,
+    })
+}
+
+fn number_category(code: &str) -> &'static str {
+    ["General", "Number", "Currency", "Accounting", "Date", "Time", "Percentage", "Fraction", "Scientific", "Text", "Special"]
+        .into_iter()
+        .find(|name| code == number_default(name))
+        .unwrap_or("Custom")
+}
+
+fn number_options(
+    ui: &mut egui::Ui,
+    state: &mut State,
+    workbook: Option<&alt_xlsx_engine::model::Workbook>,
+    category: &str,
+    code: &mut String,
+) -> bool {
+    let lang = crate::i18n::current(ui.ctx());
+    match category {
+        "Custom" => {
+            let label = ui.label(state.label("/num_fmt", lang, lang.tr("Type (custom format code):")));
+            let edited = ui.text_edit_singleline(code).labelled_by(label.id).changed();
+            let mut codes = vec![
+                "General",
+                "0",
+                "0.00",
+                "#,##0",
+                "#,##0.00",
+                "#,##0;[Red]-#,##0",
+                "0%",
+                "0.00%",
+                "0.00E+00",
+                "# ?/?",
+                "m/d/yyyy",
+                "d-mmm-yy",
+                "mmmm d, yyyy",
+                "h:mm AM/PM",
+                "h:mm:ss",
+                "[h]:mm:ss",
+                "@",
+            ];
+            if let Some(wb) = workbook {
+                codes.extend(wb.styles.iter().map(|(_, style)| style.num_fmt.as_str()));
+            }
+            codes.sort_unstable();
+            codes.dedup();
+            let mut selected = false;
+            egui::ComboBox::from_id_salt("custom_codes").selected_text(lang.tr("Format codes")).show_ui(ui, |ui| {
+                for candidate in codes {
+                    if ui.selectable_label(code == candidate, candidate).clicked() {
+                        *code = candidate.to_owned();
+                        selected = true;
+                    }
+                }
+            });
+            return edited || selected;
+        }
+        "Date" | "Time" | "Fraction" | "Special" => {
+            if matches!(category, "Date" | "Time" | "Special") {
+                let regions = ["United States", "Japan", "United Kingdom"];
+                let label = ui.label(lang.tr("Region"));
+                egui::ComboBox::from_id_salt("number_region")
+                    .selected_text(lang.tr(regions[state.number_region]))
+                    .show_ui(ui, |ui| {
+                        for (index, region) in regions.into_iter().enumerate() {
+                            ui.selectable_value(&mut state.number_region, index, lang.tr(region));
+                        }
+                    })
+                    .response
+                    .labelled_by(label.id);
+            }
+            let options: &[&str] = match category {
+                "Date" => match state.number_region {
+                    1 => &["yyyy/mm/dd", "yyyy-mm-dd", "yyyy\"年\"m\"月\"d\"日\""],
+                    2 => &["dd/mm/yyyy", "d mmmm yyyy", "d-mmm-yy"],
+                    _ => &[number_default("Date"), number_default("Long Date"), "yyyy-mm-dd", "d-mmm-yy"],
+                },
+                "Time" if state.number_region != 0 => &["hh:mm", "hh:mm:ss", "[h]:mm:ss"],
+                "Time" => &[number_default("Time"), "h:mm AM/PM", "hh:mm", "hh:mm:ss", "[h]:mm:ss"],
+                "Fraction" => &["# ?/?", "# ??/??", "# ???/???", "# ?/2", "# ?/4", "# ?/8", "# ??/16"],
+                "Special" if state.number_region == 1 => &["000-0000"],
+                "Special" if state.number_region == 2 => &[],
+                _ => &["00000", "00000-0000"],
+            };
+            if options.is_empty() {
+                ui.label(lang.tr("No presets for this region"));
+                return false;
+            }
+            let label = ui.label(lang.tr("Type"));
+            let mut selected = false;
+            egui::ComboBox::from_id_salt("number_type")
+                .selected_text(code.as_str())
+                .show_ui(ui, |ui| {
+                    for &option in options {
+                        if ui.selectable_label(code == option, option).clicked() {
+                            *code = option.to_owned();
+                            selected = true;
+                        }
+                    }
+                })
+                .response
+                .labelled_by(label.id);
+            return selected;
+        }
+        "Number" | "Currency" | "Accounting" | "Percentage" | "Scientific" => {
+            let positive = code.split(';').next().unwrap_or_default();
+            let mut decimals = positive.split_once('.').map_or(0, |(_, tail)| tail.bytes().take_while(|&ch| ch == b'0').count());
+            let label = ui.label(lang.tr("Decimal places"));
+            let mut changed = ui.add(egui::DragValue::new(&mut decimals).range(0..=15)).labelled_by(label.id).changed();
+            let mut grouping = positive.contains("#,##");
+            if category == "Number" {
+                changed |= ui.checkbox(&mut grouping, lang.tr("Use thousands separator")).changed();
+            }
+            let mut symbol = positive.split('"').nth(1).unwrap_or("").to_owned();
+            if matches!(category, "Currency" | "Accounting") {
+                let label = ui.label(lang.tr("Currency symbol"));
+                egui::ComboBox::from_id_salt("currency_symbol")
+                    .selected_text(if symbol.is_empty() { lang.tr("None") } else { &symbol })
+                    .show_ui(ui, |ui| {
+                        for option in ["", "$", "¥", "€", "£"] {
+                            if ui.selectable_label(symbol == option, if option.is_empty() { lang.tr("None") } else { option }).clicked() {
+                                symbol = option.to_owned();
+                                changed = true;
+                            }
+                        }
+                    })
+                    .response
+                    .labelled_by(label.id);
+            }
+            let negative_code = code.split(';').nth(1).unwrap_or_default();
+            let mut negative = (negative_code.contains("[Red]"), negative_code.contains('('));
+            if matches!(category, "Number" | "Currency") {
+                let label = ui.label(lang.tr("Negative numbers"));
+                let options = [((false, false), "-123"), ((true, false), "[Red]-123"), ((false, true), "(123)"), ((true, true), "[Red](123)")];
+                let current = options.iter().find(|(value, _)| *value == negative).map_or("-123", |(_, text)| *text);
+                egui::ComboBox::from_id_salt("negative_number")
+                    .selected_text(current)
+                    .show_ui(ui, |ui| {
+                        for (value, text) in options {
+                            if ui.selectable_label(negative == value, text).clicked() {
+                                negative = value;
+                                changed = true;
+                            }
+                        }
+                    })
+                    .response
+                    .labelled_by(label.id);
+            }
+            if changed {
+                let integer = if grouping || matches!(category, "Accounting" | "Currency") { "#,##0" } else { "0" };
+                let fraction = if decimals == 0 { String::new() } else { format!(".{}", "0".repeat(decimals)) };
+                let prefix = if symbol.is_empty() { String::new() } else { format!("\"{symbol}\"") };
+                let amount = format!("{integer}{fraction}");
+                let positive = format!("{prefix}{amount}");
+                *code = match category {
+                    "Percentage" => format!("{positive}%"),
+                    "Scientific" => format!("{positive}E+00"),
+                    "Accounting" => format!("_({prefix}* {amount}_);_({prefix}* ({amount});_({prefix}* \"-\"_);_(@_)"),
+                    _ => match negative {
+                        (false, false) => positive,
+                        (true, false) => format!("{positive};[Red]-{positive}"),
+                        (false, true) => format!("{positive};({positive})"),
+                        (true, true) => format!("{positive};[Red]({positive})"),
+                    },
+                };
+            }
+            return changed;
+        }
+        _ => {}
+    }
+    false
+}
+
 fn orientation(ui: &mut egui::Ui, state: &mut State, rotation: &mut i16) {
     let lang = crate::i18n::current(ui.ctx());
     let path = "/align/rotation";
@@ -580,7 +856,9 @@ fn orientation(ui: &mut egui::Ui, state: &mut State, rotation: &mut i16) {
 fn alignment_sample(ui: &mut egui::Ui, align: &alt_xlsx_engine::model::Alignment) {
     use alt_xlsx_engine::model::{HAlign, ReadingOrder, VAlign};
     let lang = crate::i18n::current(ui.ctx());
-    let sample = lang.tr("Sample text for this cell");
+    let sample = if align.rotation == 255 { "Ab字" } else { lang.tr("Sample text for this cell") };
+    let text =
+        if align.rotation == 255 { alt_xlsx_engine::display::stacked_graphemes(sample).collect::<Vec<_>>().join("\n") } else { sample.to_owned() };
     ui.strong(lang.tr("Sample"));
     let (rect, response) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 88.0), egui::Sense::hover());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, sample));
@@ -613,9 +891,9 @@ fn alignment_sample(ui: &mut egui::Ui, align: &alt_xlsx_engine::model::Alignment
     let color = egui::Color32::BLACK;
     let font = theme::ui_font(13.0);
     let wrap = if align.wrap { inner.width() } else { f32::INFINITY };
-    let mut galley = painter.layout(sample.into(), font, color, wrap);
+    let mut galley = painter.layout(text.clone(), font, color, wrap);
     if align.shrink && !align.wrap && galley.size().x > inner.width() {
-        galley = painter.layout_no_wrap(sample.into(), theme::ui_font(13.0 * inner.width() / galley.size().x), color);
+        galley = painter.layout_no_wrap(text, theme::ui_font(13.0 * inner.width() / galley.size().x), color);
     }
     let angle = if align.rotation == 255 { 0.0 } else { -f32::from(align.rotation).to_radians() };
     let pos = egui::Align2([h, v]).align_size_within_rect(galley.size(), inner).min;

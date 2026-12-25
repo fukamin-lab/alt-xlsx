@@ -366,9 +366,6 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
     if sh.show_formulas && sh.cell(c).is_some_and(|cell| cell.formula.is_some()) {
         text = crate::formula_locale::display(&text, crate::i18n::current(p.ctx()).formula_locale(), wb, si);
     }
-    if text.is_empty() {
-        return;
-    }
     let color = ncolor.unwrap_or(lk.text_color);
     let direction = crate::text_direction::cell_direction(st.align.reading_order, &text);
     let halign = match st.align.h {
@@ -383,7 +380,23 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
     };
     let indent = st.align.indent as f32 * 9.0 * z;
     let pad = 2.5 * z;
-    let rotated = st.align.rotation != 0 && st.align.rotation != 255;
+    match (text.is_empty(), st.align.rotation) {
+        (true, _) => return,
+        (_, 255) => {
+            let text = alt_xlsx_engine::display::stacked_graphemes(&text).collect::<Vec<_>>().join("\n");
+            let mut job = cell_job(text, font.clone(), color, f32::INFINITY, slant);
+            job.halign = egui::Align::Center;
+            let galley = p.layout_job(job);
+            let width = galley.size().x;
+            let x = stacked_cell_x(halign, *rect, width, text_left, pad + indent);
+            let (top, bottom) = galley_baseline_bounds(&galley);
+            let y = cell_text_y(st.align.v, *rect, bottom - top, z) - top;
+            paint_cell_galley(&p.with_clip_rect(rect.intersect(p.clip_rect())), pos2(x - galley.rect.left(), y), galley, color, bold_dx(size));
+            return;
+        }
+        _ => {}
+    }
+    let rotated = st.align.rotation != 0;
     // Rotated text wraps along its own direction (below), not across the column width.
     if !rotated && (st.align.wrap || st.align.h == HAlign::Justify) {
         let wrap_w = (rect.width() - 2.0 * pad - indent).max(4.0);
@@ -530,6 +543,14 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
         &cp,
         TextDecoration { x, y: y + text_top, width: w, height: text_height, color, underline: st.font.underline, strike: st.font.strike },
     );
+}
+
+fn stacked_cell_x(halign: HAlign, rect: Rect, width: f32, left: f32, inset: f32) -> f32 {
+    match halign {
+        HAlign::Center | HAlign::CenterAcross | HAlign::Distributed => rect.center().x - width / 2.0,
+        HAlign::Right => rect.right() - inset - width,
+        _ => left + inset,
+    }
 }
 
 /// Cancel the RTL paint pass's ink offset so it reflects the logical alignment box.

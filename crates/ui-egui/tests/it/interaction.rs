@@ -681,6 +681,10 @@ fn format_cells_draws_its_labels_in_the_interface_language() {
     h.get_by_label(scientific).click();
     h.run_steps(2);
     let style = &h.state().dialog.as_ref().unwrap().values["style"];
+    assert_eq!(style["num_fmt"], json!("General"), "browsing a category leaves the draft unchanged");
+    h.get_by_label(Language::De.tr("Use this format")).click();
+    h.run_steps(2);
+    let style = &h.state().dialog.as_ref().unwrap().values["style"];
     assert_eq!(style["num_fmt"], json!("0.00E+00"), "a translated category still applies its code");
     h.state_mut().dialog = None;
     h.state_mut().run("app.language.set", json!({"language": "en"})).unwrap();
