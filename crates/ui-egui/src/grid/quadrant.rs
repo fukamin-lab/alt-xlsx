@@ -195,8 +195,11 @@ fn paint_backgrounds(q: &mut QuadrantPaint<'_>, cells: &[CellRef], merges: &[Ran
             None => (geo.cell_rect(sh, c), c),
         };
         let (lk, cfl) = look(wb, si, sh, anchor, cf);
-        if let Some(f) = lk.fill {
-            p.rect_filled(rect.expand(0.0), 0.0, f);
+        if let Some(color) = lk.scale_fill {
+            p.rect_filled(rect, 0.0, color);
+        } else if lk.has_fill() {
+            let tokens = crate::theme::Tokens::get(p.ctx());
+            crate::fill_pattern::paint(p, rect, lk.style.fill, &wb.theme, geo.z, tokens.text);
         } else if in_merge(c).is_some() {
             p.rect_filled(rect.shrink(0.5), 0.0, Color32::WHITE);
         }
@@ -499,7 +502,7 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
         }
         clip = Rect::from_min_max(pos2(left, rect.top()), pos2(right, rect.bottom()));
         // Paint over the gridlines the text passes through.
-        if lk.fill.is_none() {
+        if !lk.has_fill() {
             let inner = Rect::from_min_max(pos2(clip.left() + 1.0, clip.top() + 0.5), pos2(clip.right() - 1.0, clip.bottom() - 1.0));
             let extra_l = Rect::from_min_max(inner.min, pos2(rect.left() + 1.0, inner.bottom()));
             let extra_r = Rect::from_min_max(pos2(rect.right() - 1.0, inner.top()), inner.max);

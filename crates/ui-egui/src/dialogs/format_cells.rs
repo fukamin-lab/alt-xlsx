@@ -16,6 +16,8 @@ pub(super) struct State {
     unexamined: bool,
     edited: HashSet<String>,
     background: Color,
+    pattern: PatternType,
+    foreground: Color,
     border_brush: BorderLine,
     border_original: [BorderSummary; 8],
     border_changes: BTreeMap<RangeBorder, BorderLine>,
@@ -88,9 +90,18 @@ fn background(style: &Style) -> Color {
     }
 }
 
+fn editable_pattern(pattern: PatternType) -> PatternType {
+    if pattern == PatternType::Solid { PatternType::None } else { pattern }
+}
+
 fn snapshot(style: &Style) -> Json {
     let mut value = json!(style);
     value["background"] = json!(background(style));
+    value["pattern"] = json!(editable_pattern(style.fill.pattern));
+    value["foreground"] = json!(match style.fill.pattern {
+        PatternType::None | PatternType::Solid => Color::Auto,
+        _ => style.fill.fg,
+    });
     value
 }
 
@@ -141,6 +152,8 @@ impl State {
             range: selection.a1(),
             active,
             original,
+            pattern: editable_pattern(draft.fill.pattern),
+            foreground: if editable_pattern(draft.fill.pattern) == PatternType::None { Color::Auto } else { draft.fill.fg },
             draft,
             mixed,
             unexamined,
@@ -192,14 +205,17 @@ impl State {
     fn params(&self) -> Option<Json> {
         let mut draft = snapshot(&self.draft);
         draft["background"] = json!(self.background);
+        draft["pattern"] = json!(self.pattern);
+        draft["foreground"] = json!(self.foreground);
         let mut params = json!({"range": self.range, "style": {}});
         for path in &self.edited {
             let value = draft.pointer(path)?;
             if self.unexamined || self.mixed.contains(path) || self.original.pointer(path) != Some(value) {
-                if path == "/background" {
-                    params["fillBackground"] = value.clone();
-                } else {
-                    set_leaf(&mut params["style"], path, value.clone());
+                match path.as_str() {
+                    "/background" => params["fillBackground"] = value.clone(),
+                    "/pattern" => params["fillPattern"] = value.clone(),
+                    "/foreground" => params["fillForeground"] = value.clone(),
+                    _ => set_leaf(&mut params["style"], path, value.clone()),
                 }
             }
         }
@@ -209,7 +225,7 @@ impl State {
         if !self.border_changes.is_empty() {
             params["rangeBorders"] = json!(self.border_changes);
         }
-        (params["style"] != json!({}) || params.get("fillBackground").is_some() || self.merge_change.is_some() || !self.border_changes.is_empty())
+        (params["style"] != json!({}) || ["fillBackground", "fillPattern", "fillForeground"].iter().any(|key| params.get(key).is_some()) || self.merge_change.is_some() || !self.border_changes.is_empty())
             .then_some(params)
     }
 }
@@ -630,12 +646,7 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
             border_tab(ui, state, &doc.map(|doc| doc.wb.theme.clone()).unwrap_or_default());
         }
         "Fill" => {
-            let colors = app.session.active().map(|doc| doc.wb.theme.colors).unwrap_or_default();
-            ui.label(label!("/background", "Background Color:"));
-            if let Some(c) = crate::widgets::color_palette(ui, &colors, lang.tr("No Color")) {
-                state.background = Color::from_hex(&c).unwrap_or_default();
-                state.edited.insert("/background".into());
-            }
+            fill_tab(ui, state, &doc.map(|doc| doc.wb.theme.clone()).unwrap_or_default());
         }
         "Protection" => {
             let protected = doc.and_then(|doc| doc.wb.active()).is_some_and(|sheet| sheet.protection.is_some());
@@ -972,6 +983,62 @@ fn alignment_sample(ui: &mut egui::Ui, align: &alt_xlsx_engine::model::Alignment
     let mut shape = egui::epaint::TextShape::new(pos, galley, color);
     shape.angle = angle;
     painter.add(shape);
+}
+
+fn fill_tab(ui: &mut egui::Ui, state: &mut State, theme: &alt_xlsx_engine::model::Theme) {
+    let lang = crate::i18n::current(ui.ctx());
+    let tokens = crate::theme::Tokens::get(ui.ctx());
+    for (path, label, none_label, color) in [
+        ("/background", "Background Color:", "No Color", state.background),
+        ("/foreground", "Pattern Color:", "Automatic", state.foreground),
+    ] {
+        let enabled = path == "/background" || state.pattern != PatternType::None || state.pending("/pattern");
+        ui.add_enabled_ui(enabled, |ui| {
+            ui.horizontal(|ui| {
+                let mut color = color;
+                let button = ui.button(state.label(path, lang, lang.tr(label)));
+                let response = egui::Popup::menu(&button).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+                    let choice = crate::widgets::color_palette_typed(ui, theme, lang.tr(none_label));
+                    if choice.is_some() {
+                        ui.close();
+                    }
+                    choice
+                });
+                if let Some(choice) = response.and_then(|popup| popup.inner) {
+                    if path == "/background" {
+                        state.background = choice;
+                    } else {
+                        state.foreground = choice;
+                    }
+                    state.edited.insert(path.into());
+                    color = choice;
+                }
+                if !state.pending(path) {
+                    ui.label(color.hex(theme).unwrap_or_else(|| lang.tr(none_label).into()));
+                }
+            });
+        });
+    }
+    let label = ui.label(state.label("/pattern", lang, lang.tr("Pattern Style:")));
+    let name = |pattern| crate::fill_pattern::PATTERNS.iter().find(|entry| entry.0 == pattern).map_or("No Pattern", |entry| entry.1);
+    egui::ComboBox::from_id_salt("fill-pattern")
+        .selected_text(if state.pending("/pattern") { state.label("/pattern", lang, lang.tr(name(state.pattern))) } else { lang.tr(name(state.pattern)).into() })
+        .show_ui(ui, |ui| {
+            for &(pattern, title) in crate::fill_pattern::PATTERNS {
+                if ui.selectable_label(!state.pending("/pattern") && state.pattern == pattern, lang.tr(title)).clicked() {
+                    state.pattern = pattern;
+                    state.edited.insert("/pattern".into());
+                }
+            }
+        }).response.labelled_by(label.id);
+    let mut preview = state.draft.fill;
+    preview.edit_pattern(Some(state.pattern), Some(state.foreground), Some(state.background));
+    let mixed = ["/pattern", "/foreground", "/background"].iter().any(|path| state.pending(path));
+    ui.label(if mixed { lang.tr("Active Cell Sample") } else { lang.tr("Sample") });
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 48.0), egui::Sense::hover());
+    ui.painter().rect_filled(rect, 0.0, tokens.grid_bg);
+    crate::fill_pattern::paint(ui.painter(), rect, preview, theme, 1.0, tokens.text);
+    ui.painter().rect_stroke(rect, 0.0, egui::Stroke::new(1.0, tokens.separator), egui::StrokeKind::Inside);
 }
 
 fn palette(ui: &mut egui::Ui, workbook_theme: &alt_xlsx_engine::model::Theme, title: String, color: Color, mixed: bool) -> Option<Color> {

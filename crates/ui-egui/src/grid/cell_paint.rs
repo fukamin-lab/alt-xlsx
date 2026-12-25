@@ -7,7 +7,7 @@ use super::{
 /// Resolved look of a cell for painting.
 pub(super) struct Look {
     pub(super) style: Style,
-    pub(super) fill: Option<Color32>,
+    pub(super) scale_fill: Option<Color32>,
     pub(super) text_color: Color32,
 }
 
@@ -73,27 +73,19 @@ pub(super) fn look(wb: &Workbook, si: usize, sh: &Sheet, c: CellRef, cf: &mut Cf
             }
         }
     }
-    let mut fill = match style.fill.pattern {
-        PatternType::None => None,
-        PatternType::Solid => style.fill.fg.resolve(&wb.theme).map(theme::color32),
-        _ => {
-            // Patterns: approximate with a blend of foreground and background.
-            let fg = style.fill.fg.resolve(&wb.theme).unwrap_or([0, 0, 0]);
-            let bg = style.fill.bg.resolve(&wb.theme).unwrap_or([255, 255, 255]);
-            Some(Color32::from_rgb(
-                ((fg[0] as u16 + bg[0] as u16 * 3) / 4) as u8,
-                ((fg[1] as u16 + bg[1] as u16 * 3) / 4) as u8,
-                ((fg[2] as u16 + bg[2] as u16 * 3) / 4) as u8,
-            ))
-        }
-    };
-    if let Some(l) = &cfl
-        && let Some(rgb) = l.scale_fill
-    {
-        fill = Some(theme::color32(rgb));
-    }
+    let scale_fill = cfl.as_ref().and_then(|look| look.scale_fill).map(theme::color32);
     let text_color = col32(style.font.color, wb, Color32::BLACK);
-    (Look { style, fill, text_color }, cfl)
+    (Look { style, scale_fill, text_color }, cfl)
+}
+
+impl Look {
+    pub(super) fn has_fill(&self) -> bool {
+        self.scale_fill.is_some() || match self.style.fill.pattern {
+            PatternType::None => false,
+            PatternType::Solid => self.style.fill.fg != Color::Auto,
+            _ => true,
+        }
+    }
 }
 
 /// Text for a value with General narrowing to the available width.

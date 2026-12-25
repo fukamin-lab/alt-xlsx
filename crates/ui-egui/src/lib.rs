@@ -27,6 +27,7 @@ pub mod dnd;
 pub mod doc_windows;
 pub mod editor;
 pub mod equation;
+mod fill_pattern;
 mod floating_pictures;
 pub mod fonts;
 pub mod form_controls;

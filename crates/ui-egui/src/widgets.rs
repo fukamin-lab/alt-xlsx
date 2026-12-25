@@ -370,13 +370,19 @@ impl MoreColors {
 /// through the swatches and Enter applies; the key events are stripped so the grid behind the popup
 /// does not also react (not while More Colors… is open, whose boxes take the keys).
 pub fn color_palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str) -> Option<String> {
-    palette(ui, theme_colors, none_label, true)
+    palette(ui, theme_colors, none_label, true).map(|(hex, _)| hex)
 }
 
 /// [`color_palette`] without More Colors…, for a menu that closes on any click inside it (a sub-menu
 /// of a context menu), where the picker would vanish as soon as it is used. Recent Colors stays.
 pub fn color_palette_fixed(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str) -> Option<String> {
-    palette(ui, theme_colors, none_label, false)
+    palette(ui, theme_colors, none_label, false).map(|(hex, _)| hex)
+}
+
+/// The cell fill editor retains workbook theme references when a theme swatch is selected.
+pub(crate) fn color_palette_typed(ui: &mut Ui, theme: &alt_xlsx_engine::model::Theme, none_label: &str) -> Option<alt_xlsx_engine::model::Color> {
+    use alt_xlsx_engine::model::Color;
+    palette(ui, &theme.colors, none_label, true).map(|(hex, reference)| reference.unwrap_or_else(|| Color::from_hex(&hex).unwrap_or_default()))
 }
 
 /// Shared body of [`color_palette`] and [`color_palette_fixed`]: a 7×10 palette (six tinted theme rows
@@ -388,9 +394,10 @@ pub fn color_palette_fixed(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &s
 /// otherwise the result is the picked hex or `None`. Highlight, picker state and recent colours live in
 /// egui temp storage, and More Colors… OK falls back to the picker colour for an invalid typed hex and
 /// records the result as the newest recent colour (capped at `RECENT_COLORS`).
-fn palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str, more_colors: bool) -> Option<String> {
+fn palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str, more_colors: bool) -> Option<(String, Option<alt_xlsx_engine::model::Color>)> {
     let t = Tokens::get(ui.ctx());
     let mut picked = None;
+    let mut reference = None;
     const ROWS: usize = 7; // 6 tint rows + 1 standard row
     const COLS: usize = 10;
     let pal_id = ui.scope_id().with("__color_palette");
@@ -462,7 +469,9 @@ fn palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str, more_colors:
     if ent && let Some((r, c)) = cur {
         picked = Some(if r < ROWS - 1 {
             let base = theme_colors.get(c).copied().unwrap_or(0);
-            theme_hex(base, [0.0f64, 0.8, 0.6, 0.4, -0.25, -0.5][r])
+            let tint = [0, 800, 600, 400, -250, -500][r];
+            reference = Some(alt_xlsx_engine::model::Color::Theme(c as u8, tint));
+            theme_hex(base, f64::from(tint) / 1000.0)
         } else {
             std_hex[c].to_string()
         });
@@ -489,6 +498,7 @@ fn palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str, more_colors:
                 }
                 if resp.clicked() {
                     picked = Some(theme_hex(base, *tint));
+                    reference = Some(alt_xlsx_engine::model::Color::Theme(i as u8, (*tint * 1000.0) as i16));
                 }
             }
             ui.end_row();
@@ -580,7 +590,7 @@ fn palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str, more_colors:
     ui.ctx().data_mut(|d| d.insert_temp(recent_colors_id(), recent));
     ui.data_mut(|d| d.insert_temp(more_id, more));
     ui.data_mut(|d| d.insert_temp(pal_id, cur));
-    picked
+    picked.map(|hex| (hex, reference))
 }
 
 /// Draws the modal warning/error message; OK, Enter or Esc clears it and restores editor focus when an edit exists.

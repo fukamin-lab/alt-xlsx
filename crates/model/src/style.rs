@@ -269,6 +269,31 @@ pub struct Fill {
 }
 
 impl Fill {
+    /// Apply the independent controls in the cell fill editor.
+    pub fn edit_pattern(&mut self, pattern: Option<PatternType>, foreground: Option<Color>, background: Option<Color>) {
+        let old_pattern = self.pattern;
+        let old_background = match old_pattern {
+            PatternType::None => Color::Auto,
+            PatternType::Solid => self.fg,
+            _ => self.bg,
+        };
+        let background = background.unwrap_or(old_background);
+        match pattern.unwrap_or(old_pattern) {
+            PatternType::None | PatternType::Solid => {
+                if pattern.is_some() || background != old_background {
+                    *self = if background == Color::Auto { Self::default() } else { Self::solid(background) };
+                }
+            }
+            pattern => {
+                let old_foreground = match old_pattern {
+                    PatternType::None | PatternType::Solid => Color::Auto,
+                    _ => self.fg,
+                };
+                *self = Self { pattern, fg: foreground.unwrap_or(old_foreground), bg: background };
+            }
+        }
+    }
+
     pub fn solid(c: Color) -> Fill {
         Fill { pattern: PatternType::Solid, fg: c, bg: Color::Auto }
     }
