@@ -109,21 +109,23 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 layout.name_box = name_box(app, ui, &t);
-                ui.add_space(4.0);
+                ui.add_space(3.0);
                 let editing = app.editor.is_some();
                 let c = if editing { t.text } else { t.text_disabled };
-                let cancel = crate::widgets::icon_button(ui, Icon::Close, c, "Cancel", vec2(22.0, 24.0));
+                let cancel = crate::widgets::icon_button(ui, Icon::Close, c, "Cancel", vec2(18.0, 24.0));
                 if cancel.clicked() && editing {
                     app.cancel_edit();
                 }
-                if crate::widgets::icon_button(ui, Icon::Check, c, "Enter", vec2(22.0, 24.0)).clicked() && editing {
+                let enter = crate::widgets::icon_button(ui, Icon::Check, c, "Enter", vec2(18.0, 24.0));
+                enter.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, editing, app.ui.language.tr("Enter")));
+                if enter.clicked() && editing {
                     // The Enter button is Enter: it takes the searched list's highlighted entry.
                     if let Some(ed) = app.editor.as_mut() {
                         ed.list_accept = true;
                     }
                     app.commit_edit(0, 0, false, false);
                 }
-                let fx = crate::widgets::icon_button(ui, Icon::Fx, t.text, "Insert Function", vec2(26.0, 24.0));
+                let fx = crate::widgets::icon_button(ui, Icon::Fx, t.text, "Insert Function", vec2(22.0, 24.0));
                 if fx.clicked() {
                     app.open_dialog("insertFunction", json!({}));
                 }
@@ -389,20 +391,23 @@ fn python_badge(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Option<Rec
     Some(rect)
 }
 
+const NAME_BOX_WIDTH: f32 = 94.0;
+
 /// Draws the Name Box and its name dropdown; Enter jumps to a reference or known name (or defines a new name) and is consumed so the grid does not move down.
 fn name_box(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Rect {
     let id = egui::Id::unique("alt-xlsx.name_box");
     let shown = app.name_box_text();
     let mut text = app.name_box.clone().unwrap_or(shown.clone());
-    let rect = Rect::from_min_size(ui.cursor().min, vec2(118.0, 24.0));
+    let rect = Rect::from_min_size(ui.cursor().min, vec2(NAME_BOX_WIDTH, 24.0));
     ui.painter().rect_filled(rect, 4.0, t.input_bg);
     ui.painter().rect_stroke(rect, 4.0, Stroke::new(1.0, t.input_border), StrokeKind::Inside);
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(rect.min + vec2(6.0, 3.0), vec2(96.0, 18.0))));
+    let text_width = NAME_BOX_WIDTH - 22.0;
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(rect.min + vec2(6.0, 3.0), vec2(text_width, 18.0))));
     // The box has no visible label of its own: screen readers and the strict accessibility check
     // need a name (egui 0.37 makes unnamed text inputs a test failure).
     let accessible_name = app.ui.language.tr("Name Box").to_string();
     let resp = child
-        .add(TextEdit::singleline(&mut text).id(id).frame(egui::Frame::NONE).font(theme::ui_font(13.0)).desired_width(96.0))
+        .add(TextEdit::singleline(&mut text).id(id).frame(egui::Frame::NONE).font(theme::ui_font(13.0)).desired_width(text_width))
         .accessible_name(accessible_name);
     if resp.gained_focus() {
         app.name_box = Some(shown.clone());
@@ -434,7 +439,7 @@ fn name_box(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Rect {
         }
         app.name_box = None;
     }
-    ui.allocate_space(vec2(118.0, 24.0));
+    ui.allocate_space(vec2(NAME_BOX_WIDTH, 24.0));
     // Dropdown of names.
     let names: Vec<String> =
         app.session.active().map(|d| d.wb.names.iter().filter(|n| !n.hidden).map(|n| n.name.clone()).collect()).unwrap_or_default();

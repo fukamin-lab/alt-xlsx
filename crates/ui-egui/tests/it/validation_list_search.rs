@@ -1,11 +1,11 @@
 //! Typing into a cell with a list validation searches its dropdown: the list shows the entries
 //! with a word starting with the typed text, and Enter or Tab takes the highlighted one.
 
-use egui::{Event, Key, Modifiers, PointerButton};
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_ui_egui::grid;
+use egui::{Event, Key, Modifiers, PointerButton};
+use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 use crate::common::{self, Harness};
@@ -251,10 +251,7 @@ fn leaving_the_cell_without_accepting_keeps_the_typed_text() {
 fn the_formula_bar_enter_button_takes_the_highlighted_entry() {
     let mut h = harness();
     text(&mut h, "united st");
-    // The ✓ button sits right of the Name Box (118 wide), after the ✕ button: both are 22 wide
-    // with 4-point gaps. The Name Box is the leftmost text field; its text starts 6 points in.
-    let name_box = h.get_all_by_role(egui::accesskit::Role::TextInput).map(|n| n.rect()).min_by(|a, b| a.left().total_cmp(&b.left())).unwrap();
-    let pos = egui::pos2(name_box.left() - 6.0 + 118.0 + 4.0 + 4.0 + 4.0 + 22.0 + 4.0 + 11.0, name_box.center().y);
+    let pos = h.get_by_role_and_label(egui::Role::Button, "Enter").rect().center();
     h.input_mut().events.push(Event::PointerMoved(pos));
     h.input_mut().events.push(Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
     h.input_mut().events.push(Event::PointerButton { pos, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE });

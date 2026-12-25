@@ -30,7 +30,7 @@ pub(super) const TITLE_BAR_H: f32 = if MAC { MAC_TITLE_BAR } else { 38.0 };
 /// The tallest title-bar controls, smaller on macOS to keep a margin in the shorter bar.
 pub(super) const TITLE_CONTROL_H: f32 = if MAC { 22.0 } else { 26.0 };
 
-/// Draws the title bar: drag/maximize, AutoSave toggle, Home/Save/Undo/Redo/More, search, share, comments and theme controls, with a centered truncated title.
+/// Draws the title bar: drag/maximize, AutoSave toggle, Home/Save/Undo/Redo/More, search, share, comments and theme controls, with a truncated title beside Quick Access.
 pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let ch = TITLE_CONTROL_H;
@@ -99,6 +99,7 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
                 });
             }
             let left_end = ui.min_rect().right();
+            let show_actions = unified && rect.width() >= 1000.0;
             let right = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if app.window_controls {
                     ui.add_space(3.0 * CONTROL_W);
@@ -107,6 +108,15 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
                 if unified {
                     let more = icon_button(ui, Icon::More, t.text_dim, "More commands", vec2(28.0, ch));
                     egui::Popup::menu(&more).show(|ui| window_menu(app, ui));
+                    if show_actions {
+                        let share = small_button(ui, Icon::Share, "Share", "Share: export or save a copy", true);
+                        egui::Popup::menu(&share).show(|ui| share_choices(app, ui));
+                        let comments = icon_button(ui, Icon::Comment, t.text_dim, "Comments", vec2(28.0, ch));
+                        control_keytip(app, ui, &comments, "comments");
+                        if comments.clicked() {
+                            app.open_dialog("comments", json!({}));
+                        }
+                    }
                 } else {
                     let __k = icon_button(ui, Icon::Search, t.text_dim, "Search commands", vec2(28.0, ch));
                     control_keytip(app, ui, &__k, "commandSearch");
@@ -135,12 +145,26 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
                 }
                 ui.min_rect().left()
             });
-            // Centred title, cut with "…" so it never runs under the controls on either side.
+            let mut title_end = right.inner;
+            if show_actions {
+                let search_rect = egui::Rect::from_center_size(rect.center(), vec2(160.0, ch));
+                if search_rect.left() - left_end >= 56.0 && search_rect.right() + TITLE_GAP <= right.inner {
+                    title_end = search_rect.left();
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(search_rect), |ui| {
+                        let label = app.ui.language.tr("Search commands");
+                        let search = ui.add_sized(search_rect.size(), egui::Button::new(label));
+                        control_keytip(app, ui, &search, "commandSearch");
+                        if search.clicked() {
+                            app.open_dialog("commandSearch", json!({}));
+                        }
+                    });
+                }
+            }
             let title = app.session.active().map(|d| d.display_title()).unwrap_or_default();
             let dirty = app.session.active().is_some_and(|d| d.is_dirty());
-            let max_w = title_max_width(rect.center().x, left_end, right.inner);
-            if !unified || max_w >= 56.0 {
-                paint_title(ui, rect.center(), &title, dirty, max_w, t.text);
+            let max_w = title_max_width(left_end, title_end);
+            if max_w >= 24.0 {
+                paint_title(ui, pos2(left_end + TITLE_GAP, rect.center().y), &title, dirty, max_w, t.text);
             }
         });
     });
@@ -341,21 +365,17 @@ fn title_galleys(
 /// Gap kept between the title and the controls beside it.
 const TITLE_GAP: f32 = 12.0;
 
-/// The widest the centred title may be without reaching the controls that end at `left_end` or
-/// start at `right_start`.
-fn title_max_width(center_x: f32, left_end: f32, right_start: f32) -> f32 {
-    let half = (center_x - left_end).min(right_start - center_x) - TITLE_GAP;
-    (2.0 * half).max(0.0)
+/// Keep a gap on both sides of the available title slot.
+fn title_max_width(left_end: f32, right_start: f32) -> f32 {
+    (right_start - left_end - 2.0 * TITLE_GAP).max(0.0)
 }
 
-/// Paint the workbook title centred on `center`, truncated with "…" to `max_w`. The unsaved
+/// Paint the workbook title from the left edge of its slot, truncated with "…" to `max_w`. The unsaved
 /// marker stays visible however short the title gets.
-fn paint_title(ui: &Ui, center: egui::Pos2, title: &str, dirty: bool, max_w: f32, color: Color32) {
+fn paint_title(ui: &Ui, anchor: egui::Pos2, title: &str, dirty: bool, max_w: f32, color: Color32) {
     let (galley, dot) = title_galleys(ui.painter(), title, dirty, max_w, color);
-    let dot_w = dot.as_ref().map_or(0.0, |g| g.size().x);
-    let w = galley.size().x + dot_w;
-    let left = center.x - w / 2.0;
-    let top = center.y - galley.size().y / 2.0;
+    let left = anchor.x;
+    let top = anchor.y - galley.size().y / 2.0;
     let galley_w = galley.size().x;
     ui.painter().galley(pos2(left, top), galley, color);
     if let Some(dot) = dot {
@@ -491,11 +511,8 @@ mod title_bar_tests {
 
     #[test]
     fn title_fits_between_the_controls() {
-        // Room limited by the nearer side, symmetric about the centre.
-        assert_eq!(title_max_width(500.0, 300.0, 900.0), 2.0 * (200.0 - TITLE_GAP));
-        assert_eq!(title_max_width(500.0, 100.0, 650.0), 2.0 * (150.0 - TITLE_GAP));
-        // Controls overlapping the centre leave no room rather than a negative width.
-        assert_eq!(title_max_width(500.0, 520.0, 900.0), 0.0);
+        assert_eq!(title_max_width(300.0, 500.0), 200.0 - 2.0 * TITLE_GAP);
+        assert_eq!(title_max_width(520.0, 500.0), 0.0);
     }
 
     /// Lay out a title in a real egui frame, checking baselines and returning (text, width, dot width).
