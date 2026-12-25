@@ -85,7 +85,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Format Cells…",
             ["Home", "Cells", "Format"],
             Some("Cmd+1"),
-            "{range?, fillBackground?: Color, mergeCells?: bool, confirmMergeLoss?: integer, style: {font?, fill?, borders?, align?: {reading_order?: Context|LeftToRight|RightToLeft|null, ...}, numFmt?, protection?}} (partial Style JSON merged in; null clears reading_order)",
+            "{range?, fillBackground?: Color, rangeBorders?: {top?, bottom?, left?, right?, insideHorizontal?, insideVertical?, diagonalDown?, diagonalUp?: BorderLine}, mergeCells?: bool, confirmMergeLoss?: integer, style: {font?, fill?, borders?, align?: {reading_order?: Context|LeftToRight|RightToLeft|null, ...}, numFmt?, protection?}} (partial Style JSON merged in; null clears reading_order)",
             has_doc,
             format_cells
         ),
@@ -564,6 +564,89 @@ fn borders(s: &mut Session, p: &Json) -> Result<Json> {
     })
 }
 
+/// Positions in the selection diagram and in its range border patch.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RangeBorder {
+    Top,
+    Bottom,
+    Left,
+    Right,
+    DiagonalDown,
+    DiagonalUp,
+    InsideHorizontal,
+    InsideVertical,
+}
+
+impl RangeBorder {
+    pub const ALL: [Self; 8] =
+        [Self::Top, Self::Bottom, Self::Left, Self::Right, Self::DiagonalDown, Self::DiagonalUp, Self::InsideHorizontal, Self::InsideVertical];
+}
+
+/// Cell slots in top, bottom, left, right, descending and ascending order.
+/// Use the same positions for reading the preview and writing the patch.
+pub fn range_border_positions(r: RangeRef, c: CellRef, merged: Option<RangeRef>) -> [Option<RangeBorder>; 6] {
+    use RangeBorder::{Bottom, DiagonalDown, DiagonalUp, InsideHorizontal, InsideVertical, Left, Right, Top};
+    let bounds = merged.unwrap_or(r);
+    [
+        (c.row == bounds.start.row || merged.is_none()).then_some(if c.row == r.start.row { Top } else { InsideHorizontal }),
+        (c.row == bounds.end.row || merged.is_none()).then_some(if c.row == r.end.row { Bottom } else { InsideHorizontal }),
+        (c.col == bounds.start.col || merged.is_none()).then_some(if c.col == r.start.col { Left } else { InsideVertical }),
+        (c.col == bounds.end.col || merged.is_none()).then_some(if c.col == r.end.col { Right } else { InsideVertical }),
+        Some(DiagonalDown),
+        Some(DiagonalUp),
+    ]
+}
+
+type RangeBorders = std::collections::BTreeMap<RangeBorder, BorderLine>;
+
+fn validate_range_borders(sh: &alt_xlsx_model::Sheet, ranges: &[RangeRef]) -> Result<()> {
+    if ranges.iter().map(RangeRef::count).sum::<u64>() > 2_000_000 {
+        return Err(bad("home.formatCells", "selection too large for range borders"));
+    }
+    if sh.protection.as_ref().is_some_and(|p| !p.format_cells) {
+        return Err(EngineError::Other("The cell or chart you're trying to change is on a protected sheet.".into()));
+    }
+    if ranges.iter().any(|r| sh.merges.iter().any(|m| m.intersects(r) && !(r.contains(m.start) && r.contains(m.end)))) {
+        return Err(bad("home.formatCells", "Select the entire merged area to change its borders."));
+    }
+    Ok(())
+}
+
+fn apply_range_borders(cx: &mut super::Ctx, sheet: usize, ranges: &[RangeRef], patch: &RangeBorders) -> Result<()> {
+    for &r in ranges {
+        let merges: Vec<_> = cx.sheet_mut(sheet)?.merges.iter().copied().filter(|m| m.intersects(&r)).collect();
+        for cell in r.iter() {
+            let sh = cx.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
+            let merged = merges.iter().copied().find(|m| m.contains(cell));
+            let positions = range_border_positions(r, cell, merged);
+            let old = sh.style_id(cell);
+            let before = cx.wb.styles.get(old).borders;
+            let mut borders = before;
+            let slots = [&mut borders.top, &mut borders.bottom, &mut borders.left, &mut borders.right, &mut borders.diag_down, &mut borders.diag_up];
+            for (slot, edge) in slots.into_iter().zip(positions) {
+                if let Some(line) = edge.and_then(|edge| patch.get(&edge)) {
+                    *slot = *line;
+                }
+            }
+            // XLSX has one diagonal stroke and two direction flags. A newly
+            // painted direction supplies the stroke for both active directions.
+            if !borders.diag_down.is_none()
+                && !borders.diag_up.is_none()
+                && let Some(line) = patch.get(&RangeBorder::DiagonalUp).or_else(|| patch.get(&RangeBorder::DiagonalDown))
+            {
+                borders.diag_down = *line;
+                borders.diag_up = *line;
+            }
+            if borders != before {
+                let new = cx.wb.styles.derive(old, |style| style.borders = borders);
+                cx.sheet_mut(sheet)?.set_style(cell, new);
+            }
+        }
+    }
+    Ok(())
+}
+
 fn format_cells(s: &mut Session, p: &Json) -> Result<Json> {
     let Some(patch) = p.get("style").map(snake_case_keys) else {
         // Menu invocation without params: the UI opens the dialog.
@@ -574,12 +657,22 @@ fn format_cells(s: &mut Session, p: &Json) -> Result<Json> {
         p.get("fillBackground").cloned().map(serde_json::from_value::<Color>).transpose().map_err(|e| bad("home.formatCells", e.to_string()))?;
     let merge_cells =
         p.get("mergeCells").map(|value| value.as_bool().ok_or_else(|| bad("home.formatCells", "mergeCells must be a boolean"))).transpose()?;
-    if patch == json!({}) && background.is_none() && merge_cells.is_none() {
+    let range_borders: RangeBorders = p
+        .get("rangeBorders")
+        .cloned()
+        .map(serde_json::from_value)
+        .transpose()
+        .map_err(|e| bad("home.formatCells", e.to_string()))?
+        .unwrap_or_default();
+    if patch == json!({}) && background.is_none() && merge_cells.is_none() && range_borders.is_empty() {
         return ok();
     }
     let sheet = target_sheet(s, p)?;
     let ranges = target_ranges(s, p)?;
     let measure = s.text_width.clone();
+    if !range_borders.is_empty() {
+        validate_range_borders(s.doc()?.wb.sheet(sheet).ok_or(EngineError::NoDocument)?, &ranges)?;
+    }
     if let Some(on) = merge_cells {
         let sh = s.doc()?.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
         let count = format_merge_loss(sh, &ranges, on)?;
@@ -611,6 +704,9 @@ fn format_cells(s: &mut Session, p: &Json) -> Result<Json> {
         }
         if let Some(on) = merge_cells {
             merge_in_edit(cx, sheet, &ranges, if on { "merge" } else { "unmerge" })?;
+        }
+        if !range_borders.is_empty() {
+            apply_range_borders(cx, sheet, &ranges, &range_borders)?;
         }
         if patch.get("num_fmt").is_some() {
             widen_numbers_in_edit(cx, sheet, &ranges, &measure)?;
@@ -1135,6 +1231,74 @@ mod tests {
         s.execute("home.comma", json!({"range": "J1:L1"})).unwrap();
         assert_eq!((col(&s, 9).0, col(&s, 10).0), (default, default), "the merged J1:K1 doesn't widen J or K");
         assert!(col(&s, 11).0 > default, "L does");
+    }
+
+    #[test]
+    fn range_borders_update_both_faces_and_keep_disjoint_rectangles_independent() {
+        let (mut s, _) = book();
+        let red = json!({"style":"Thick","color":{"Rgb":16711680}});
+        let blue = json!({"style":"Dashed","color":{"Rgb":255}});
+        let clear = json!(BorderLine::default());
+        s.execute("home.borders", json!({"range":"D1","preset":"left","color":"#008000"})).unwrap();
+        let get = |s: &mut Session, cell| s.execute("cell.get", json!({"cell":cell})).unwrap()["style"].clone();
+        let outside = get(&mut s, "D1");
+        s.execute(
+            "home.formatCells",
+            json!({
+                "range":"A1:C2,E1:F1,H1:H2,J1", "style":{"font":{"bold":true}},
+                "rangeBorders":{"top":red,"insideHorizontal":blue,"insideVertical":red}
+            }),
+        )
+        .unwrap();
+        let a = get(&mut s, "A1");
+        let b = get(&mut s, "B1");
+        assert_eq!(a["borders"]["right"], red);
+        assert_eq!(a["borders"]["bottom"], blue);
+        assert_eq!(b["borders"]["left"], red);
+        assert_eq!(get(&mut s, "A2")["borders"]["top"], blue);
+        assert_eq!(get(&mut s, "C1")["borders"]["right"], clear);
+        assert_eq!(get(&mut s, "E1")["borders"]["bottom"], clear);
+        assert_eq!(get(&mut s, "H1")["borders"]["right"], clear);
+        assert_eq!(get(&mut s, "J1")["borders"]["top"], red);
+        assert_eq!(get(&mut s, "J1")["borders"]["bottom"], clear);
+        assert_eq!(get(&mut s, "D1"), outside);
+        s.execute("edit.undo", json!({})).unwrap();
+        assert_eq!(get(&mut s, "A1")["font"]["bold"], false);
+        assert_eq!(get(&mut s, "A1")["borders"]["right"], clear);
+        s.execute("edit.redo", json!({})).unwrap();
+        assert_eq!(get(&mut s, "A1"), a);
+        s.execute("home.formatCells", json!({"range":"A1:C2","style":{},"rangeBorders":{"insideVertical":clear}})).unwrap();
+        assert_eq!(get(&mut s, "A1")["borders"]["right"], clear);
+        assert_eq!(get(&mut s, "B1")["borders"]["left"], clear);
+        assert_eq!(get(&mut s, "A1")["borders"]["bottom"], blue);
+    }
+
+    #[test]
+    fn range_borders_use_the_merged_perimeter_and_share_the_xlsx_diagonal_stroke() {
+        let (mut s, _) = book();
+        s.execute("home.mergeCells", json!({"range":"A1:B1"})).unwrap();
+        let thin = json!({"style":"Thin","color":"Auto"});
+        let dotted = json!({"style":"Dotted","color":{"Rgb":255}});
+        let get = |s: &mut Session, cell| s.execute("cell.get", json!({"cell":cell})).unwrap()["style"]["borders"].clone();
+        s.execute(
+            "home.formatCells",
+            json!({
+                "range":"A1:C2","style":{},"rangeBorders":{"insideHorizontal":thin,"insideVertical":thin,"diagonalDown":thin}
+            }),
+        )
+        .unwrap();
+        assert_eq!(get(&mut s, "A1")["right"], json!(BorderLine::default()));
+        assert_eq!(get(&mut s, "B1")["right"], thin);
+        assert_eq!(get(&mut s, "C1")["left"], thin);
+        assert_eq!(get(&mut s, "B1")["bottom"], thin);
+        let before = get(&mut s, "A1");
+        assert!(s.execute("home.formatCells", json!({"range":"A1","style":{},"rangeBorders":{"top":thin}})).is_err());
+        assert!(s.execute("home.formatCells", json!({"range":"A1:Z1048576","style":{},"rangeBorders":{"top":thin}})).is_err());
+        assert_eq!(get(&mut s, "A1"), before);
+        s.execute("home.formatCells", json!({"range":"A1:B1","style":{},"rangeBorders":{"diagonalUp":dotted}})).unwrap();
+        let borders = get(&mut s, "A1");
+        assert_eq!(borders["diag_up"], dotted);
+        assert_eq!(borders["diag_down"], dotted);
     }
 
     #[test]

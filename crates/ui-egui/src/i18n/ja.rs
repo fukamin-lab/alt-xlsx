@@ -1751,6 +1751,8 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
     ("Top and Thick Bottom Border", "上罫線 + 下太罫線"),
     ("Top and Double Bottom Border", "上罫線 + 下二重罫線"),
     ("Inside Borders", "内側罫線"),
+    ("Inside Horizontal", "内側の横罫線"),
+    ("Inside Vertical", "内側の縦罫線"),
     ("More Borders…", "その他の罫線…"),
     ("More Functions…", "その他の関数…"),
     ("No Fill", "塗りつぶしなし"),

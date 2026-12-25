@@ -1,8 +1,9 @@
 use super::show::ok_cancel;
 use super::{Dialog, Json, SheetApp, json, theme};
+use alt_xlsx_engine::cmd::format::{RangeBorder, range_border_positions};
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_engine::model::{BorderLine, BorderStyle, Color, PatternType, Style};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 #[derive(Clone, Debug)]
 pub(super) struct State {
@@ -16,6 +17,8 @@ pub(super) struct State {
     edited: HashSet<String>,
     background: Color,
     border_brush: BorderLine,
+    border_original: [BorderSummary; 8],
+    border_changes: BTreeMap<RangeBorder, BorderLine>,
     font_entry: Option<String>,
     number_category: Option<&'static str>,
     number_region: usize,
@@ -24,6 +27,57 @@ pub(super) struct State {
     initially_merged: bool,
     merge_change: Option<bool>,
     pub(super) merge_confirmation: Option<usize>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum BorderSummary {
+    #[default]
+    Unavailable,
+    Uniform(BorderLine),
+    Mixed,
+    Unknown,
+}
+
+impl BorderSummary {
+    fn add(&mut self, line: BorderLine) {
+        let line = if line.is_none() { BorderLine::default() } else { line };
+        *self = match *self {
+            Self::Unavailable => Self::Uniform(line),
+            Self::Uniform(previous) if previous != line => Self::Mixed,
+            other => other,
+        };
+    }
+}
+
+fn summarize_borders(doc: &alt_xlsx_engine::DocState, sheet: &alt_xlsx_engine::model::Sheet, unexamined: bool) -> [BorderSummary; 8] {
+    let ranges = &doc.selection.ranges;
+    let mut summary = [BorderSummary::Unavailable; 8];
+    if unexamined {
+        summary.fill(BorderSummary::Unknown);
+        for (edge, exists) in [
+            (RangeBorder::InsideHorizontal, ranges.iter().any(|r| r.height() > 1)),
+            (RangeBorder::InsideVertical, ranges.iter().any(|r| r.width() > 1)),
+        ] {
+            if !exists {
+                summary[edge as usize] = BorderSummary::Unavailable;
+            }
+        }
+        return summary;
+    }
+    for &range in ranges {
+        let merges: Vec<_> = sheet.merges.iter().copied().filter(|m| m.intersects(&range)).collect();
+        for cell in range.iter() {
+            let merged = merges.iter().copied().find(|m| m.contains(cell));
+            let borders = &doc.wb.styles.get(sheet.style_id(cell)).borders;
+            let lines = [borders.top, borders.bottom, borders.left, borders.right, borders.diag_down, borders.diag_up];
+            for (position, line) in range_border_positions(range, cell, merged).into_iter().zip(lines) {
+                if let Some(edge) = position {
+                    summary[edge as usize].add(line);
+                }
+            }
+        }
+    }
+    summary
 }
 
 fn background(style: &Style) -> Color {
@@ -93,6 +147,8 @@ impl State {
             edited: HashSet::new(),
             background,
             border_brush: BorderLine { style: BorderStyle::Thin, color: Color::Auto },
+            border_original: summarize_borders(doc, sheet, unexamined),
+            border_changes: BTreeMap::new(),
             font_entry: None,
             number_category: None,
             number_region: 0,
@@ -121,6 +177,18 @@ impl State {
         }
     }
 
+    fn border(&self, edge: RangeBorder) -> BorderSummary {
+        self.border_changes.get(&edge).copied().map_or(self.border_original[edge as usize], BorderSummary::Uniform)
+    }
+
+    fn set_border(&mut self, edge: RangeBorder, line: BorderLine) {
+        if self.border_original[edge as usize] == BorderSummary::Uniform(line) {
+            self.border_changes.remove(&edge);
+        } else {
+            self.border_changes.insert(edge, line);
+        }
+    }
+
     fn params(&self) -> Option<Json> {
         let mut draft = snapshot(&self.draft);
         draft["background"] = json!(self.background);
@@ -138,7 +206,11 @@ impl State {
         if let Some(on) = self.merge_change {
             params["mergeCells"] = json!(on);
         }
-        (params["style"] != json!({}) || params.get("fillBackground").is_some() || self.merge_change.is_some()).then_some(params)
+        if !self.border_changes.is_empty() {
+            params["rangeBorders"] = json!(self.border_changes);
+        }
+        (params["style"] != json!({}) || params.get("fillBackground").is_some() || self.merge_change.is_some() || !self.border_changes.is_empty())
+            .then_some(params)
     }
 }
 
@@ -555,7 +627,7 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
             });
         }
         "Border" => {
-            border_tab(ui, state, &mut st.borders, &doc.map(|doc| doc.wb.theme.clone()).unwrap_or_default());
+            border_tab(ui, state, &doc.map(|doc| doc.wb.theme.clone()).unwrap_or_default());
         }
         "Fill" => {
             let colors = app.session.active().map(|doc| doc.wb.theme.colors).unwrap_or_default();
@@ -970,7 +1042,7 @@ fn font_sample(ui: &mut egui::Ui, font: &alt_xlsx_engine::model::Font, workbook_
     }
 }
 
-fn border_tab(ui: &mut egui::Ui, state: &mut State, borders: &mut alt_xlsx_engine::model::Borders, workbook_theme: &alt_xlsx_engine::model::Theme) {
+fn border_tab(ui: &mut egui::Ui, state: &mut State, workbook_theme: &alt_xlsx_engine::model::Theme) {
     let lang = crate::i18n::current(ui.ctx());
     let mut brush = state.border_brush;
     let t = theme::Tokens::get(ui.ctx());
@@ -1009,31 +1081,65 @@ fn border_tab(ui: &mut egui::Ui, state: &mut State, borders: &mut alt_xlsx_engin
             }
         }
         let ui = &mut cols[1];
-        let (clear, outline) = ui.horizontal(|ui| (ui.button(lang.tr("None")).clicked(), ui.button(lang.tr("Outline")).clicked())).inner;
-        let preview = crate::border_preview::interactive_sample(ui);
-        let clicked_edge = preview.clicked_edge();
-        for (index, (name, key, slot)) in [
-            ("Top", "top", &mut borders.top),
-            ("Bottom", "bottom", &mut borders.bottom),
-            ("Left", "left", &mut borders.left),
-            ("Right", "right", &mut borders.right),
-            ("Diagonal ↘", "diag_down", &mut borders.diag_down),
-            ("Diagonal ↗", "diag_up", &mut borders.diag_up),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let style = format!("/borders/{key}/style");
-            let color = format!("/borders/{key}/color");
-            let mixed = state.pending(&style) || state.pending(&color);
-            let title = state.label(if state.pending(&style) { &style } else { &color }, lang, lang.tr(name));
-            let pressed = ui.add(egui::Button::selectable(!mixed && !slot.is_none(), title)).clicked() || clicked_edge == Some(index);
-            if clear || (outline && index < 4) || pressed {
-                *slot = if clear || (pressed && !mixed && *slot == brush) { BorderLine::default() } else { brush };
-                state.edited.extend([style, color]);
-            }
-        }
-        preview.paint(ui, borders, workbook_theme);
+        border_edges(ui, state, brush, workbook_theme);
     });
     state.border_brush = brush;
+}
+
+fn border_edges(ui: &mut egui::Ui, state: &mut State, brush: BorderLine, workbook_theme: &alt_xlsx_engine::model::Theme) {
+    use RangeBorder::{DiagonalDown, DiagonalUp, InsideHorizontal, InsideVertical};
+    let lang = crate::i18n::current(ui.ctx());
+    let available = state.border_original.map(|value| value != BorderSummary::Unavailable);
+    let has_inside = available[InsideHorizontal as usize] || available[InsideVertical as usize];
+    let (clear, outline, inside) = ui
+        .horizontal_wrapped(|ui| {
+            (
+                ui.button(lang.tr("None")).clicked(),
+                ui.button(lang.tr("Outline")).clicked(),
+                ui.add_enabled(has_inside, egui::Button::new(lang.tr("Inside Borders"))).clicked(),
+            )
+        })
+        .inner;
+    let preview = crate::border_preview::interactive_sample(ui, available);
+    let clicked_edge = preview.clicked_edge();
+    let names = ["Top", "Bottom", "Left", "Right", "Diagonal ↘", "Diagonal ↗", "Inside Horizontal", "Inside Vertical"];
+    egui::Grid::new("format_border_edges").num_columns(2).show(ui, |ui| {
+        for (edge, name) in RangeBorder::ALL.into_iter().zip(names) {
+            let index = edge as usize;
+            let value = state.border(edge);
+            let label = lang.tr(name);
+            let title = match value {
+                BorderSummary::Unknown => format!("{label} ({})", lang.tr("Not summarized")),
+                BorderSummary::Mixed => format!("{label} ({})", lang.tr("Mixed")),
+                _ => label.into(),
+            };
+            let selected = matches!(value, BorderSummary::Uniform(line) if !line.is_none());
+            let pressed = ui.add_enabled(available[index], egui::Button::selectable(selected, title)).clicked() || clicked_edge == Some(index);
+            if available[index] && (clear || (outline && index < 4) || (inside && index >= 6) || pressed) {
+                let line = if clear || (pressed && value == BorderSummary::Uniform(brush)) { BorderLine::default() } else { brush };
+                state.set_border(edge, line);
+                // Match the XLSX stroke shared by both direction flags in the preview.
+                let other = match edge {
+                    DiagonalDown => Some(DiagonalUp),
+                    DiagonalUp => Some(DiagonalDown),
+                    _ => None,
+                };
+                if !line.is_none()
+                    && let Some(other) = other
+                    && matches!(state.border(other), BorderSummary::Uniform(other_line) if !other_line.is_none())
+                {
+                    state.set_border(other, line);
+                }
+            }
+            if index % 2 == 1 {
+                ui.end_row();
+            }
+        }
+    });
+    let lines = RangeBorder::ALL.map(|edge| match state.border(edge) {
+        BorderSummary::Uniform(line) => Some(line),
+        BorderSummary::Mixed | BorderSummary::Unknown => None,
+        BorderSummary::Unavailable => Some(BorderLine::default()),
+    });
+    preview.paint(ui, lines, workbook_theme);
 }

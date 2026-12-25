@@ -100,6 +100,7 @@ fn preview_lines(h: &egui_kittest::Harness<'static, SheetApp>, color: Color32) -
 #[test]
 fn border_preview_uses_the_colored_draft_until_ok_and_cancel_discards_it() {
     let mut h = harness();
+    h.state_mut().run("selection.set", json!({"range":"A1"})).unwrap();
     let original = colored_borders();
     h.state_mut().run("home.formatCells", json!({"style": {"borders": original}})).unwrap();
     h.state_mut().open_dialog("formatCells", json!({"tab": "Border"}));
@@ -132,6 +133,40 @@ fn border_preview_uses_the_colored_draft_until_ok_and_cancel_discards_it() {
     assert_eq!(borders(&h, "A1").top.style, BorderStyle::Double);
     h.state_mut().run("edit.undo", json!({})).unwrap();
     assert_eq!(borders(&h, "A1"), original);
+}
+
+#[test]
+fn range_border_buttons_and_preview_apply_the_same_partial_patch() {
+    let mut h = harness();
+    h.state_mut().run("home.borders", json!({"range":"A1", "preset":"top", "color":"#AB192D"})).unwrap();
+    h.state_mut().open_dialog("formatCells", json!({"tab":"Border"}));
+    h.run_steps(6);
+    h.get_by_label("Top (Mixed)");
+    let rect = h.get_by_label("Border preview").rect();
+    // Click the horizontal divider away from crossings and diagonal guides.
+    let pos = egui::pos2(rect.left() + rect.width() * 0.33, rect.center().y);
+    h.input_mut().events.push(egui::Event::PointerMoved(pos));
+    for pressed in [true, false] {
+        h.input_mut().events.push(egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        });
+    }
+    h.run_steps(6);
+    h.get_by_label("Inside Vertical").click();
+    h.run_steps(6);
+    h.get_by_label("Inside Vertical").click();
+    h.run_steps(6);
+    assert_eq!(borders(&h, "A1").bottom, BorderLine::default());
+    h.get_by_label("   OK   ").click();
+    h.run_steps(6);
+    assert_eq!(borders(&h, "A1").bottom.style, BorderStyle::Thin);
+    assert_eq!(borders(&h, "A2").top, borders(&h, "A1").bottom);
+    assert!(borders(&h, "A1").right.is_none());
+    assert_eq!(borders(&h, "A1").top.color, Color::Rgb(0xab192d));
+    assert!(borders(&h, "B1").top.is_none());
 }
 
 /// #376: a merged range's outline lives on the cells along each edge (the right edge on the last
