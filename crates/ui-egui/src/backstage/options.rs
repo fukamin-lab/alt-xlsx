@@ -133,6 +133,19 @@ fn general_options(app: &mut SheetApp, ui: &mut Ui, lang: Language) {
             .response
             .labelled_by(label.id);
         ui.end_row();
+        let label = ui.label(lang.tr("Default font for new workbooks"));
+        let font = &mut app.session.prefs.default_font;
+        egui::ComboBox::from_id_salt("backstage_workbook_font")
+            .width(160.0)
+            .selected_text(font.as_str())
+            .show_ui(ui, |ui| {
+                for family in crate::fonts::families().iter() {
+                    ui.selectable_value(font, family.clone(), family.as_str());
+                }
+            })
+            .response
+            .labelled_by(label.id);
+        ui.end_row();
         #[cfg(target_os = "windows")]
         {
             use crate::UiFont;

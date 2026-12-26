@@ -149,7 +149,7 @@ fn the_size_is_vertically_centered_in_its_box() {
     let h = harness();
     let field = h.get_by_role_and_label(Role::TextInput, "Font Size").rect();
     let value = painted_text(&h, "11", field);
-    let name = painted_text(&h, "Calibri", Rect::EVERYTHING);
+    let name = painted_text(&h, "Meiryo UI", Rect::EVERYTHING);
     assert!((value.center().y - field.center().y).abs() <= 1.0, "the size is centered in its box: {value:?} in {field:?}");
     assert!((value.center().y - name.center().y).abs() <= 1.0, "the size is on the Font name's baseline: {value:?} against {name:?}");
 }

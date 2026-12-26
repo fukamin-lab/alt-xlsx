@@ -471,7 +471,7 @@ impl Default for Prefs {
             enter_direction: "down".into(),
             autocomplete: true,
             user_name: "Alt-Xlsx User".into(),
-            default_font: alt_xlsx_model::DEFAULT_FONT.into(),
+            default_font: "Meiryo UI".into(),
             default_font_size: alt_xlsx_model::DEFAULT_FONT_SIZE,
             sheets_in_new_workbook: 1,
             r1c1: false,
@@ -656,6 +656,10 @@ impl Session {
     pub fn new_workbook(&mut self) -> usize {
         let n = (1..).find(|n| !self.docs.iter().any(|d| d.title == format!("Book{n}") && d.path.is_none())).unwrap_or(1);
         let mut wb = Workbook::new();
+        let mut normal = alt_xlsx_model::style::Style::default();
+        normal.font.name = self.prefs.default_font.clone();
+        wb.theme.minor_font.clone_from(&normal.font.name);
+        wb.styles = alt_xlsx_model::style::StyleTable::with_default(normal);
         wb.props.author = self.prefs.user_name.clone();
         for _ in 1..self.prefs.sheets_in_new_workbook.clamp(1, 255) {
             let name = wb.next_sheet_name();

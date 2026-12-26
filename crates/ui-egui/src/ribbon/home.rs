@@ -636,6 +636,7 @@ pub const FONTS: &[&str] = &[
     "Georgia",
     "Helvetica",
     "Helvetica Neue",
+    "Meiryo UI",
     "Segoe UI",
     "Tahoma",
     "Times New Roman",

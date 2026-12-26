@@ -200,8 +200,15 @@ fn load_prefs(app: &mut SheetApp) {
         app.ui.language = language;
     }
     if let Ok(b) = std::fs::read(dir.join("prefs.json"))
-        && let Ok(p) = serde_json::from_slice(&b)
+        && let Ok(mut p) = serde_json::from_slice::<alt_xlsx_engine::Prefs>(&b)
     {
+        // Legacy preferences always saved Calibri, even though the picker did not exist.
+        if p.default_font.trim().is_empty()
+            || (p.default_font == "Calibri"
+                && serde_json::from_slice::<serde_json::Value>(&b).is_ok_and(|v| v["workbookFontConfigured"] != true))
+        {
+            p.default_font = alt_xlsx_engine::Prefs::default().default_font;
+        }
         app.session.prefs = p;
     }
 }
@@ -215,7 +222,11 @@ fn save_prefs(app: &SheetApp) {
     if let Ok(b) = serde_json::to_vec_pretty(&app.ui) {
         let _ = std::fs::write(dir.join("ui.json"), b);
     }
-    if let Ok(b) = serde_json::to_vec_pretty(&app.session.prefs) {
+    if let Ok(mut prefs) = serde_json::to_value(&app.session.prefs)
+        && let Some(fields) = prefs.as_object_mut()
+    {
+        fields.insert("workbookFontConfigured".into(), true.into());
+        let Ok(b) = serde_json::to_vec_pretty(&prefs) else { return };
         let _ = std::fs::write(dir.join("prefs.json"), b);
     }
 }

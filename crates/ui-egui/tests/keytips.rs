@@ -552,9 +552,9 @@ fn control_keytips_open_dropdowns_and_run_handlers() {
     let mut h = harness(blank());
     sequence(&mut h, &[Key::H, Key::F, Key::F], false);
     assert!(h.state().message.is_none() && h.state().toast.is_none(), "HFF must not raise an error box");
-    // "Calibri" appears twice: once on the combo button (the current font) and
+    // "Meiryo UI" appears twice: once on the combo button (the current font) and
     // once inside the opened dropdown — a single node would mean it stayed closed.
-    assert!(h.query_all_by_label("Calibri").count() >= 2, "HFF must open the font dropdown");
+    assert!(h.query_all_by_label("Meiryo UI").count() >= 2, "HFF must open the font dropdown");
 
     // WVF toggles the formula bar: pure UI state, no engine command exists.
     let mut h = harness(blank());
@@ -588,7 +588,10 @@ fn editable_combos_filter_by_typing_and_move_by_arrows() {
     assert_eq!(h.query_all_by_label("Georgia").count(), 0);
 
     // Arrows alone move through the full list: Calibri -> Cambria -> Candara -> Consolas.
-    let mut h = harness(blank());
+    let mut session = Session::new();
+    session.prefs.default_font = "Calibri".into();
+    session.new_workbook();
+    let mut h = harness(session);
     sequence(&mut h, &[Key::H, Key::F, Key::F], false);
     h.run_steps(3);
     for _ in 0..3 {

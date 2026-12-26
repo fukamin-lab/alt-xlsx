@@ -18,6 +18,8 @@ fn installed_meiryo_ui_can_be_picked_or_typed_in_the_font_name_box() {
     }
     for click_row in [true, false] {
         let mut session = Session::new();
+        // Start from a different font so both selection paths must change the cell.
+        session.prefs.default_font = "Calibri".into();
         session.new_workbook();
         session.execute("cell.set", json!({"cell": "A1", "input": "日本語 ABC"})).unwrap();
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_ui_state(

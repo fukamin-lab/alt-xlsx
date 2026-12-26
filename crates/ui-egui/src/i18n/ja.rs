@@ -1521,6 +1521,7 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
     ("If cell", "セルの条件"),
     ("Insert Function…", "関数の挿入…"),
     ("Inside, Row (or Column) stands for the current one, e.g. Row.right.", "繰り返しの中では Row や Column が現在の行や列を表します。例: Row.right"),
+    ("Default font for new workbooks", "新規ブックの既定フォント"),
     ("Interface font", "画面のフォント"),
     ("Keep Changes", "変更を保持"),
     ("Keep the changes the macro has made so far? They are one undo step either way.", "ここまでのマクロの変更を保持しますか？元に戻す操作ではまとめて 1 回分として扱われます。"),
