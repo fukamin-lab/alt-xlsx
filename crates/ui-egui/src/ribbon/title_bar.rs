@@ -147,12 +147,17 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
             });
             let mut title_end = right.inner;
             if show_actions {
-                let search_rect = egui::Rect::from_center_size(rect.center(), vec2(160.0, ch));
+                // Wide where the window has room, but the title beside it keeps its share.
+                let half = (rect.center().x - left_end - 160.0).min(right.inner - TITLE_GAP - rect.center().x);
+                let search_rect = egui::Rect::from_center_size(rect.center(), vec2((2.0 * half).clamp(160.0, 320.0), ch));
                 if search_rect.left() - left_end >= 56.0 && search_rect.right() + TITLE_GAP <= right.inner {
                     title_end = search_rect.left();
                     ui.scope_builder(egui::UiBuilder::new().max_rect(search_rect), |ui| {
                         let label = app.ui.language.tr("Search commands");
-                        let search = ui.add_sized(search_rect.size(), egui::Button::new(label));
+                        let color = t.text_dim;
+                        let glass = egui::Atom::paint(vec2(14.0, 14.0), move |ui, args| crate::icons::paint(ui.painter(), args.rect, Icon::Search, color));
+                        let text = egui::RichText::new(label).font(theme::ui_font(12.5)).color(color);
+                        let search = ui.add_sized(search_rect.size(), egui::Button::new((glass, text)).right_text(()));
                         control_keytip(app, ui, &search, "commandSearch");
                         if search.clicked() {
                             app.open_dialog("commandSearch", json!({}));

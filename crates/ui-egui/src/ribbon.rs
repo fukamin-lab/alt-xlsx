@@ -83,8 +83,8 @@ fn ribbon_tabs(app: &mut SheetApp, ui: &mut Ui) {
         };
         ui.painter().text(r.center(), Align2::CENTER_CENTER, label, if active { theme::ui_bold(13.5) } else { font }, color);
         if active {
-            let ul = Rect::from_center_size(pos2(r.center().x, r.bottom() - 3.0), vec2(tw.clamp(20.0, 40.0), 3.0));
-            ui.painter().rect_filled(ul, 1.5, t.accent);
+            let ul = Rect::from_center_size(pos2(r.center().x, r.bottom() - 3.0), vec2(tw, 2.0));
+            ui.painter().rect_filled(ul, 1.0, t.accent);
         }
         if resp.clicked() {
             if active && !collapsed {
@@ -123,7 +123,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
     }
     egui::Panel::top("ribbon")
         .show_separator_line(false)
-        .exact_size(92.0)
+        .exact_size(104.0)
         .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin { left: 10, right: 10, top: 0, bottom: 6 }))
         .show(ui, |ui| {
             // Ribbon card. The row above it can be wider than a narrow window, so the card is kept
@@ -132,7 +132,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
             let left = ui.cursor().min.x;
             let screen = ui.ctx().content_rect();
             let fits = (screen.right() - left - (left - screen.left()).max(0.0)).max(0.0);
-            let card = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width().min(fits), 88.0));
+            let card = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width().min(fits), 100.0));
             ui.painter().rect_filled(card, 10.0, t.ribbon);
             ui.painter().rect_stroke(card, 10.0, Stroke::new(1.0, t.ribbon_border), StrokeKind::Inside);
             let inner = card.shrink2(vec2(10.0, 6.0));

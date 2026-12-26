@@ -1,11 +1,11 @@
 use super::controls::{
-    ComboResult, RibbonGroups, act, active_style, anchor_keytip, control_keytip, editable_combo, invoke, keytip, list_combo, menu_items, popup_command,
-    theme_colors,
+    ComboResult, RibbonGroups, act, active_style, anchor_keytip, column_separator, control_keytip, editable_combo, invoke, keytip, list_combo,
+    menu_items, popup_command, row_separator, theme_colors,
 };
 use super::galleries::{cell_style_gallery, table_gallery};
 use super::{
     HAlign, Icon, Key, Modifiers, Rect, SheetApp, Style, Tokens, Ui, VAlign, big_button, color_palette, icon_button, json, keytip_table,
-    small_button, small_split_button, split_button, theme, toggle_button, vec2,
+    small_button, small_split_button, small_toggle_button, split_button, theme, toggle_button, vec2,
 };
 use crate::widgets::RIBBON_LABEL_SIZE;
 
@@ -82,7 +82,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
         );
     });
     ui.vertical(|ui| {
-        let __k = icon_button(ui, Icon::Cut, t.text, "Cut", vec2(26.0, 23.0));
+        let __k = icon_button(ui, Icon::Cut, t.text, "Cut", vec2(24.0, 23.0));
         control_keytip(app, ui, &__k, "edit.cut");
         if __k.clicked() {
             app.copy_to_clipboard(ui.ctx(), "edit.cut");
@@ -117,17 +117,16 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     groups.next(ui, "Clipboard");
     // Font
     ui.vertical(|ui| {
-        let top = ui.next_widget_position().y;
         let gap = super::controls::begin_two_rows(ui, 24.0);
         ui.horizontal(|ui| {
             font_combo(app, ui, &st);
             size_combo(app, ui, &st);
-            let __k = icon_button(ui, Icon::Plus, t.text, "Increase Font Size", vec2(22.0, 23.0));
+            let __k = icon_button(ui, Icon::Plus, t.text, "Increase Font Size", vec2(22.0, 24.0));
             control_keytip(app, ui, &__k, "home.increaseFontSize");
             if __k.clicked() {
                 act(app, "home.increaseFontSize", json!({}));
             }
-            let __k = icon_button(ui, Icon::Minus, t.text, "Decrease Font Size", vec2(22.0, 23.0));
+            let __k = icon_button(ui, Icon::Minus, t.text, "Decrease Font Size", vec2(22.0, 24.0));
             control_keytip(app, ui, &__k, "home.decreaseFontSize");
             if __k.clicked() {
                 act(app, "home.decreaseFontSize", json!({}));
@@ -165,6 +164,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
             if __k.clicked() {
                 act(app, "home.strikethrough", json!({}));
             }
+            row_separator(ui);
             let (b, ba) = split_button(ui, Icon::Borders, None, "Borders");
             control_keytip(app, ui, &ba, "home.borders");
             if b {
@@ -210,6 +210,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                     app.open_dialog("formatCells", json!({"tab": "Border"}));
                 }
             });
+            row_separator(ui);
             let fill = app.grid.last_fill.clone();
             let fill_c = alt_xlsx_engine::model::Color::from_hex(&fill).and_then(|c| c.resolve(&Default::default())).map(theme::color32);
             let (f, fa) = split_button(ui, Icon::Fill, fill_c, "Fill Color");
@@ -251,12 +252,13 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                     }
                 });
         });
-        format_launcher(app, ui, top, "Font", "Font");
     });
-    groups.next(ui, "Font");
+    let font_dialog = format!("{} — {}", app.ui.language.tr("Format Cells…"), app.ui.language.tr("Font"));
+    if groups.next_with_launcher(ui, "Font", &font_dialog) {
+        app.open_dialog("formatCells", json!({"tab": "Font"}));
+    }
     // Alignment
     ui.vertical(|ui| {
-        let top = ui.next_widget_position().y;
         let gap = super::controls::begin_two_rows(ui, 24.0);
         ui.horizontal(|ui| {
             for (icon, v, id, tip) in [
@@ -270,6 +272,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                     act(app, id, json!({}));
                 }
             }
+            row_separator(ui);
             let o = small_button(ui, Icon::Orientation, "", "Orientation", true);
             control_keytip(app, ui, &o, "home.orientation");
             let forced_o = invoke(app, "home.orientation");
@@ -287,12 +290,6 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                     ],
                 );
             });
-            let wrap = toggle_button(ui, Icon::Wrap, st.align.wrap, "Wrap Text");
-            control_keytip(app, ui, &wrap, "home.wrapText");
-            if wrap.clicked() {
-                act(app, "home.wrapText", json!({}));
-            }
-            ui.label(egui::RichText::new(app.ui.language.tr("Wrap Text")).font(theme::ui_font(RIBBON_LABEL_SIZE)));
         });
         ui.add_space(gap);
         ui.horizontal(|ui| {
@@ -309,40 +306,52 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                     act(app, id, json!({}));
                 }
             }
-            let __k = icon_button(ui, Icon::IndentDec, t.text, "Decrease Indent", vec2(24.0, 23.0));
+            row_separator(ui);
+            let __k = icon_button(ui, Icon::IndentDec, t.text, "Decrease Indent", vec2(24.0, 24.0));
             control_keytip(app, ui, &__k, "home.decreaseIndent");
             if __k.clicked() {
                 act(app, "home.decreaseIndent", json!({}));
             }
-            let __k = icon_button(ui, Icon::IndentInc, t.text, "Increase Indent", vec2(24.0, 23.0));
+            let __k = icon_button(ui, Icon::IndentInc, t.text, "Increase Indent", vec2(24.0, 24.0));
             control_keytip(app, ui, &__k, "home.increaseIndent");
             if __k.clicked() {
                 act(app, "home.increaseIndent", json!({}));
             }
-            let (m, ma) = small_split_button(ui, Icon::Merge, "Merge & Center", "Merge & Center");
-            control_keytip(app, ui, &ma, "home.mergeCenter");
-            if m.clicked() {
-                act(app, "home.mergeCenter", json!({}));
-            }
-            egui::Popup::menu(&ma).show(|ui| {
-                menu_items(
-                    app,
-                    ui,
-                    &[
-                        ("Merge & Center", "home.mergeCenter", json!({})),
-                        ("Merge Across", "home.mergeAcross", json!({})),
-                        ("Merge Cells", "home.mergeCells", json!({})),
-                        ("Unmerge Cells", "home.unmergeCells", json!({})),
-                    ],
-                );
-            });
         });
-        format_launcher(app, ui, top, "Alignment", "Format Cell Alignment…");
     });
-    groups.next(ui, "Alignment");
+    // Wrap and Merge share a column, so their icons and labels start on the same two lines.
+    column_separator(ui);
+    ui.vertical(|ui| {
+        let gap = super::controls::begin_two_rows(ui, 23.0);
+        let wrap = small_toggle_button(ui, Icon::Wrap, "Wrap Text", "Wrap Text", st.align.wrap);
+        control_keytip(app, ui, &wrap, "home.wrapText");
+        if wrap.clicked() {
+            act(app, "home.wrapText", json!({}));
+        }
+        ui.add_space(gap);
+        let (m, ma) = small_split_button(ui, Icon::Merge, "Merge & Center", "Merge & Center");
+        control_keytip(app, ui, &ma, "home.mergeCenter");
+        if m.clicked() {
+            act(app, "home.mergeCenter", json!({}));
+        }
+        egui::Popup::menu(&ma).show(|ui| {
+            menu_items(
+                app,
+                ui,
+                &[
+                    ("Merge & Center", "home.mergeCenter", json!({})),
+                    ("Merge Across", "home.mergeAcross", json!({})),
+                    ("Merge Cells", "home.mergeCells", json!({})),
+                    ("Unmerge Cells", "home.unmergeCells", json!({})),
+                ],
+            );
+        });
+    });
+    if groups.next_with_launcher(ui, "Alignment", app.ui.language.tr("Format Cell Alignment…")) {
+        app.open_dialog("formatCells", json!({"tab": "Alignment"}));
+    }
     // Number
     ui.vertical(|ui| {
-        let top = ui.next_widget_position().y;
         let gap = super::controls::begin_two_rows(ui, 24.0);
         number_combo(app, ui, &st);
         ui.add_space(gap);
@@ -358,30 +367,32 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                 items.push(("More Accounting Formats…", "dialog:formatCells", json!({"tab": "Number"})));
                 menu_items(app, ui, &items);
             });
-            let __k = icon_button(ui, Icon::Percent, t.text, "Percent Style", vec2(24.0, 23.0));
+            let __k = icon_button(ui, Icon::Percent, t.text, "Percent Style", vec2(24.0, 24.0));
             control_keytip(app, ui, &__k, "home.percent");
             if __k.clicked() {
                 act(app, "home.percent", json!({}));
             }
-            let __k = icon_button(ui, Icon::Comma, t.text, "Comma Style", vec2(24.0, 23.0));
+            let __k = icon_button(ui, Icon::Comma, t.text, "Comma Style", vec2(24.0, 24.0));
             control_keytip(app, ui, &__k, "home.comma");
             if __k.clicked() {
                 act(app, "home.comma", json!({}));
             }
-            let __k = icon_button(ui, Icon::DecInc, t.text, "Increase Decimal", vec2(26.0, 23.0));
+            row_separator(ui);
+            let __k = icon_button(ui, Icon::DecInc, t.text, "Increase Decimal", vec2(24.0, 24.0));
             control_keytip(app, ui, &__k, "home.increaseDecimal");
             if __k.clicked() {
                 act(app, "home.increaseDecimal", json!({}));
             }
-            let __k = icon_button(ui, Icon::DecDec, t.text, "Decrease Decimal", vec2(26.0, 23.0));
+            let __k = icon_button(ui, Icon::DecDec, t.text, "Decrease Decimal", vec2(24.0, 24.0));
             control_keytip(app, ui, &__k, "home.decreaseDecimal");
             if __k.clicked() {
                 act(app, "home.decreaseDecimal", json!({}));
             }
         });
-        format_launcher(app, ui, top, "Number", "More Number Formats…");
     });
-    groups.next(ui, "Number");
+    if groups.next_with_launcher(ui, "Number", app.ui.language.tr("More Number Formats…")) {
+        app.open_dialog("formatCells", json!({"tab": "Number"}));
+    }
     // Styles
     let cf = big_button(ui, Icon::CondFormat, "Conditional\nFormatting", "Conditional Formatting", true);
     anchor_keytip(app, ui, &cf, &["home.conditionalFormat", "home.manageRules", "home.clearRules"]);
@@ -494,14 +505,12 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     groups.next(ui, "Cells");
     // Editing
     ui.vertical(|ui| {
-        ui.horizontal(|ui| {
-            let (s, sa) = split_button(ui, Icon::Sum, None, "AutoSum");
-            control_keytip(app, ui, &sa, "formulas.autoSum");
-            if s {
-                act(app, "formulas.autoSum", json!({}));
-            }
-            egui::Popup::menu(&sa).show(|ui| crate::function_library::auto_sum_menu(app, ui));
-        });
+        let (s, sa) = small_split_button(ui, Icon::Sum, "", "AutoSum");
+        control_keytip(app, ui, &sa, "formulas.autoSum");
+        if s.clicked() {
+            act(app, "formulas.autoSum", json!({}));
+        }
+        egui::Popup::menu(&sa).show(|ui| crate::function_library::auto_sum_menu(app, ui));
         let fill = small_button(ui, Icon::FillDown, "", "Fill", true);
         for sequence in keytip_table::group_extension(
             app.keytips.prefix().unwrap_or_default(),
@@ -594,21 +603,17 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     groups.finish(ui, "Editing");
 }
 
-fn format_launcher(app: &mut SheetApp, ui: &mut Ui, top: f32, tab: &str, label: &str) {
-    let rect = Rect::from_min_size(egui::pos2(ui.min_rect().right(), top + 48.0), vec2(24.0, 24.0));
-    let lang = app.ui.language;
-    let label = if tab == "Font" { format!("{} — {}", lang.tr("Format Cells…"), lang.tr("Font")) } else { lang.tr(label).to_string() };
-    let button = ui.put(rect, egui::Button::new("↘").min_size(rect.size()).frame(false)).on_hover_text(&label);
-    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &label));
-    if button.clicked() {
-        app.open_dialog("formatCells", json!({"tab": tab}));
-    }
+/// A ribbon combo's field: its value at the left edge and a dropdown arrow at the right.
+fn combo_field(ui: &mut Ui, width: f32, value: &str) -> egui::Response {
+    let color = Tokens::get(ui.ctx()).text_dim;
+    let arrow = egui::Atom::paint(vec2(10.0, 10.0), move |ui, args| crate::icons::paint(ui.painter(), args.rect, Icon::Chevron, color));
+    let text = egui::RichText::new(value).font(theme::ui_font(RIBBON_LABEL_SIZE));
+    ui.add_sized([width, 24.0], egui::Button::new(text).truncate().right_text(arrow))
 }
 
 fn font_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
     let name = st.font.name.clone();
-    // The trailing grow atom left-aligns the existing label inside the button.
-    let resp = ui.add_sized([150.0, 24.0], egui::Button::new(egui::RichText::new(&name).font(theme::ui_font(RIBBON_LABEL_SIZE))).right_text(()));
+    let resp = combo_field(ui, 150.0, &name);
     control_keytip(app, ui, &resp, "home.fontName");
     let forced = invoke(app, "home.fontName");
     let families = crate::fonts::families();
@@ -691,7 +696,9 @@ fn size_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
         ui.data_mut(|d| d.remove::<String>(draft));
     }
     let mut arrow_ui = ui.new_child(egui::UiBuilder::new().max_rect(arrow_rect));
-    let arrow = icon_button(&mut arrow_ui, Icon::Chevron, t.text_dim, "Font Size", arrow_rect.size());
+    // The hit area fills the field's end; the arrow in it is as small as the other combos'.
+    let arrow = icon_button(&mut arrow_ui, Icon::Chevron, egui::Color32::TRANSPARENT, "Font Size", arrow_rect.size());
+    crate::icons::paint(ui.painter(), Rect::from_center_size(arrow_rect.center(), vec2(10.0, 10.0)), Icon::Chevron, t.text_dim);
     let visuals = ui.style().visuals.clone();
     let looks = if resp.has_focus() || ui.rect_contains_pointer(frame) { &visuals.widgets.hovered } else { &visuals.widgets.inactive };
     let stroke = if resp.has_focus() { visuals.selection.stroke } else { looks.bg_stroke };
@@ -713,7 +720,7 @@ fn number_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
     let current = format!("{kind:?}");
     let lang = app.ui.language;
     let sample = app.session.active().and_then(|d| d.wb.active().map(|sh| sh.value(d.selection.active))).unwrap_or_default();
-    let resp = ui.add_sized([150.0, 24.0], egui::Button::new(egui::RichText::new(lang.tr(&current)).font(theme::ui_font(RIBBON_LABEL_SIZE))));
+    let resp = combo_field(ui, 150.0, lang.tr(&current));
     control_keytip(app, ui, &resp, "home.numberFormat");
     let forced = invoke(app, "home.numberFormat");
     let names = ["General", "Number", "Currency", "Accounting", "Short Date", "Long Date", "Time", "Percentage", "Fraction", "Scientific", "Text"];

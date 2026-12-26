@@ -59,6 +59,29 @@ fn home_group_captions_follow_the_language_in_the_same_footer() {
     assert!((after.visible_height - before.visible_height).abs() < 0.5);
     assert!((after.content_height - before.content_height).abs() < 0.5);
 }
+
+#[test]
+fn wrap_and_merge_start_on_the_same_line_and_beside_the_other_alignment_buttons() {
+    let h = app_at(1600.0, "Home");
+    let wrap = h.get_by_label("Wrap Text").rect();
+    let merge = h.get_by_label("Merge & Center").rect();
+    assert!((wrap.left() - merge.left()).abs() < 0.5, "{wrap:?} {merge:?}");
+    assert!(wrap.bottom() < merge.top());
+    assert!(h.get_by_label("Orientation").rect().right() < wrap.left());
+}
+
+#[test]
+fn dialog_buttons_sit_on_the_caption_line_without_covering_controls_or_captions() {
+    let h = app_at(1600.0, "Home");
+    for (caption, button) in [("Font", "Format Cells… — Font"), ("Alignment", "Format Cell Alignment…"), ("Number", "More Number Formats…")] {
+        let text = h.get_by_value(caption).rect();
+        let button = h.get_by_label(button).rect();
+        assert!((button.center().y - text.center().y).abs() < 0.5, "{caption}: on the caption line");
+        assert!(button.left() > text.right(), "{caption}: after the caption");
+        assert!(button.top() > h.get_by_label("Merge & Center").rect().bottom(), "{caption}: below the controls");
+    }
+}
+
 #[test]
 fn an_overflowing_tab_shows_scroll_arrows_that_scroll() {
     let mut h = app_at(700.0, "Home");

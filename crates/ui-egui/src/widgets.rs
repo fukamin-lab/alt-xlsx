@@ -155,6 +155,9 @@ pub fn big_split_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str) -> (Res
 }
 
 pub(crate) const RIBBON_LABEL_SIZE: f32 = 12.0;
+/// Width of a small button's dropdown arrow, the same with and without a default action, so arrows
+/// in one column line up.
+const SMALL_ARROW_W: f32 = 14.0;
 const BIG_LINE_STEP: f32 = 15.0;
 const BIG_ARROW: f32 = 10.0;
 const BIG_ARROW_SPACE: f32 = 4.0 + BIG_ARROW;
@@ -197,7 +200,7 @@ pub fn small_button_accent(ui: &mut Ui, icon: Icon, accent: Option<Color32>, lab
     let font = theme::ui_font(RIBBON_LABEL_SIZE);
     let label = tr(ui, label);
     let tw = if label.is_empty() { 0.0 } else { ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 6.0 };
-    let w = 24.0 + tw + if dropdown { 12.0 } else { 0.0 };
+    let w = 24.0 + tw + if dropdown { SMALL_ARROW_W } else { 0.0 };
     let (rect, resp) = ui.allocate_exact_size(vec2(w, 23.0), Sense::click());
     if resp.is_pointer_button_down_on() {
         ui.painter().rect_filled(rect, 4.0, t.pressed);
@@ -258,7 +261,9 @@ pub fn split_button(ui: &mut Ui, icon: Icon, accent: Option<Color32>, tip: &str)
         ui.painter().rect_filled(rect, 4.0, t.hover);
         ui.painter().line_segment([pos2(main.right(), rect.top() + 3.0), pos2(main.right(), rect.bottom() - 3.0)], Stroke::new(1.0, t.separator));
     }
-    icons::paint(ui.painter(), Rect::from_center_size(main.center() - vec2(0.0, 2.0), vec2(16.0, 16.0)), icon, t.text);
+    // Only an icon with a colour bar below it moves up; the others stay level with their neighbours.
+    let lift = if accent.is_some() { 2.0 } else { 0.0 };
+    icons::paint(ui.painter(), Rect::from_center_size(main.center() - vec2(0.0, lift), vec2(16.0, 16.0)), icon, t.text);
     if let Some(c) = accent {
         ui.painter().rect_filled(Rect::from_min_size(pos2(main.left() + 4.0, main.bottom() - 5.0), vec2(17.0, 3.0)), 0.0, c);
     }
@@ -272,13 +277,14 @@ pub fn small_split_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str) -> (R
     let t = Tokens::get(ui.ctx());
     let font = theme::ui_font(RIBBON_LABEL_SIZE);
     let label = tr(ui, label);
-    let tw = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 6.0;
-    let (rect, _) = ui.allocate_exact_size(vec2(24.0 + tw + 14.0, 23.0), Sense::hover());
+    let tw = if label.is_empty() { 0.0 } else { ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 6.0 };
+    let (rect, _) = ui.allocate_exact_size(vec2(24.0 + tw + SMALL_ARROW_W, 23.0), Sense::hover());
     let main = Rect::from_min_size(rect.min, vec2(24.0 + tw, rect.height()));
     let arrow = Rect::from_min_max(pos2(main.right(), rect.top()), rect.max);
     let m = ui.interact(main, ui.scope_id().with((tip, "main")), Sense::click());
     let a = ui.interact(arrow, ui.scope_id().with((tip, "arrow")), Sense::click());
-    let name = label.replace('\n', " ");
+    // The accessible name is the label, or the tooltip for an icon-only button.
+    let name = if label.is_empty() { tr(ui, tip) } else { label }.replace('\n', " ");
     let enabled = ui.is_enabled();
     m.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &name));
     let options = i18n::current(ui.ctx()).tr_fill("{name} options", &[("name", &name)]);

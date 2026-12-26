@@ -107,7 +107,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     switch_windows(app, ui);
     groups.next(ui, "Window");
     ui.vertical(|ui| {
-        let label_response = ui.label(lang.tr("Display theme"));
+        let label_response = ui.label(egui::RichText::new(lang.tr("Display theme")).font(theme::ui_font(RIBBON_LABEL_SIZE)).color(t.text_dim));
         let mode = app.ui.theme_mode();
         let label = match mode {
             "system" => "System",
@@ -115,7 +115,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
             _ => "Light",
         };
         egui::ComboBox::from_id_salt("display_theme")
-            .selected_text(lang.tr(label))
+            .selected_text(egui::RichText::new(lang.tr(label)).font(theme::ui_font(RIBBON_LABEL_SIZE)))
             .width(88.0)
             .show_ui(ui, |ui| {
                 for (value, label) in [("system", "System"), ("light", "Light"), ("dark", "Dark")] {
@@ -134,11 +134,9 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     });
     // Interface size (issue #230): scales the whole window on top of the desktop's scale.
     ui.vertical(|ui| {
-        let gap = super::controls::begin_two_rows(ui, 18.0);
         let label = ui.label(egui::RichText::new(lang.tr("Interface size")).font(theme::ui_font(RIBBON_LABEL_SIZE)).color(t.text_dim));
         let current = app.ui.interface_scale;
         let text = |v: u16| if v == 100 { lang.tr("Auto").to_string() } else { format!("{v}%") };
-        ui.add_space(gap);
         egui::ComboBox::from_id_salt("ui_interface_size")
             .width(120.0)
             .selected_text(egui::RichText::new(text(current)).font(theme::ui_font(RIBBON_LABEL_SIZE)))
@@ -155,9 +153,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     // Interface language: settings live in the View tab, like Excel's Options. The label follows
     // the current language so it stays readable; the choices are always shown in their own script.
     ui.vertical(|ui| {
-        let gap = super::controls::begin_two_rows(ui, 18.0);
         let label = ui.label(egui::RichText::new(lang.tr("Interface language")).font(theme::ui_font(RIBBON_LABEL_SIZE)).color(t.text_dim));
-        ui.add_space(gap);
         egui::ComboBox::from_id_salt("ui_language")
             .width(120.0)
             .selected_text(egui::RichText::new(lang.name()).font(theme::ui_font(RIBBON_LABEL_SIZE)))

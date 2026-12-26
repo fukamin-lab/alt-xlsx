@@ -1,4 +1,4 @@
-use super::{Rect, Sense, SheetApp, Stroke, StrokeKind, Style, Tokens, Ui, keytip_table, pos2, theme, vec2};
+use super::{Icon, Rect, Sense, SheetApp, Stroke, StrokeKind, Style, Tokens, Ui, icons, keytip_table, pos2, theme, vec2};
 
 /// Centre two rows in the 72-point group with their centres 32 points apart.
 /// Return the extra gap to add between them. Changing item_spacing would also
@@ -8,47 +8,112 @@ pub(super) fn begin_two_rows(ui: &mut Ui, row_height: f32) -> f32 {
     32.0 - row_height - ui.spacing().item_spacing.y
 }
 
-/// Paints captions in the card's existing bottom margin without allocating a row.
+/// Height of one row of 24-point controls, and of the short line between two sets of them.
+const ROW_LINE_H: f32 = 24.0;
+/// Two such rows with their centres 32 points apart, plus a little above and below.
+const COLUMN_LINE_H: f32 = 62.0;
+
+/// A short vertical line between related sets of controls inside one row.
+pub(super) fn row_separator(ui: &mut Ui) {
+    inner_separator(ui, 5.0, ROW_LINE_H);
+}
+
+/// A vertical line between two columns of a group. It spans both rows but stays shorter than the
+/// line between groups.
+pub(super) fn column_separator(ui: &mut Ui) {
+    inner_separator(ui, 9.0, COLUMN_LINE_H);
+}
+
+fn inner_separator(ui: &mut Ui, width: f32, line: f32) {
+    let height = if line > ROW_LINE_H { 72.0 } else { line };
+    let (r, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+    let color = Tokens::get(ui.ctx()).separator;
+    ui.painter().vline(r.center().x, r.center().y - line / 2.0..=r.center().y + line / 2.0, Stroke::new(1.0, color));
+}
+
+/// Paints captions, and the buttons that open a group's dialog, in the card's footer below the
+/// controls without allocating a row.
 pub(crate) struct RibbonGroups {
     left: f32,
-    caption_y: f32,
+    top: f32,
 }
+
+/// From the top of a group's controls to the middle of its caption.
+const CAPTION_Y: f32 = 83.0;
+const CAPTION_SIZE: f32 = 11.0;
+const LAUNCHER: egui::Vec2 = vec2(20.0, 18.0);
 
 impl RibbonGroups {
     pub(crate) fn new(ui: &Ui) -> Self {
         let start = ui.cursor().min;
-        // Controls get 72 points from this origin. The card ends 82 points below it.
-        Self { left: start.x, caption_y: start.y + 76.5 }
+        // Controls get 72 points from this origin. The card ends 94 points below it.
+        Self { left: start.x, top: start.y }
     }
 
     pub(crate) fn next(&mut self, ui: &mut Ui, key: &str) {
-        self.finish(ui, key);
+        self.caption(ui, key, 0.0);
+        self.separator(ui);
+    }
+
+    /// Like [`Self::next`], with a button at the footer's right end that opens the group's dialog.
+    /// `name` is its translated accessible name and tooltip. Returns whether it was clicked.
+    pub(crate) fn next_with_launcher(&mut self, ui: &mut Ui, key: &str, name: &str) -> bool {
+        self.caption(ui, key, LAUNCHER.x);
+        // The button ends just before the group's line, past the controls' own right edge.
+        let center = pos2(ui.min_rect().right() + 6.0 - LAUNCHER.x / 2.0, self.top + CAPTION_Y);
+        let mut footer = ui.new_child(egui::UiBuilder::new().id_salt(("ribbon_launcher", key)).max_rect(Rect::from_center_size(center, LAUNCHER)));
+        footer.set_clip_rect(self.footer_clip(ui));
+        let (rect, button) = footer.allocate_exact_size(LAUNCHER, Sense::click());
         let t = Tokens::get(ui.ctx());
-        let (r, _) = ui.allocate_exact_size(vec2(13.0, 72.0), Sense::hover());
-        ui.painter().line_segment([pos2(r.center().x, r.top() + 6.0), pos2(r.center().x, r.bottom() - 6.0)], Stroke::new(1.0, t.separator));
-        self.left = ui.cursor().left();
+        if button.is_pointer_button_down_on() {
+            footer.painter().rect_filled(rect, 3.0, t.pressed);
+        } else if button.hovered() || button.has_focus() {
+            footer.painter().rect_filled(rect, 3.0, t.hover);
+        }
+        icons::paint(footer.painter(), Rect::from_center_size(rect.center(), vec2(12.0, 12.0)), Icon::Launcher, t.text_dim);
+        let enabled = ui.is_enabled();
+        button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
+        let clicked = button.on_hover_text(name).clicked();
+        self.separator(ui);
+        clicked
     }
 
     pub(crate) fn finish(&self, ui: &mut Ui, key: &str) {
+        self.caption(ui, key, 0.0);
+    }
+
+    /// The line between two groups, nearly as tall as the card.
+    fn separator(&mut self, ui: &mut Ui) {
+        let color = Tokens::get(ui.ctx()).separator;
+        let (r, _) = ui.allocate_exact_size(vec2(13.0, 72.0), Sense::hover());
+        let painter = ui.painter().with_clip_rect(self.footer_clip(ui));
+        painter.vline(r.center().x, self.top..=self.top + CAPTION_Y + 5.0, Stroke::new(1.0, color));
+        self.left = ui.cursor().left();
+    }
+
+    /// The scroll area clips on both axes. Keep its horizontal clip while drawing into the card's
+    /// footer below the controls.
+    fn footer_clip(&self, ui: &Ui) -> Rect {
+        let mut clip = ui.clip_rect();
+        clip.max.y = self.top + CAPTION_Y + LAUNCHER.y / 2.0;
+        clip
+    }
+
+    /// `side` is the width kept free on each side of the centred caption.
+    fn caption(&self, ui: &mut Ui, key: &str, side: f32) {
         let label = crate::i18n::current(ui.ctx()).tr(key);
         let color = Tokens::get(ui.ctx()).text_dim;
-        let galley = ui.painter().layout_no_wrap(label.to_owned(), theme::ui_font(9.0), color);
+        let galley = ui.painter().layout_no_wrap(label.to_owned(), theme::ui_font(CAPTION_SIZE), color);
         let mut right = ui.min_rect().right();
-        let extra = galley.size().x + 4.0 - (right - self.left);
+        let extra = galley.size().x + 4.0 + 2.0 * side - (right - self.left);
         if extra > 0.0 {
             ui.add_space(extra);
             right = ui.min_rect().right();
         }
-        let rect = Rect::from_center_size(pos2((self.left + right) / 2.0, self.caption_y), galley.size());
+        let rect = Rect::from_center_size(pos2((self.left + right) / 2.0, self.top + CAPTION_Y), galley.size());
         let response = ui.interact(rect, ui.scope_id().with(("ribbon_group", key)), Sense::hover());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, label));
-        // The scroll area clips on both axes. Keep its horizontal clip while painting
-        // into the card's footer below the controls.
-        let mut painter = ui.painter().clone();
-        let mut clip = painter.clip_rect();
-        clip.max.y = self.caption_y + 5.5;
-        painter.set_clip_rect(clip);
-        painter.galley(rect.min, galley, color);
+        ui.painter().with_clip_rect(self.footer_clip(ui)).galley(rect.min, galley, color);
     }
 }
 

@@ -79,6 +79,8 @@ pub enum Icon {
     Home,
     More,
     Chevron,
+    /// Opens a ribbon group's dialog: an arrow into the corner of a window.
+    Launcher,
     ChevronUp,
     Close,
     Check,
@@ -347,14 +349,14 @@ fn paint_with(p: &Painter, rect: Rect, icon: Icon, c: Color32, pal: &Palette) {
             g.stroke(&[(8.0, 6.0), (8.0, 8.5), (5.0, 8.5), (5.0, 10.0)], c);
             g.rect(4.0, 10.0, 2.0, 4.5, Some(c), None);
         }
-        Icon::Bold => g.text(8.0, 8.5, "B", 12.0, c, (true, false)),
-        Icon::Italic => g.text(8.0, 8.5, "I", 12.0, c, (false, true)),
+        Icon::Bold => g.text(8.0, 8.5, "B", 14.0, c, (true, false)),
+        Icon::Italic => g.text(8.0, 8.5, "I", 14.0, c, (false, true)),
         Icon::Underline => {
-            g.text(8.0, 7.5, "U", 11.0, c, (false, false));
+            g.text(8.0, 7.5, "U", 13.0, c, (false, false));
             g.stroke(&[(4.0, 14.0), (12.0, 14.0)], c);
         }
         Icon::Strike => {
-            g.text(8.0, 8.0, "ab", 10.0, c, (false, false));
+            g.text(8.0, 8.0, "ab", 11.5, c, (false, false));
             g.stroke(&[(2.5, 8.5), (13.5, 8.5)], c);
         }
         Icon::Borders | Icon::BorderAll => {
@@ -389,7 +391,7 @@ fn paint_with(p: &Painter, rect: Rect, icon: Icon, c: Color32, pal: &Palette) {
             g.circle(13.5, 10.0, 1.2, Some(c), None);
         }
         Icon::FontColor => {
-            g.text(8.0, 7.0, "A", 11.0, c, (false, false));
+            g.text(8.0, 7.0, "A", 13.0, c, (false, false));
         }
         Icon::AlignTop
         | Icon::AlignMiddle
@@ -424,18 +426,18 @@ fn paint_with(p: &Painter, rect: Rect, icon: Icon, c: Color32, pal: &Palette) {
             g.poly(&[(3.0, 8.0), (5.5, 6.5), (5.5, 9.5)], blue);
             g.poly(&[(13.0, 8.0), (10.5, 6.5), (10.5, 9.5)], blue);
         }
-        Icon::Currency => g.text(8.0, 8.5, "$", 12.0, c, (false, false)),
-        Icon::Percent => g.text(8.0, 8.5, "%", 11.0, c, (false, false)),
-        Icon::Comma => g.text(8.0, 7.0, ",", 14.0, c, (true, false)),
+        Icon::Currency => g.text(8.0, 8.5, "$", 14.0, c, (false, false)),
+        Icon::Percent => g.text(8.0, 8.5, "%", 14.0, c, (false, false)),
+        Icon::Comma => g.text(8.0, 7.0, ",", 17.0, c, (true, false)),
         Icon::DecInc => {
-            g.text(5.0, 5.0, ".0", 6.5, c, (false, false));
-            g.text(10.0, 11.0, ".00", 6.5, c, (false, false));
+            g.text(5.0, 5.0, ".0", 7.5, c, (false, false));
+            g.text(10.5, 11.5, ".00", 7.5, c, (false, false));
             g.stroke(&[(2.0, 12.0), (5.0, 12.0)], blue);
             g.poly(&[(1.0, 12.0), (2.8, 10.6), (2.8, 13.4)], blue);
         }
         Icon::DecDec => {
-            g.text(6.0, 5.0, ".00", 6.5, c, (false, false));
-            g.text(11.0, 11.0, ".0", 6.5, c, (false, false));
+            g.text(6.0, 5.0, ".00", 7.5, c, (false, false));
+            g.text(11.5, 11.5, ".0", 7.5, c, (false, false));
             g.stroke(&[(2.0, 12.0), (5.5, 12.0)], blue);
             g.poly(&[(7.0, 12.0), (5.2, 10.6), (5.2, 13.4)], blue);
         }
@@ -478,7 +480,7 @@ fn paint_with(p: &Painter, rect: Rect, icon: Icon, c: Color32, pal: &Palette) {
                 }
             }
         }
-        Icon::Sum => g.text(8.0, 8.0, "Σ", 13.0, c, (false, false)),
+        Icon::Sum => g.text(8.0, 8.0, "Σ", 15.0, c, (false, false)),
         Icon::FillDown => {
             g.rect(4.0, 2.0, 8.0, 12.0, Some(paper), Some(light));
             g.stroke(&[(8.0, 4.0), (8.0, 11.0)], blue);
@@ -531,6 +533,11 @@ fn paint_with(p: &Painter, rect: Rect, icon: Icon, c: Color32, pal: &Palette) {
             }
         }
         Icon::Chevron => g.line(&[(4.5, 6.5), (8.0, 10.0), (11.5, 6.5)], c, 1.2),
+        Icon::Launcher => {
+            g.stroke(&[(2.5, 9.0), (2.5, 2.5), (9.0, 2.5)], c);
+            g.stroke(&[(6.0, 6.0), (13.0, 13.0)], c);
+            g.stroke(&[(13.0, 7.5), (13.0, 13.0), (7.5, 13.0)], c);
+        }
         Icon::ChevronUp => g.line(&[(4.5, 10.0), (8.0, 6.5), (11.5, 10.0)], c, 1.2),
         Icon::Left => g.line(&[(10.0, 4.0), (6.0, 8.0), (10.0, 12.0)], c, 1.2),
         Icon::Right => g.line(&[(6.0, 4.0), (10.0, 8.0), (6.0, 12.0)], c, 1.2),
