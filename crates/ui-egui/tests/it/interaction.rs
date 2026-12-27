@@ -585,7 +585,7 @@ fn renders_every_ribbon_tab_without_panicking() {
 #[test]
 /// Language commands are listed and every available locale renders and persists; CJK locales are omitted when craft fonts are absent.
 fn language_switch_renders_the_ribbon_and_persists() {
-    let mut h = harness(blank());
+    let mut h = crate::support::multilingual_harness(blank(), Default::default());
     // English by default whatever the host's locale: only the desktop app reads the system language.
     assert_eq!(h.state().ui.language, Language::En);
     // The language commands are listed with the other UI commands.
@@ -1554,7 +1554,7 @@ fn column_autocomplete_folds_case_beyond_ascii() {
     let mut s = blank();
     s.execute("range.setValues", json!({"range": "A1", "values": [["Ébène"], ["Ébano"], ["ébano"], ["STRAẞENBAHN"]]})).unwrap();
     s.execute("selection.set", json!({"cell": "A5"})).unwrap();
-    let mut h = harness(s);
+    let mut h = crate::support::multilingual_harness(s, Default::default());
     text(&mut h, "éba");
     assert_eq!(completion(&h), ("éba".into(), Some("ébano".into())), "Ébano and ébano are one entry, Ébène doesn't match");
     h.state_mut().cancel_edit();

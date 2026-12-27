@@ -488,20 +488,29 @@ fn hostile_form_controls_are_capped_and_repaired() {
 #[test]
 #[allow(clippy::disallowed_methods)] // a native-only timing test: the clock is read off wasm
 fn many_listed_controls_read_in_linear_time() {
-    let mut wb = Workbook::default();
-    if let Some(sh) = wb.sheet_mut(0) {
-        for i in 0..10_000u32 {
+    fn timed_read(count: u32) -> std::time::Duration {
+        let mut wb = Workbook::default();
+        let sh = wb.sheet_mut(0).unwrap();
+        for i in 0..count {
             let a = anchor(&format!("B{}", i + 1), 60.0, 18.0);
             sh.controls.push(FormControl { id: i + 1, kind: ControlKind::Spin, anchor: a, ..Default::default() });
         }
+        let bytes = write_xlsx(&wb).unwrap();
+        let start = std::time::Instant::now();
+        let (back, _) = read_xlsx(&bytes).unwrap();
+        let elapsed = start.elapsed();
+        let controls = &back.sheet(0).unwrap().controls;
+        assert_eq!(controls.len(), count as usize);
+        assert!(controls.iter().enumerate().all(|(i, c)| c.anchor.cell == CellRef::new(i as u32, 1)));
+        elapsed
     }
-    let bytes = write_xlsx(&wb).unwrap();
-    let t0 = std::time::Instant::now();
-    let (back, _) = read_xlsx(&bytes).unwrap();
-    let took = t0.elapsed();
-    assert_eq!(back.sheet(0).unwrap().controls.len(), 10_000);
-    // About 0.4 s here; scanning every shape for every control took over 8 s.
-    assert!(took < std::time::Duration::from_secs(3), "{took:?}");
+    // Five times the data costs roughly 5x with the index and 25x with a nested scan.
+    // Bracket the large read to account for changing CPU load during the workspace suite.
+    let before = timed_read(2_000);
+    let large = timed_read(10_000);
+    let after = timed_read(2_000);
+    let small = (before + after) / 2;
+    assert!(large < small * 12, "2k: {before:?}, {after:?}; 10k: {large:?}");
 }
 
 /// The sheet relates each control properties part with the relationship type MS-XLSX defines and

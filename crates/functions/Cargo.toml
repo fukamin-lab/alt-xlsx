@@ -9,5 +9,6 @@ description = "Alt-Xlsx worksheet function library: math, statistics, text, date
 workspace = true
 
 [dependencies]
+libm = "0.2.16"
 alt-xlsx-core = { workspace = true }
 regex = { workspace = true }

@@ -2,10 +2,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use alt_xlsx_engine::{Session, core::CellRef, core::Value};
 use alt_xlsx_ui_egui::i18n::Language;
 use alt_xlsx_ui_egui::{Services, SheetApp};
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 
 fn harness(services: Services) -> egui_kittest::Harness<'static, SheetApp> {
     crate::support::services_harness(services, 4)
@@ -795,13 +795,16 @@ fn save_a_copy_with_a_bare_name_asks_where_to_save_it() {
     std::fs::create_dir_all(&dir).unwrap();
     let asked = Arc::new(Mutex::new(Vec::<String>::new()));
     let (capture, target) = (asked.clone(), dir.clone());
-    let mut h = harness(Services {
-        pick_save: Some(Box::new(move |suggested| {
-            capture.lock().unwrap().push(suggested.to_string());
-            Some(target.join("Chosen.html").to_string_lossy().into_owned())
-        })),
-        ..Default::default()
-    });
+    let mut h = crate::support::multilingual_harness(
+        crate::support::blank_session(),
+        Services {
+            pick_save: Some(Box::new(move |suggested| {
+                capture.lock().unwrap().push(suggested.to_string());
+                Some(target.join("Chosen.html").to_string_lossy().into_owned())
+            })),
+            ..Default::default()
+        },
+    );
     h.state_mut().run("cell.set", serde_json::json!({"cell": "A1", "input": "42"})).unwrap();
     let save_copy = |h: &mut egui_kittest::Harness<'static, SheetApp>, path: &str| {
         h.state_mut().open_dialog("saveCopy", serde_json::json!({"format": "html"}));

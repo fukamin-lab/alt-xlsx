@@ -288,7 +288,13 @@ mod tests {
         assert!(!forbidden.exists());
 
         assert!(matches!(validate_and_prepare_root(Path::new("relative/profile"), &spec), Err(ProfileError::RelativeProfileRoot(_))));
-        assert!(matches!(validate_and_prepare_root(&tmp.path().join("a/../b"), &spec), Err(ProfileError::ParentTraversalInProfileRoot(_))));
+        // Joining onto a canonical Windows verbatim path normalizes away the parent component.
+        let mut raw = tmp.path().as_os_str().to_owned();
+        let sep = std::path::MAIN_SEPARATOR;
+        raw.push(format!("{sep}a{sep}..{sep}b"));
+        let traversal = Path::new(&raw);
+        assert!(traversal.components().any(|c| c == std::path::Component::ParentDir));
+        assert!(matches!(validate_and_prepare_root(traversal, &spec), Err(ProfileError::ParentTraversalInProfileRoot(_))));
     }
 
     #[test]

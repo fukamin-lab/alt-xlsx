@@ -280,7 +280,10 @@ im1!(imsqrt, |z: Cx| {
         x => (im / x).atan() + if im < 0.0 { -std::f64::consts::PI } else { std::f64::consts::PI },
     };
     let (half, root) = (theta / 2.0, z.abs().sqrt());
-    Ok(Cx::new(root * (half.cos() + HALF_PI_EXCESS * half.abs().sin()), root * half.sin()))
+    // The platform sine can round sin(PI/4) up by one ULP on Windows, changing
+    // the last digit of the Excel-compatible text returned for imaginary inputs.
+    let sin = libm::sin(half);
+    Ok(Cx::new(root * (half.cos() + HALF_PI_EXCESS * sin.abs()), root * sin))
 });
 im1!(imsin, |z: Cx| Ok(z.sin()));
 im1!(imcos, |z: Cx| Ok(z.cos()));

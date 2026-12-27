@@ -35,6 +35,40 @@ pub fn services_harness(services: Services, steps: usize) -> Harness {
     harness_with(builder().with_size(egui::vec2(1200.0, 800.0)), prepare(SheetApp::new(blank_session(), services)), steps)
 }
 
+/// Render native error messages and extended Latin text without starting
+/// the process-wide workbook font scanner in this parallel test binary.
+pub fn multilingual_harness(session: Session, services: Services) -> Harness {
+    let builder = egui_kittest::Harness::builder().with_context_setup(|ctx| {
+        alt_xlsx_ui_egui::framework::install_headless(ctx);
+        let mut fonts = alt_xlsx_ui_egui::theme::pinned_font_definitions();
+        if !alt_xlsx_ui_egui::theme::craft_fonts_loaded() {
+            // Append only fallback faces. The usual measurements and missing-glyph
+            // checks remain in force, including when these files are unavailable.
+            #[cfg(windows)]
+            let paths = {
+                let dir = std::path::PathBuf::from(std::env::var_os("WINDIR").unwrap()).join("Fonts");
+                [dir.join("segoeui.ttf"), dir.join("meiryo.ttc"), dir.join("arial.ttf")]
+            };
+            #[cfg(not(windows))]
+            let paths = [
+                std::path::PathBuf::from("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+                std::path::PathBuf::from("/System/Library/Fonts/Supplemental/Arial.ttf"),
+            ];
+            for path in paths {
+                let Ok(bytes) = std::fs::read(&path) else { continue };
+                let key = path.to_string_lossy().into_owned();
+                fonts.font_data.insert(key.clone(), std::sync::Arc::new(egui::FontData::from_owned(bytes)));
+                for chain in fonts.families.values_mut() {
+                    chain.push(key.clone());
+                }
+            }
+        }
+        craft_ui::fonts::load(ctx, fonts);
+        alt_xlsx_ui_egui::theme::apply(ctx, false);
+    });
+    harness_with(builder.with_size(egui::vec2(1200.0, 800.0)), prepare(SheetApp::new(session, services)), 4)
+}
+
 /// A harness around an already-prepared `app`, at the suite's usual 1200×800 size.
 pub fn app_harness(app: SheetApp, steps: usize) -> Harness {
     harness_with(builder().with_size(egui::vec2(1200.0, 800.0)), app, steps)

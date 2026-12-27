@@ -112,6 +112,11 @@ fn a_launch_whose_check_fails_runs_nothing() {
     // On macOS that is the second stage started without `sandbox-exec`; on Linux the launcher never
     // uses that flag, and the same refusal must hold.
     let canary = scratch("canary");
+    #[cfg(windows)]
+    let cmd = std::env::var("ComSpec").unwrap();
+    #[cfg(windows)]
+    let echo = cmd.as_str();
+    #[cfg(not(windows))]
     let echo = if Path::new("/bin/echo").exists() { "/bin/echo" } else { "/usr/bin/echo" };
     let probe = canary.join("allowed.txt").to_string_lossy().into_owned();
     // A dynamically linked `echo` needs the system's shared libraries and its loader.
@@ -127,7 +132,10 @@ fn a_launch_whose_check_fails_runs_nothing() {
     for lib in ["/lib", "/lib64", "/usr/lib", "/usr/lib64"].into_iter().filter(|d| Path::new(d).exists()) {
         launch.extend(["--exec".to_string(), lib.into()]);
     }
-    launch.extend(["--probe".to_string(), probe.clone(), "--".into(), echo.into(), "the program ran".into()]);
+    launch.extend(["--probe".to_string(), probe.clone(), "--".into(), echo.into()]);
+    #[cfg(windows)]
+    launch.extend(["/d".into(), "/c".into(), "echo".into()]);
+    launch.push("the program ran".into());
     let o = cli(&launch.iter().map(String::as_str).collect::<Vec<_>>());
     let out = text(&o);
     assert_eq!(o.status.code(), Some(97), "{out}");

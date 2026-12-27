@@ -495,6 +495,29 @@ fn show_edit<'t>(
         .show(ui)
 }
 
+/// epaint can place zero-width continuation characters of an RTL ligature
+/// at its right edge. The end cursor uses the last character's x coordinate.
+/// Keep the shaped mesh intact and adjust only the editor's private layout.
+fn editor_galley(mut galley: std::sync::Arc<egui::Galley>) -> std::sync::Arc<egui::Galley> {
+    use std::sync::Arc;
+
+    for i in 0..galley.rows.len() {
+        let Some(placed) = galley.rows.get(i) else { continue };
+        let glyphs = &placed.glyphs;
+        let Some(last) = glyphs.last().filter(|g| g.is_rtl() && g.advance_width == 0.0) else { continue };
+        let Some(lead) = glyphs.iter().rev().find(|g| g.advance_width != 0.0 || g.bidi_level != last.bidi_level) else { continue };
+        if lead.bidi_level == last.bidi_level && lead.pos.x < last.pos.x && (lead.pos.x + lead.advance_width - last.pos.x).abs() <= 1.0 {
+            let x = lead.pos.x;
+            let Some(placed) = Arc::make_mut(&mut galley).rows.get_mut(i) else { continue };
+            let row = Arc::make_mut(&mut placed.row);
+            for glyph in row.glyphs.iter_mut().rev().take_while(|g| g.advance_width == 0.0) {
+                glyph.pos.x = x;
+            }
+        }
+    }
+    galley
+}
+
 /// The text editor used in the cell and in the formula bar (they share `app.editor`). It shows
 /// `max_height` of text and scrolls beyond that, keeping the caret in view.
 pub fn editor_widget(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, font: FontId, multiline: bool, width: f32, max_height: f32) -> EditorInfo {
@@ -538,7 +561,7 @@ pub fn editor_widget(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, font: 
         }
         job.append(s.get(pos..).unwrap_or(""), 0.0, egui::TextFormat::simple(font2.clone(), cell_text_color));
         job.wrap.max_width = if multiline { wrap_width } else { f32::INFINITY };
-        ui.fonts_mut(|f| f.layout_job(job))
+        editor_galley(ui.fonts_mut(|f| f.layout_job(job)))
     };
     let chars_before = ed.text.chars().count();
     // A dialog opened over the edit (Paste Name) takes the keyboard until it closes, and the
