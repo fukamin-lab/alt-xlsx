@@ -1,9 +1,9 @@
 //! Form dialogs fit their content: OK and Cancel sit right under the last field, not halfway down
 //! a window stretched to the screen's height.
 
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 #[test]

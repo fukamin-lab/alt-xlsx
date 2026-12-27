@@ -1,9 +1,9 @@
 //! Touch input on the grid: one finger pans, a tap selects (issue #1907).
 
-use egui::{Event, Modifiers, PointerButton, TouchDeviceId, TouchId, TouchPhase};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Modifiers, PointerButton, TouchDeviceId, TouchId, TouchPhase};
 
 fn harness(session: Session) -> egui_kittest::Harness<'static, SheetApp> {
     crate::support::harness(session, 4)

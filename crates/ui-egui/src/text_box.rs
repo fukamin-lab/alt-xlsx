@@ -1,7 +1,7 @@
 //! In-place editing of a text box. The draft becomes one undoable engine command.
 
-use egui::{Color32, FontId, Key, Modifiers, Rect, TextEdit};
 use alt_xlsx_engine::{Mode, model::ShapeKind};
+use egui::{Color32, FontId, Key, Modifiers, Rect, TextEdit};
 use serde_json::json;
 
 use crate::{SheetApp, grid::Geo, theme};

@@ -1,10 +1,10 @@
 //! The context menus offer Insert Copied Cells while the clipboard holds a copy (#21).
 
-use egui::{Event, Modifiers, PointerButton, pos2};
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_ui_egui::{SheetApp, grid};
+use egui::{Event, Modifiers, PointerButton, pos2};
+use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

@@ -1,7 +1,7 @@
 //! Overflowing worksheet tabs, exercised through their actual painted geometry and input.
-use egui::{Event, Modifiers, PointerButton, Rect, Shape, pos2, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Modifiers, PointerButton, Rect, Shape, pos2, vec2};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

@@ -1,10 +1,10 @@
 //! Ctrl+Shift+= (or Ctrl with the numpad's +) and Ctrl+- on whole rows or columns insert or delete them at once, as in Excel;
 //! any other selection opens the Insert or Delete dialog.
 
-use egui::{Key, Modifiers};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Key, Modifiers};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

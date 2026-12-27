@@ -2,10 +2,10 @@
 //! Show Details) unless its Enable show details option is off; a label of the report still opens
 //! the cell for editing.
 
-use egui::{Event, Modifiers, PointerButton, Pos2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Event, Modifiers, PointerButton, Pos2};
 use serde_json::json;
 
 fn harness() -> egui_kittest::Harness<'static, SheetApp> {

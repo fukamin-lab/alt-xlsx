@@ -1,12 +1,12 @@
 //! A data validation alert over the cell editor answers Enter and Esc itself, and closing it
 //! puts the keyboard back in the entry so it can be fixed straight away.
 
-use egui::{Event, Key, Modifiers};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_ui_egui::SheetApp;
 use alt_xlsx_ui_egui::i18n::Language;
+use egui::{Event, Key, Modifiers};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

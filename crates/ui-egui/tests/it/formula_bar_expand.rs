@@ -1,9 +1,9 @@
 //! Ctrl+Shift+U (Control+Shift+U in Excel for Mac) expands and collapses the formula bar.
 
-use egui::{Event, Key, Modifiers, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
 use alt_xlsx_ui_egui::keymap::{Shortcut, lookup};
+use egui::{Event, Key, Modifiers, vec2};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

@@ -24,5 +24,4 @@ impl SheetApp {
         }
         self.effective_dark = ctx.theme() == egui::Theme::Dark;
     }
-
 }

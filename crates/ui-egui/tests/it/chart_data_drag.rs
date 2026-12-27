@@ -2,9 +2,9 @@
 //! labels purple, values blue), and dragging a corner of the values outline changes what the
 //! chart plots, through real pointer input.
 
-use egui::{Event, Key, Modifiers, PointerButton, Pos2, Shape, vec2};
 use alt_xlsx_engine::core::RangeRef;
 use alt_xlsx_ui_egui::theme::Tokens;
+use egui::{Event, Key, Modifiers, PointerButton, Pos2, Shape, vec2};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, alt_xlsx_ui_egui::SheetApp>;

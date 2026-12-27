@@ -7,8 +7,8 @@ use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::{Arc, Mutex};
 
-use egui::TextureHandle;
 use alt_xlsx_engine::model::Image;
+use egui::TextureHandle;
 
 /// Larger pictures are not decoded: the header is read first, so nothing is allocated for them.
 const MAX_SIDE: u32 = 16_384;

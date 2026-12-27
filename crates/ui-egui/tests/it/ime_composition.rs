@@ -5,10 +5,10 @@
 //! on every frame it owns keyboard input, so the OS delivers `ImeEvent`s; a `Commit` opens the
 //! in-cell editor with the finished text. Plain ASCII keeps using `Event::Text` (no regression).
 
-use egui::{Event, ImeEvent};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, ImeEvent};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

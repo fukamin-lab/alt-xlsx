@@ -1,7 +1,7 @@
-use egui::accesskit::Role;
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::model::{ObjKind, ObjRef};
+use egui::accesskit::Role;
+use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 #[test]

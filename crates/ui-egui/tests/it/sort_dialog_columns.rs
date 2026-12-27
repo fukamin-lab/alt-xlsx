@@ -1,10 +1,10 @@
 //! #1906: the Sort dialog seeds "Sort by" from the active column instead of a
 //! free-text box stuck on "A", and the column list offers the region's columns.
 
-use egui::{Key, Modifiers};
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Key, Modifiers};
+use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

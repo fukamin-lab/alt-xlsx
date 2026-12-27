@@ -1,11 +1,11 @@
 //! The Go To dialog lists the named ranges of every sheet and the references entered before; a
 //! double-click on an entry goes there.
 
-use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
 use alt_xlsx_ui_egui::control::{Outcome, handle};
+use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
+use egui_kittest::kittest::Queryable;
 use serde_json::{Value as Json, json};
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

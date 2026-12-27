@@ -1,12 +1,12 @@
 //! A Table's header names and filter buttons stand in for the column letters while its header row
 //! is scrolled out of view and the active cell is inside it, as in Excel (#1423).
 
-use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, RangeRef};
 use alt_xlsx_engine::model::Sheet;
 use alt_xlsx_ui_egui::SheetApp;
 use alt_xlsx_ui_egui::grid::{Geo, heading_table, table_headings};
+use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

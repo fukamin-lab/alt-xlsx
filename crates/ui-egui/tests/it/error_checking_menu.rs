@@ -3,12 +3,12 @@
 //! starts in, and whose Circular References submenu lists a cell on each circular reference and
 //! selects the one picked, on its own sheet.
 
-use egui::{Event, Shape, pos2, vec2};
-use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
 use alt_xlsx_ui_egui::i18n::Language;
 use alt_xlsx_ui_egui::theme::Tokens;
+use egui::{Event, Shape, pos2, vec2};
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

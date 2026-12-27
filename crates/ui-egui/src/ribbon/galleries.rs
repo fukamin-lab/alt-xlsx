@@ -30,8 +30,8 @@ pub(super) fn table_gallery(app: &mut SheetApp, ui: &mut Ui, cmd: &str) {
 /// A style's gallery thumbnail: a 5x5 table (header row, banded rows) painted cell by cell from
 /// the same look the grid uses.
 pub(super) fn paint_table_swatch(ui: &Ui, r: Rect, wb: &alt_xlsx_engine::model::Workbook, style: &str) {
-    use egui::emath::GuiRounding;
     use alt_xlsx_engine::tables::{TableParts, cell_look, look};
+    use egui::emath::GuiRounding;
     let lk = look(style);
     let parts = TableParts { header_row: true, totals_row: false, banded_rows: true, banded_cols: false, first_col: false, last_col: false };
     let res = |c: alt_xlsx_engine::model::Color| c.resolve(&wb.theme).map(theme::color32);

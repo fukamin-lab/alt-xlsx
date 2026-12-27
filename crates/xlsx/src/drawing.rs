@@ -8,9 +8,9 @@
 
 use std::fmt::Write as _;
 
-use craft_xlsx::{Anchor as CraftAnchor, Drawing as CraftDrawing, Item as CraftItem, Marker as CraftMarker, Placement as CraftPlacement};
 use alt_xlsx_core::{CellRef, MAX_COLS, MAX_ROWS};
 use alt_xlsx_model::{Anchor, AnchorMode, Color, Image, Shape, ShapeFormat, ShapeKind, ShapeTextAlign, ShapeTextAnchor, Sheet, Theme};
+use craft_xlsx::{Anchor as CraftAnchor, Drawing as CraftDrawing, Item as CraftItem, Marker as CraftMarker, Placement as CraftPlacement};
 
 use crate::IoError;
 use crate::read::Ctx;

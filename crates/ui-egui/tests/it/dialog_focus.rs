@@ -1,11 +1,11 @@
 //! Form dialogs open ready to type, as in Excel: Alt+H, O, W then a number and Enter sets the
 //! column width without clicking into the field first.
 
-use egui::{Event, Key, vec2};
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Key, vec2};
+use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 fn harness() -> egui_kittest::Harness<'static, SheetApp> {

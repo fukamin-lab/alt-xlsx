@@ -2,9 +2,9 @@
 //! group is open on the document (an action that spans several calls is still running), both
 //! buttons are off, and a click neither runs the command nor raises its refusal.
 
-use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

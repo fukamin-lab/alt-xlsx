@@ -2,8 +2,8 @@
 
 use std::io::Cursor;
 
-use egui::{Shape, TextureId};
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Shape, TextureId};
 use serde_json::json;
 
 fn png(color: [u8; 4]) -> Vec<u8> {

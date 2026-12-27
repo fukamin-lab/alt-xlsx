@@ -10,10 +10,10 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use alt_xlsx_engine::file_access::AutomationRoots;
 use craft_automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
 use craft_automation::control::{ControlChannel, ControlRequest};
 use craft_ui::runtime::windows::WindowHost;
-use alt_xlsx_engine::file_access::AutomationRoots;
 
 /// The control method `alt-xlsx-cli mcp`'s `agent_folders` tool calls.
 pub const FOLDERS_METHOD: &str = "agent.folders";

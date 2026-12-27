@@ -1,9 +1,9 @@
 //! Committed ink is painted as the pen previews it, at any zoom.
 
-use egui::Shape;
-use egui::epaint::ColorMode;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::Shape;
+use egui::epaint::ColorMode;
 use serde_json::json;
 
 /// The colour of the ink stroke drawn from (40, 40) to (200, 40) sheet points, `width` points

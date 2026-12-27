@@ -1,9 +1,9 @@
 //! Ctrl+click on a hyperlink cell follows the link (#1198), like a plain click does.
 
-use egui::{Event, Modifiers, PointerButton, Pos2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Event, Modifiers, PointerButton, Pos2};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

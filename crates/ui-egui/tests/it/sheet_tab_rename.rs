@@ -1,9 +1,9 @@
 //! Renaming a sheet tab: the name field must let go of the keyboard when the user is done (#145).
 
-use egui::{Event, Key, Modifiers, PointerButton};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Event, Key, Modifiers, PointerButton};
 
 fn harness() -> egui_kittest::Harness<'static, SheetApp> {
     let mut s = Session::new();

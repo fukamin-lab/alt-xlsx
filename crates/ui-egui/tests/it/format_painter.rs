@@ -1,12 +1,12 @@
 //! Format Painter through the real ribbon button and a click on the grid.
 
-use egui::accesskit::Toggled;
-use egui::{Event, Modifiers, PointerButton, Pos2};
-use egui_kittest::kittest::{NodeT, Queryable};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_engine::model::Style;
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::accesskit::Toggled;
+use egui::{Event, Modifiers, PointerButton, Pos2};
+use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

@@ -1,8 +1,8 @@
 //! Ctrl+wheel zoom steps along a ladder of percentages that always comes back to 100%.
 
-use egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, TouchPhase, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, TouchPhase, vec2};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

@@ -1,10 +1,10 @@
 //! The Format Chart Area pane's Chart Type section changes the chart's type and marks the current one.
 
-use egui::accesskit::{Role, Toggled};
-use egui_kittest::kittest::{NodeT, Queryable};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::model::ChartKind;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::accesskit::{Role, Toggled};
+use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

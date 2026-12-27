@@ -1,9 +1,9 @@
 //! A formula started on one sheet and pointed at another sheet lands on the sheet it started on.
 
-use egui::vec2;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::vec2;
 use serde_json::json;
 
 /// Two sheets, `range` selected on the first, and `=1+2` typed there; then pointing moves to the second sheet.

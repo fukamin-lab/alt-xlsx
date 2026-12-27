@@ -1,9 +1,9 @@
 //! The colour menus' More Colors… and Recent Colors, through the real egui input path.
 
-use egui::{Event, Key, Modifiers, os::OperatingSystem};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Key, Modifiers, os::OperatingSystem};
+use egui_kittest::kittest::Queryable as _;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;
 

@@ -1,12 +1,12 @@
 //! Arabic word navigation must not panic or delete unrelated cell text.
 
-use egui::{Event, Key, Modifiers, PointerButton, Pos2, Shape, vec2};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::{
     Session,
     core::{CellRef, Value},
 };
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Key, Modifiers, PointerButton, Pos2, Shape, vec2};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 fn editing(text: &str, formula_bar: bool) -> egui_kittest::Harness<'static, SheetApp> {

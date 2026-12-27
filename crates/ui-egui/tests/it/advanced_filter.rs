@@ -1,8 +1,8 @@
 //! Advanced Filter's dialog must route both actions to the same engine command.
 
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_ui_egui::SheetApp;
 use alt_xlsx_ui_egui::control::{Outcome, handle};
+use egui_kittest::kittest::Queryable;
 use serde_json::{Value as Json, json};
 
 fn harness() -> egui_kittest::Harness<'static, SheetApp> {
@@ -29,10 +29,7 @@ fn dialog_offers_copy_action_and_runs_unique_extract() {
     let rect = h.ctx.memory(|m| m.area_rect(egui::Id::unique("dialog").with("advancedFilter"))).unwrap();
     assert!(rect.width() < 500.0 && rect.height() < 400.0, "dialog must fit its controls: {rect:?}");
     assert!(
-        h.state()
-            .dialog
-            .as_ref()
-            .is_some_and(|d| d.fields.iter().any(|f| matches!(f, alt_xlsx_ui_egui::dialogs::Field::Text { key: "copyTo", .. })))
+        h.state().dialog.as_ref().is_some_and(|d| d.fields.iter().any(|f| matches!(f, alt_xlsx_ui_egui::dialogs::Field::Text { key: "copyTo", .. })))
     );
     assert_eq!(h.state().dialog.as_ref().unwrap().values["range"], "A1:A4");
     control(&mut h, "ui.dialog.set", json!({"field": "copyTo", "value": "C1"}));

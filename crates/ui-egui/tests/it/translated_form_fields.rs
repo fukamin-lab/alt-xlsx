@@ -1,9 +1,9 @@
 //! Form dialogs draw their field labels and choices in the interface language, as their titles
 //! and OK/Cancel buttons already were (Page Setup showed "Left margin (in):" in every language).
 
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_ui_egui::SheetApp;
 use alt_xlsx_ui_egui::i18n::Language;
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 fn harness() -> egui_kittest::Harness<'static, SheetApp> {

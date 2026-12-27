@@ -1,9 +1,9 @@
 //! Opening a password-protected workbook asks for its password (#11).
 
-use egui::accesskit::Role;
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::{Session, core::CellRef, core::Value};
 use alt_xlsx_ui_egui::{Inbox, Services, SheetApp};
+use egui::accesskit::Role;
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 const PW: &str = "synthetic-pw-8842";

@@ -1,11 +1,11 @@
 //! "Highlight the active cell's row": a global preference, off by default, that tints the whole
 //! row of the active cell and leaves the workbook alone.
 
-use egui::{Shape, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::theme::Tokens;
 use alt_xlsx_ui_egui::{SheetApp, UiState, grid::Geo, grid::active_row_band};
+use egui::{Shape, vec2};
 use serde_json::json;
 
 fn harness(session: Session) -> egui_kittest::Harness<'static, SheetApp> {

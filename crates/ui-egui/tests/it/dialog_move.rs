@@ -1,8 +1,8 @@
 //! Fixed dialog placement across opening, title-bar dragging, and reopening.
 
-use egui::{Event, Modifiers, PointerButton, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Modifiers, PointerButton, vec2};
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 

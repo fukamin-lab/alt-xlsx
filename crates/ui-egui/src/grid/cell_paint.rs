@@ -80,11 +80,12 @@ pub(super) fn look(wb: &Workbook, si: usize, sh: &Sheet, c: CellRef, cf: &mut Cf
 
 impl Look {
     pub(super) fn has_fill(&self) -> bool {
-        self.scale_fill.is_some() || match self.style.fill.pattern {
-            PatternType::None => false,
-            PatternType::Solid => self.style.fill.fg != Color::Auto,
-            _ => true,
-        }
+        self.scale_fill.is_some()
+            || match self.style.fill.pattern {
+                PatternType::None => false,
+                PatternType::Solid => self.style.fill.fg != Color::Auto,
+                _ => true,
+            }
     }
 }
 

@@ -59,9 +59,9 @@ mod web {
     use std::rc::Rc;
     use std::sync::mpsc::channel;
 
+    use alt_xlsx_ui_egui::{ControlRequest, SheetApp};
     use craft_web_api::methods::Methods;
     use craft_web_api::page::{PageApi, Request};
-    use alt_xlsx_ui_egui::{ControlRequest, SheetApp};
     use serde_json::json;
     use wasm_bindgen_futures::JsFuture;
 

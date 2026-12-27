@@ -1,12 +1,12 @@
 //! Reference boxes (RefEdit) in dialogs: selecting on the grid fills the box, and the collapse
 //! button shrinks the dialog to the box while the person selects. Real pointer and keyboard input.
 
-use egui::{Event, Key, Modifiers, PointerButton};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::control::{Outcome, handle};
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Event, Key, Modifiers, PointerButton};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 type H = egui_kittest::Harness<'static, SheetApp>;

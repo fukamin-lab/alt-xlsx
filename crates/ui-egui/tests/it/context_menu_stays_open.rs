@@ -1,10 +1,10 @@
 //! A right-click on a cell opens its context menu, and the menu stays open until the user picks
 //! an item, presses Escape or clicks elsewhere.
 
-use egui::{Event, Modifiers, PointerButton, Pos2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::{SheetApp, grid};
+use egui::{Event, Modifiers, PointerButton, Pos2};
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;
 

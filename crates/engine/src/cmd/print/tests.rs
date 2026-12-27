@@ -1502,11 +1502,8 @@ fn excluded_active_sheet_is_not_the_empty_fallback_but_prints_an_explicit_range(
     let all = super::layout::PrintOptions { all_sheets: true, ..Default::default() };
     assert_eq!(sheets_of(&all), vec![1]);
     // An explicit range for the (excluded) active sheet prints it.
-    let ranged = super::layout::PrintOptions {
-        all_sheets: true,
-        ranges: alt_xlsx_core::RangeRef::parse("A1:B2").into_iter().collect(),
-        ..Default::default()
-    };
+    let ranged =
+        super::layout::PrintOptions { all_sheets: true, ranges: alt_xlsx_core::RangeRef::parse("A1:B2").into_iter().collect(), ..Default::default() };
     let lays = super::layout::layouts(&wb, &ranged);
     assert_eq!(lays.iter().map(|l| (l.sheet, l.area)).collect::<Vec<_>>(), vec![(0, alt_xlsx_core::RangeRef::parse("A1:B2").unwrap())]);
 }
@@ -1525,11 +1522,8 @@ fn every_sheet_excluded_prints_them_all_also_with_a_range() {
     }
     let sheets_of = |opts: &super::layout::PrintOptions| super::layout::layouts(&wb, opts).iter().map(|l| l.sheet).collect::<Vec<_>>();
     assert_eq!(sheets_of(&super::layout::PrintOptions { all_sheets: true, ..Default::default() }), vec![0, 1]);
-    let ranged = super::layout::PrintOptions {
-        all_sheets: true,
-        ranges: alt_xlsx_core::RangeRef::parse("A1:B2").into_iter().collect(),
-        ..Default::default()
-    };
+    let ranged =
+        super::layout::PrintOptions { all_sheets: true, ranges: alt_xlsx_core::RangeRef::parse("A1:B2").into_iter().collect(), ..Default::default() };
     assert_eq!(sheets_of(&ranged), vec![0, 1]);
 }
 

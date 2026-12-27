@@ -4,9 +4,9 @@
 //! pivot tables, `analysis.addSparklines`), so nothing here is UI-only logic worth testing apart
 //! from which command a tile maps to ([`tiles`]).
 
-use egui::{Align2, Color32, Id, Order, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use alt_xlsx_engine::core::RangeRef;
 use alt_xlsx_engine::model::Sheet;
+use egui::{Align2, Color32, Id, Order, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::{Value as Json, json};
 
 use crate::SheetApp;

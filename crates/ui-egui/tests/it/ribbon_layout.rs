@@ -1,12 +1,12 @@
 //! Ribbon layout: the big split button, the scroll arrows of an overflowing tab, and every tab
 //! fitting the card's height.
 
-use egui::vec2;
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::icons::Icon;
 use alt_xlsx_ui_egui::ribbon::{RibbonOverflow, TABS};
 use alt_xlsx_ui_egui::{SheetApp, widgets};
+use egui::vec2;
+use egui_kittest::kittest::Queryable as _;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;
 

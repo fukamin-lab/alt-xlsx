@@ -1,10 +1,10 @@
 //! Merged-cell edits must read and write the visible, top-left cell.
 
-use egui::{Event, Key, Modifiers, PointerButton, Pos2};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Event, Key, Modifiers, PointerButton, Pos2};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

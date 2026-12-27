@@ -538,14 +538,23 @@ pub(super) const CORE: &[(&str, &str)] = &[
 
 /// English label → Japanese for the dialog, message, Backstage and menu strings beyond [`CORE`].
 pub(super) const DIALOGS: &[(&str, &str)] = &[
-    ("This workbook is password-protected. Alt-Xlsx keeps the same password when you save.", "このブックはパスワードで保護されています。保存後も同じパスワードで開けます。"),
+    (
+        "This workbook is password-protected. Alt-Xlsx keeps the same password when you save.",
+        "このブックはパスワードで保護されています。保存後も同じパスワードで開けます。",
+    ),
     // Rounding, text and date argument help.
     ("The number to round.", "四捨五入する数値です。"),
-    ("How many decimal places to round to: 0 rounds to a whole number, a negative number to tens, hundreds and so on.", "丸める桁数です。正の数は小数点以下の桁数、0 は整数、負の数は 10 の位、100 の位などを指定します。"),
+    (
+        "How many decimal places to round to: 0 rounds to a whole number, a negative number to tens, hundreds and so on.",
+        "丸める桁数です。正の数は小数点以下の桁数、0 は整数、負の数は 10 の位、100 の位などを指定します。",
+    ),
     ("The number to round away from zero.", "絶対値が大きくなる方向に切り上げる数値です。"),
     ("The number to round toward zero.", "絶対値が小さくなる方向に切り捨てる数値です。"),
     ("The number, date or time to format.", "表示形式を適用する数値、日付、または時刻です。"),
-    ("A number format as text, such as \"0.00\", \"#,##0\" or \"yyyy-mm-dd\".", "文字列で指定する表示形式コードです。例は \"0.00\"、\"#,##0\"、\"yyyy-mm-dd\" です。"),
+    (
+        "A number format as text, such as \"0.00\", \"#,##0\" or \"yyyy-mm-dd\".",
+        "文字列で指定する表示形式コードです。例は \"0.00\"、\"#,##0\"、\"yyyy-mm-dd\" です。",
+    ),
     ("A text, number, cell or range to join.", "結合する文字列、数値、セル、または範囲です。"),
     ("A text, number or cell to join.", "結合する文字列、数値、またはセルです。"),
     ("The text put between the joined values; it may be empty.", "結合する値の間に挿入する区切り記号です。空の文字列も指定できます。"),
@@ -558,8 +567,14 @@ pub(super) const DIALOGS: &[(&str, &str)] = &[
     ("The text whose characters are counted.", "文字数を数える対象の文字列です。"),
     ("The text to remove extra spaces from.", "余分なスペースを削除する対象の文字列です。"),
     ("The year. A year from 0 to 1899 is counted from 1900.", "年を指定します。0 から 1899 までは、指定した値に 1900 を加えた年になります。"),
-    ("The month, 1 to 12. Months beyond that carry into the years after or before.", "月を 1 から 12 で指定します。範囲外の値は、前年以前または翌年以降の月として扱います。"),
-    ("The day of the month. Days beyond the month carry into the months after or before.", "月内の日を指定します。その月の範囲外の値は、前月以前または翌月以降の日として扱います。"),
+    (
+        "The month, 1 to 12. Months beyond that carry into the years after or before.",
+        "月を 1 から 12 で指定します。範囲外の値は、前年以前または翌年以降の月として扱います。",
+    ),
+    (
+        "The day of the month. Days beyond the month carry into the months after or before.",
+        "月内の日を指定します。その月の範囲外の値は、前月以前または翌月以降の日として扱います。",
+    ),
     // Lookup and reference argument help.
     ("The value to find in the first column of the table.", "表の先頭列で検索する値です。"),
     ("The table to search, with the values looked up in its first column.", "検索する表の範囲です。先頭列を検索します。"),
@@ -614,10 +629,7 @@ pub(super) const DIALOGS: &[(&str, &str)] = &[
     ("A number, cell or range among which to find the largest number.", "最大値を求める数値、セル、または範囲です。"),
     ("A number, cell or range among which to find the smallest number.", "最小値を求める数値、セル、または範囲です。"),
     ("A value, cell or range whose numbers are counted.", "数値の個数を数える対象の値、セル、または範囲です。"),
-    (
-        "A value, cell or range whose non-blank entries are counted.",
-        "空白以外の値の個数を数える対象の値、セル、または範囲です。",
-    ),
+    ("A value, cell or range whose non-blank entries are counted.", "空白以外の値の個数を数える対象の値、セル、または範囲です。"),
     ("The cells to count in.", "個数を数えるセルの範囲です。"),
     (
         "The condition a cell must meet: a number, an expression or text, such as 32, \">32\", B4 or \"apples\".",
@@ -625,10 +637,7 @@ pub(super) const DIALOGS: &[(&str, &str)] = &[
     ),
     ("A range whose cells are tested against the criteria that follows it.", "直後の検索条件を適用するセルの範囲です。"),
     ("The cells tested against the criteria.", "検索条件を適用するセルの範囲です。"),
-    (
-        "The cells to add. Left out, the cells of the range are added.",
-        "合計対象範囲です。省略すると、検索条件を適用した範囲の該当セルを合計します。",
-    ),
+    ("The cells to add. Left out, the cells of the range are added.", "合計対象範囲です。省略すると、検索条件を適用した範囲の該当セルを合計します。"),
     ("The cells to add.", "合計対象範囲です。"),
     (
         "The cells to average. Left out, the cells of the range are averaged.",
@@ -641,25 +650,16 @@ pub(super) const DIALOGS: &[(&str, &str)] = &[
     ),
     ("The condition to check: any value or expression that is TRUE or FALSE.", "TRUE または FALSE として評価する値または式です。"),
     ("The result when the condition is TRUE.", "論理式が TRUE の場合に返す値です。"),
-    (
-        "The result when the condition is FALSE. Left out, IF returns FALSE.",
-        "論理式が FALSE の場合に返す値です。省略すると FALSE を返します。",
-    ),
+    ("The result when the condition is FALSE. Left out, IF returns FALSE.", "論理式が FALSE の場合に返す値です。省略すると FALSE を返します。"),
     ("The value, reference or expression to check for an error.", "エラーかどうかを調べる値、セル参照、または式です。"),
-    (
-        "The result when the value is an error, such as #N/A, #VALUE! or #DIV/0!.",
-        "値が #N/A、#VALUE!、#DIV/0! などのエラーの場合に返す値です。",
-    ),
+    ("The result when the value is an error, such as #N/A, #VALUE! or #DIV/0!.", "値が #N/A、#VALUE!、#DIV/0! などのエラーの場合に返す値です。"),
     ("The value, reference or expression to check for #N/A.", "#N/A かどうかを調べる値、セル参照、または式です。"),
     ("The result when the value is #N/A.", "値が #N/A の場合に返す値です。"),
     (
         "A condition that is TRUE or FALSE; the first one that is TRUE gives the result.",
         "TRUE または FALSE として評価する条件です。最初に TRUE になった条件が結果を決めます。",
     ),
-    (
-        "The result when the condition before it is the first that is TRUE.",
-        "直前の条件が最初に TRUE になった場合に返す値です。",
-    ),
+    ("The result when the condition before it is the first that is TRUE.", "直前の条件が最初に TRUE になった場合に返す値です。"),
     (
         "A condition, value or range that is TRUE or FALSE. AND is TRUE when all of them are.",
         "TRUE または FALSE として評価する条件、値、または範囲です。すべてが TRUE なら TRUE を返します。",
@@ -669,7 +669,6 @@ pub(super) const DIALOGS: &[(&str, &str)] = &[
         "TRUE または FALSE として評価する条件、値、または範囲です。いずれかが TRUE なら TRUE を返します。",
     ),
     ("A value or expression that is TRUE or FALSE, to turn the other way round.", "TRUE と FALSE を反転する対象の値または式です。"),
-
     ("OK", "OK"),
     ("Cancel", "キャンセル"),
     ("Don't Save", "保存しない"),
@@ -1483,7 +1482,10 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
     ("Abs", "絶対"),
     ("Absolute: always these cells", "絶対参照: 常にこのセルを使用します"),
     ("Add Watch (active cell)", "ウォッチ式の追加（アクティブ セル）"),
-    ("Agents and other programs that run the macro get an error instead of the question.", "エージェントなどの外部プログラムから実行すると、確認の代わりにエラーを返します。"),
+    (
+        "Agents and other programs that run the macro get an error instead of the question.",
+        "エージェントなどの外部プログラムから実行すると、確認の代わりにエラーを返します。",
+    ),
     ("Always run on this range", "常にこの範囲で実行する"),
     ("Always this range:", "常にこの範囲を使用"),
     ("At most", "最大"),
@@ -1495,7 +1497,10 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
     ("By Row", "行単位"),
     ("Can't Undo", "元に戻せません"),
     ("Change…", "変更…"),
-    ("Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint.", "［チェック］でマクロが読み書きする範囲を表示します。ステップの左端をクリックするとブレークポイントを設定できます。"),
+    (
+        "Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint.",
+        "［チェック］でマクロが読み書きする範囲を表示します。ステップの左端をクリックするとブレークポイントを設定できます。",
+    ),
     ("Click to copy", "クリックしてコピー"),
     ("Columns:", "列数"),
     ("Command:", "コマンド"),
@@ -1525,9 +1530,15 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
     ("Default font for new workbooks", "新規ブックの既定フォント"),
     ("Interface font", "画面のフォント"),
     ("Keep Changes", "変更を保持"),
-    ("Keep the changes the macro has made so far? They are one undo step either way.", "ここまでのマクロの変更を保持しますか？元に戻す操作ではまとめて 1 回分として扱われます。"),
+    (
+        "Keep the changes the macro has made so far? They are one undo step either way.",
+        "ここまでのマクロの変更を保持しますか？元に戻す操作ではまとめて 1 回分として扱われます。",
+    ),
     ("Layout {number}", "レイアウト {number}"),
-    ("Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data.", "Output を使うステップがなければ空欄にします。Input.right などを指定するとデータの横が出力先になります。"),
+    (
+        "Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data.",
+        "Output を使うステップがなければ空欄にします。Input.right などを指定するとデータの横が出力先になります。",
+    ),
     ("Left to right", "左から右"),
     ("Let this workbook's scripts run for the rest of this session", "このセッション中、このブックのスクリプトの実行を許可します"),
     ("Load", "読み込み"),
@@ -1537,13 +1548,19 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
     ("Message:", "メッセージ"),
     ("Model Range:", "モデルの範囲"),
     ("No command matches.", "該当するコマンドがありません。"),
-    ("No comments on this sheet yet. Select a cell and choose New Comment.", "このシートにコメントはありません。セルを選択して［新しいコメント］を選んでください。"),
+    (
+        "No comments on this sheet yet. Select a cell and choose New Comment.",
+        "このシートにコメントはありません。セルを選択して［新しいコメント］を選んでください。",
+    ),
     ("No contributor data was built into this copy.", "このビルドには貢献者情報が含まれていません。"),
     ("No functions match.", "該当する関数がありません。"),
     ("No inputs: the macro works on fixed cells only.", "入力範囲なし。マクロは固定セルのみを使用します。"),
     ("No macros in this workbook", "このブックにマクロはありません"),
     ("No model credits were built into this copy.", "このビルドにはモデルのクレジット情報が含まれていません。"),
-    ("No steps yet. Add Step picks a command, or record one with Automate › Record Macro.", "ステップがありません。［ステップの追加］でコマンドを選ぶか、［自動化］の［マクロの記録］を使用してください。"),
+    (
+        "No steps yet. Add Step picks a command, or record one with Automate › Record Macro.",
+        "ステップがありません。［ステップの追加］でコマンドを選ぶか、［自動化］の［マクロの記録］を使用してください。",
+    ),
     ("Open the macro in the step editor and stop before its first step", "マクロをステップエディターで開き、最初のステップの直前で停止します"),
     ("Open the macro in the step editor", "マクロをステップエディターで開きます"),
     ("Options…", "オプション…"),
@@ -1593,7 +1610,10 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
     ("The selection when the button is pressed", "ボタンを押したときの選択範囲"),
     ("There are no shapes, pictures or charts on this sheet.", "このシートに図形、画像、グラフはありません。"),
     ("This function takes no arguments.", "この関数には引数がありません。"),
-    ("This workbook also has a VBA project. Alt-Xlsx keeps it when you save but does not run it.", "このブックには VBA プロジェクトも含まれています。保存時に保持され、実行はされません。"),
+    (
+        "This workbook also has a VBA project. Alt-Xlsx keeps it when you save but does not run it.",
+        "このブックには VBA プロジェクトも含まれています。保存時に保持され、実行はされません。",
+    ),
     ("This workbook has no macros yet.", "このブックにマクロはありません。"),
     ("Tokens", "トークン"),
     ("Trust Scripts", "スクリプトを信頼する"),

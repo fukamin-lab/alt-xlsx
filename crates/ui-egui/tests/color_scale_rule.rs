@@ -1,11 +1,11 @@
 //! New Formatting Rule: the 2-/3-colour scale branch and in-place editing.
 
-use egui::vec2;
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::model::{CfRule, CfValueKind, Color};
 use alt_xlsx_ui_egui::SheetApp;
 use alt_xlsx_ui_egui::i18n::Language;
+use egui::vec2;
+use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 fn harness() -> egui_kittest::Harness<'static, SheetApp> {

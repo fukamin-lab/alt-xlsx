@@ -1,10 +1,10 @@
 //! The Home ▸ Font list grows back when a filter that matched nothing is cleared, and its filter
 //! field stays where it is (egui#5225).
 
-use egui::{Event, Key, Modifiers, accesskit::Role};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Key, Modifiers, accesskit::Role};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

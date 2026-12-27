@@ -1,8 +1,8 @@
 //! The Zoom dialog stores the Magnification the user picks.
 
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_ui_egui::SheetApp;
 use alt_xlsx_ui_egui::control::{Outcome, handle};
+use egui_kittest::kittest::Queryable;
 use serde_json::{Value as Json, json};
 
 fn harness() -> egui_kittest::Harness<'static, SheetApp> {

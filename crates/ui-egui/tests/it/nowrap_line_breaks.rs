@@ -1,7 +1,7 @@
 //! Line breaks with Wrap Text off (#1604): Excel ignores them and draws the whole string on one line.
 
-use egui::Shape;
 use alt_xlsx_engine::Session;
+use egui::Shape;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, alt_xlsx_ui_egui::SheetApp>;

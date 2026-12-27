@@ -225,8 +225,7 @@ fn protect(d: &DocState, kind: Option<crate::io::FileKind>, bytes: Vec<u8>) -> R
         return Err(bad("file.save", "Choose an .xlsx workbook to keep password protection."));
     }
     let secret = password.0.lock().map_err(|_| bad("file.save", "Password unavailable. Nothing was saved."))?;
-    craft_offcrypto::encrypt(&bytes, secret.as_str())
-        .map_err(|_| EngineError::Other("Could not encrypt the workbook. Nothing was saved.".into()))
+    craft_offcrypto::encrypt(&bytes, secret.as_str()).map_err(|_| EngineError::Other("Could not encrypt the workbook. Nothing was saved.".into()))
 }
 
 fn save_as(s: &mut Session, p: &Json) -> Result<Json> {

@@ -1,7 +1,9 @@
 //! Formatting: Home › Font, Alignment, Number, Styles, Cells › Format.
 
 use alt_xlsx_core::{CellRef, RangeRef};
-use alt_xlsx_model::{BorderLine, BorderStyle, Borders, Color, Fill, HAlign, NumFmt, PatternType, Style, StyleId, Theme, Underline, VAlign, VertAlign};
+use alt_xlsx_model::{
+    BorderLine, BorderStyle, Borders, Color, Fill, HAlign, NumFmt, PatternType, Style, StyleId, Theme, Underline, VAlign, VertAlign,
+};
 use serde_json::{Value as Json, json};
 
 use super::{
@@ -655,8 +657,10 @@ fn format_cells(s: &mut Session, p: &Json) -> Result<Json> {
     };
     let background =
         p.get("fillBackground").cloned().map(serde_json::from_value::<Color>).transpose().map_err(|e| bad("home.formatCells", e.to_string()))?;
-    let pattern = p.get("fillPattern").cloned().map(serde_json::from_value::<PatternType>).transpose().map_err(|e| bad("home.formatCells", e.to_string()))?;
-    let foreground = p.get("fillForeground").cloned().map(serde_json::from_value::<Color>).transpose().map_err(|e| bad("home.formatCells", e.to_string()))?;
+    let pattern =
+        p.get("fillPattern").cloned().map(serde_json::from_value::<PatternType>).transpose().map_err(|e| bad("home.formatCells", e.to_string()))?;
+    let foreground =
+        p.get("fillForeground").cloned().map(serde_json::from_value::<Color>).transpose().map_err(|e| bad("home.formatCells", e.to_string()))?;
     let fill_changed = background.is_some() || pattern.is_some() || foreground.is_some();
     let merge_cells =
         p.get("mergeCells").map(|value| value.as_bool().ok_or_else(|| bad("home.formatCells", "mergeCells must be a boolean"))).transpose()?;
@@ -1351,17 +1355,21 @@ mod tests {
     fn format_cells_pattern_changes_preserve_each_cells_background_and_undo_together() {
         let (mut s, _) = book();
         s.execute("home.fillColor", json!({"range":"A1", "color":"#FF0000"})).unwrap();
-        s.execute("home.formatCells", json!({"range":"B1", "style":{"fill":{"pattern":"DarkGrid","fg":{"Rgb":255},"bg":{"Theme":[5,-250]}}}})).unwrap();
+        s.execute("home.formatCells", json!({"range":"B1", "style":{"fill":{"pattern":"DarkGrid","fg":{"Rgb":255},"bg":{"Theme":[5,-250]}}}}))
+            .unwrap();
         let fill = |s: &mut Session, cell| s.execute("cell.get", json!({"cell":cell})).unwrap()["style"]["fill"].clone();
         let original = [fill(&mut s, "A1"), fill(&mut s, "B1")];
 
         s.execute("home.formatCells", json!({"range":"A1:C1", "style":{}, "fillPattern":"Gray25"})).unwrap();
         let patterned = [fill(&mut s, "A1"), fill(&mut s, "B1"), fill(&mut s, "C1")];
-        assert_eq!(patterned, [
-            json!({"pattern":"Gray25","fg":"Auto","bg":{"Rgb":16711680}}),
-            json!({"pattern":"Gray25","fg":{"Rgb":255},"bg":{"Theme":[5,-250]}}),
-            json!({"pattern":"Gray25","fg":"Auto","bg":"Auto"}),
-        ]);
+        assert_eq!(
+            patterned,
+            [
+                json!({"pattern":"Gray25","fg":"Auto","bg":{"Rgb":16711680}}),
+                json!({"pattern":"Gray25","fg":{"Rgb":255},"bg":{"Theme":[5,-250]}}),
+                json!({"pattern":"Gray25","fg":"Auto","bg":"Auto"}),
+            ]
+        );
         s.execute("edit.undo", json!({})).unwrap();
         assert_eq!([fill(&mut s, "A1"), fill(&mut s, "B1")], original);
         s.execute("edit.redo", json!({})).unwrap();

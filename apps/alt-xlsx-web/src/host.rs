@@ -26,9 +26,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use alt_xlsx_ui_egui::{Inbox, Services, SheetApp};
 use craft_web_host::web::{FileData, Host, Message};
 use craft_web_host::{Mode, Outgoing, file_name, message_type};
-use alt_xlsx_ui_egui::{Inbox, Services, SheetApp};
 use wasm_bindgen::JsValue;
 
 use crate::host_save::{SaveMessage, sync_saved};

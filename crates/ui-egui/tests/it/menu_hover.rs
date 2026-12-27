@@ -1,10 +1,10 @@
 //! Menu items highlight under the pointer, as in Excel (#1174): no background at rest, the hover
 //! background while the pointer is on an item.
 
-use egui::{Event, Modifiers, PointerButton, Pos2, Shape};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::{SheetApp, grid};
+use egui::{Event, Modifiers, PointerButton, Pos2, Shape};
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;
 

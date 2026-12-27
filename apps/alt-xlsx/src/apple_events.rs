@@ -9,8 +9,8 @@
 //! wraps exactly that, an `NSAppleEventManager` handler registered before Finder's launch event
 //! that leaves winit's delegate alone, behind a safe main-thread API.
 
-use fmv_macos_events::{Event, Inbox, Registration};
 use alt_xlsx_ui_egui::SheetApp;
+use fmv_macos_events::{Event, Inbox, Registration};
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSApplication, NSRequestUserAttentionType};
 

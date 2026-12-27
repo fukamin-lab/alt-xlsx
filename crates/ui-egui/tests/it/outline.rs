@@ -1,10 +1,10 @@
 //! The outline band of grouped rows and columns: − / + and level buttons (#373), and the
 //! Outline Settings dialog that moves the summary rows above their detail.
 
-use egui::{Event, Modifiers, PointerButton, Pos2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
 use alt_xlsx_ui_egui::outline::{Action, layout};
+use egui::{Event, Modifiers, PointerButton, Pos2};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

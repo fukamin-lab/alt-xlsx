@@ -225,8 +225,11 @@ impl State {
         if !self.border_changes.is_empty() {
             params["rangeBorders"] = json!(self.border_changes);
         }
-        (params["style"] != json!({}) || ["fillBackground", "fillPattern", "fillForeground"].iter().any(|key| params.get(key).is_some()) || self.merge_change.is_some() || !self.border_changes.is_empty())
-            .then_some(params)
+        (params["style"] != json!({})
+            || ["fillBackground", "fillPattern", "fillForeground"].iter().any(|key| params.get(key).is_some())
+            || self.merge_change.is_some()
+            || !self.border_changes.is_empty())
+        .then_some(params)
     }
 }
 
@@ -988,10 +991,9 @@ fn alignment_sample(ui: &mut egui::Ui, align: &alt_xlsx_engine::model::Alignment
 fn fill_tab(ui: &mut egui::Ui, state: &mut State, theme: &alt_xlsx_engine::model::Theme) {
     let lang = crate::i18n::current(ui.ctx());
     let tokens = crate::theme::Tokens::get(ui.ctx());
-    for (path, label, none_label, color) in [
-        ("/background", "Background Color:", "No Color", state.background),
-        ("/foreground", "Pattern Color:", "Automatic", state.foreground),
-    ] {
+    for (path, label, none_label, color) in
+        [("/background", "Background Color:", "No Color", state.background), ("/foreground", "Pattern Color:", "Automatic", state.foreground)]
+    {
         let enabled = path == "/background" || state.pattern != PatternType::None || state.pending("/pattern");
         ui.add_enabled_ui(enabled, |ui| {
             ui.horizontal(|ui| {
@@ -1022,7 +1024,11 @@ fn fill_tab(ui: &mut egui::Ui, state: &mut State, theme: &alt_xlsx_engine::model
     let label = ui.label(state.label("/pattern", lang, lang.tr("Pattern Style:")));
     let name = |pattern| crate::fill_pattern::PATTERNS.iter().find(|entry| entry.0 == pattern).map_or("No Pattern", |entry| entry.1);
     egui::ComboBox::from_id_salt("fill-pattern")
-        .selected_text(if state.pending("/pattern") { state.label("/pattern", lang, lang.tr(name(state.pattern))) } else { lang.tr(name(state.pattern)).into() })
+        .selected_text(if state.pending("/pattern") {
+            state.label("/pattern", lang, lang.tr(name(state.pattern)))
+        } else {
+            lang.tr(name(state.pattern)).into()
+        })
         .show_ui(ui, |ui| {
             for &(pattern, title) in crate::fill_pattern::PATTERNS {
                 if ui.selectable_label(!state.pending("/pattern") && state.pattern == pattern, lang.tr(title)).clicked() {
@@ -1030,7 +1036,9 @@ fn fill_tab(ui: &mut egui::Ui, state: &mut State, theme: &alt_xlsx_engine::model
                     state.edited.insert("/pattern".into());
                 }
             }
-        }).response.labelled_by(label.id);
+        })
+        .response
+        .labelled_by(label.id);
     let mut preview = state.draft.fill;
     preview.edit_pattern(Some(state.pattern), Some(state.foreground), Some(state.background));
     let mixed = ["/pattern", "/foreground", "/background"].iter().any(|path| state.pending(path));

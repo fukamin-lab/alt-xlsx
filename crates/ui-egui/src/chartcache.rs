@@ -165,9 +165,9 @@ mod tests {
     use super::*;
     use crate::SheetApp;
     use crate::chartview::tests::RENDERS;
-    use egui::{Event, vec2};
     use alt_xlsx_chart::ApproxMeasure;
     use alt_xlsx_engine::Session;
+    use egui::{Event, vec2};
     use serde_json::json;
 
     type Harness = egui_kittest::Harness<'static, SheetApp>;

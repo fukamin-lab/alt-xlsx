@@ -1,5 +1,5 @@
-use craft_ui::shell::embed::CloseDecision;
 use alt_xlsx_engine::cmd::file::{SaveLosses, save_losses, xlsx_save_losses};
+use craft_ui::shell::embed::CloseDecision;
 
 use super::{AfterSave, Json, PendingSave, SaveAnswer, SaveLossAnswer, SaveRequest, SheetApp, json};
 
@@ -186,8 +186,7 @@ impl SheetApp {
                         self.close_if_saved(pending.after.quit, ctx);
                     }
                 } else {
-                    self.message =
-                        Some(("Alt-Xlsx".into(), "Saving under another name needs a file picker, which this window doesn't have.".into()));
+                    self.message = Some(("Alt-Xlsx".into(), "Saving under another name needs a file picker, which this window doesn't have.".into()));
                     return false;
                 }
             }

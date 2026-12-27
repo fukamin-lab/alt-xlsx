@@ -1,8 +1,8 @@
 //! Sheet density is a display transform, independent of stored zoom and physical print units.
 
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_engine::{DocState, Session, Trust};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 // Expected normal-view size at a saved 100%, in logical display points. Do not derive it from

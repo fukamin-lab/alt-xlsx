@@ -1,12 +1,12 @@
 //! The macro step editor: editing, Add Step, breakpoints, dragging steps, and the debugger
 //! (step, continue, run to the end as one undo step, stop with keep or undo).
 
-use egui::{Event, Key, Modifiers, PointerButton};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_engine::model::{Step, StepKind};
 use alt_xlsx_ui_egui::{Services, SheetApp};
+use egui::{Event, Key, Modifiers, PointerButton};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

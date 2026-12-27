@@ -8,10 +8,10 @@
 //! so right-to-left sheets get them mirrored with the rest of the grid. Clicks run commands
 //! (`data.hideDetail`, `data.showDetail`, `data.showLevels`), so they undo like any edit.
 
-use egui::{Align2, Painter, Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
 use alt_xlsx_engine::core::col_to_letters;
 use alt_xlsx_engine::model::{LineInfo, Sheet};
 use alt_xlsx_engine::outline::{self, OutlineGroup};
+use egui::{Align2, Painter, Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
 use serde_json::{Value as Json, json};
 use std::collections::BTreeMap;
 

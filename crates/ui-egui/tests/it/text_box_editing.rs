@@ -1,10 +1,10 @@
 //! Text-box editing through real pointer and keyboard input, including document boundaries.
 
-use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_engine::model::{Shape, Workbook};
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

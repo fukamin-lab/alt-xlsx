@@ -2,12 +2,12 @@
 //! cascade, the AutoSum big split button, the Recently Used keytip and list, and the Insert Function
 //! dialog's categories.
 
-use egui::os::OperatingSystem;
-use egui::{Event, Key, Modifiers, vec2};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::os::OperatingSystem;
+use egui::{Event, Key, Modifiers, vec2};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

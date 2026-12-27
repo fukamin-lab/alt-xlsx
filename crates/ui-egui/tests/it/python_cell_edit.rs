@@ -1,10 +1,10 @@
 //! Editing a Python cell's content (F2, the formula bar) edits its code, in Python mode; typing
 //! over it replaces it, as typing over a formula does.
 
-use egui::{Event, Key, Modifiers};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Key, Modifiers};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

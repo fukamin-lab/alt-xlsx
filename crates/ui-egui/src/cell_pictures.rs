@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::{Arc, Mutex, Weak};
 
-use egui::{Color32, Painter, Rect, TextureHandle, pos2, vec2};
 use alt_xlsx_engine::model::CellPicture;
+use egui::{Color32, Painter, Rect, TextureHandle, pos2, vec2};
 
 const MAX_ENCODED: usize = 16 * 1024 * 1024;
 const MAX_PIXELS: u64 = 16_000_000;

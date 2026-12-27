@@ -9,7 +9,6 @@
 
 use std::sync::Arc;
 
-use craft_xls as x;
 use alt_xlsx_core::{CellError, CellRef, DateSystem, RangeRef, Value};
 use alt_xlsx_model::style::Protection;
 use alt_xlsx_model::{
@@ -17,6 +16,7 @@ use alt_xlsx_model::{
     HAlign, LineInfo, NumFmt, PatternType, Sheet, Style, StyleId, StyleTable, Underline, VAlign, Validation, ValidationKind, VertAlign, Visibility,
     Workbook,
 };
+use craft_xls as x;
 
 use crate::tables::{col_width_to_px, pt_to_px};
 use crate::{FunctionInfo, IoError, ReadReport};

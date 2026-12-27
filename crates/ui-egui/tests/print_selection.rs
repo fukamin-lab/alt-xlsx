@@ -1,9 +1,9 @@
 //! File › Print › Settings offers "Print Selection": only the selected cells are previewed and sent.
 use std::{cell::RefCell, rc::Rc};
 
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::{Services, SheetApp};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 fn contains(hay: &[u8], needle: &str) -> bool {

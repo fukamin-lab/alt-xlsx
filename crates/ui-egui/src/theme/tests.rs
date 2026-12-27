@@ -373,10 +373,7 @@ fn windows_ui_typeface_is_for_chrome_only() {
     use skrifa::{MetadataProvider, string::StringId};
     let face = &fonts.font_data[compact];
     let font = skrifa::FontRef::from_index((*face.font).as_ref(), face.index).expect("Windows UI face");
-    assert_eq!(
-        font.localized_strings(StringId::FAMILY_NAME).english_or_first().unwrap().to_string(),
-        "Yu Gothic UI"
-    );
+    assert_eq!(font.localized_strings(StringId::FAMILY_NAME).english_or_first().unwrap().to_string(), "Yu Gothic UI");
     for family in [FontFamily::Name(UI.into()), FontFamily::Proportional, craft_ui::fonts::FontRef::signature().family()] {
         assert_eq!(fonts.families[&family][0], compact);
     }

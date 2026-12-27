@@ -1,10 +1,10 @@
 //! AutoSum from the ribbon or keyboard on one cell proposes its formula in the editor, with the
 //! range ready to be replaced by pointing or typing, as in Excel (#1834).
 
-use egui::{Event, Key, Modifiers, PointerButton, Pos2};
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_engine::{Mode, Session};
 use alt_xlsx_ui_egui::grid::Geo;
+use egui::{Event, Key, Modifiers, PointerButton, Pos2};
 use serde_json::json;
 
 use crate::common::Harness;

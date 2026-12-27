@@ -49,11 +49,14 @@ fn installed_meiryo_ui_can_be_picked_or_typed_in_the_font_name_box() {
         let style = doc.wb.styles.get(sheet.style_id(CellRef::parse("A1").unwrap()));
         assert_eq!(style.font.name, "Meiryo UI");
         let family = egui::FontFamily::Name(alt_xlsx_ui_egui::fonts::role_key("Meiryo UI", false, false).into());
-        assert!(h.output().shapes.iter().any(|shape| match &shape.shape {
-            Shape::Text(text) if text.galley.job.text.starts_with("日本語") => {
-                text.galley.job.sections.iter().any(|section| section.format.font_id.family == family)
-            }
-            _ => false,
-        }), "cell text is painted with the installed Meiryo UI family");
+        assert!(
+            h.output().shapes.iter().any(|shape| match &shape.shape {
+                Shape::Text(text) if text.galley.job.text.starts_with("日本語") => {
+                    text.galley.job.sections.iter().any(|section| section.format.font_id.family == family)
+                }
+                _ => false,
+            }),
+            "cell text is painted with the installed Meiryo UI family"
+        );
     }
 }

@@ -66,10 +66,7 @@ mod tests {
     fn an_empty_xdg_config_home_falls_back_to_the_home_folder() {
         let home = PathBuf::from("/home/u");
         let home_str = home.to_string_lossy().into_owned();
-        assert_eq!(
-            config_dir_for("linux", &env(&[("XDG_CONFIG_HOME", ""), ("HOME", &home_str)]), None),
-            Some(home.join(".config").join("alt-xlsx"))
-        );
+        assert_eq!(config_dir_for("linux", &env(&[("XDG_CONFIG_HOME", ""), ("HOME", &home_str)]), None), Some(home.join(".config").join("alt-xlsx")));
         assert_eq!(
             config_dir_for("linux", &env(&[("XDG_CONFIG_HOME", "/xdg"), ("HOME", &home_str)]), None),
             Some(PathBuf::from("/xdg").join("alt-xlsx"))

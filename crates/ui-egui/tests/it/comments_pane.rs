@@ -1,9 +1,9 @@
 //! The Comments pane: one Show Comments button, and a pane that keeps its width (#710).
 
-use egui::{Event, Modifiers, PointerButton, Pos2, pos2, vec2};
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Modifiers, PointerButton, Pos2, pos2, vec2};
+use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

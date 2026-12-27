@@ -3,9 +3,9 @@
 //! variants. Every entry maps to an existing command or dialog. `docs/ui-parity.md` holds the
 //! audit against Microsoft's published Windows and Mac shortcut lists.
 
-use egui::{Key, Modifiers};
 use alt_xlsx_engine::core::{CellRef, RangeRef};
 use alt_xlsx_engine::model::Sheet;
+use egui::{Key, Modifiers};
 use serde_json::{Value as Json, json};
 
 use crate::SheetApp;

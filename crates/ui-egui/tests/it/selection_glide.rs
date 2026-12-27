@@ -1,11 +1,11 @@
 //! The selection outline glides to a new selection, and View ▸ Animations turns that off.
 
-use egui::Rect;
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::control::{self, Outcome};
 use alt_xlsx_ui_egui::{ControlRequest, SheetApp, UiState, grid::Geo};
+use egui::Rect;
+use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

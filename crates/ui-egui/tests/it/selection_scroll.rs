@@ -1,11 +1,11 @@
 //! Extending the selection from the keyboard scrolls its moving end into view, not the anchor.
 //! Go To and Select over the control channel scroll the active cell into view.
 
-use egui::{Event, Key, Modifiers};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, RangeRef};
 use alt_xlsx_ui_egui::control::{Outcome, handle};
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Event, Key, Modifiers};
 use serde_json::{Value as Json, json};
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

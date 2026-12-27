@@ -4,12 +4,12 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use craft_drawingml::chart::{Chart as DmlChart, ChartType, Trendline as DmlTrendline, TrendlineType};
-use craft_drawingml::color::SchemeSlot;
-use craft_drawingml::style::{ColorBase, ColorRef as DmlColor, Fill as DmlFill};
 use alt_xlsx_core::{CellRef, RangeRef, Value, category_levels};
 use alt_xlsx_formula::Expr;
 use alt_xlsx_model::{Chart, ChartDataTable, ChartKind, Color, LegendPos, LineDash, Series, Trendline, TrendlineKind, Workbook};
+use craft_drawingml::chart::{Chart as DmlChart, ChartType, Trendline as DmlTrendline, TrendlineType};
+use craft_drawingml::color::SchemeSlot;
+use craft_drawingml::style::{ColorBase, ColorRef as DmlColor, Fill as DmlFill};
 
 use crate::drawing::{dml_color, srgb};
 use crate::xml::{El, esc, num};

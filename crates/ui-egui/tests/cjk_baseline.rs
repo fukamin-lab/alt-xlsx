@@ -1,8 +1,8 @@
 //! Mixed-script baselines and clipping, without starting the installed-font scanner.
 
-use egui::{Color32, Context, FontFamily, FontId};
 use alt_xlsx_engine::{Session, core::CellRef};
 use alt_xlsx_ui_egui::{SheetApp, i18n::Language, theme};
+use egui::{Color32, Context, FontFamily, FontId};
 use serde_json::json;
 
 fn activate(ctx: &Context, definitions: egui::FontDefinitions) {

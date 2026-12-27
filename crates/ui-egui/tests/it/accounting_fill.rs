@@ -1,10 +1,10 @@
 //! Repeat fill (`*` in a number format, as in the Accounting format): a number that fits is drawn
 //! across its cell, and one too wide for its column shows #### instead of losing its leading digits.
 
-use egui::Shape;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::Shape;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

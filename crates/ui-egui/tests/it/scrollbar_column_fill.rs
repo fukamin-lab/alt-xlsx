@@ -1,9 +1,9 @@
 //! The strip beside the column headings, above the vertical scrollbar, takes the bar colour in
 //! dark mode instead of showing a light square (#2086).
 
-use egui::{Shape, pos2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::{SheetApp, theme::Tokens};
+use egui::{Shape, pos2};
 use serde_json::json;
 
 #[test]

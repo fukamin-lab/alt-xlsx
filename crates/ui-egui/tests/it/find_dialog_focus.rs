@@ -1,7 +1,7 @@
 //! Opening Find and Replace puts the cursor in "Find what", so the user can type at once.
 
-use egui::{Event, Key, Modifiers};
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Key, Modifiers};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

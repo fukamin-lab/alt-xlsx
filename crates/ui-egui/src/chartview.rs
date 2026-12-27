@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use egui::epaint::{PathShape, PathStroke};
-use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
 use alt_xlsx_chart::{ChartLabels, HAlign, Prim, VAlign};
 use alt_xlsx_engine::model::{Anchor, ObjKind, ObjRef, ShapeKind, Sheet, Workbook};
+use egui::epaint::{PathShape, PathStroke};
+use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
 
 use crate::SheetApp;
 use crate::grid::Geo;

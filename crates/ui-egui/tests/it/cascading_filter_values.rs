@@ -1,11 +1,11 @@
 use crate::common;
 
-use egui::{Event, Key, Modifiers, PointerButton};
-use egui_kittest::kittest::{NodeT, Queryable};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_engine::model::{ObjKind, ObjRef};
 use alt_xlsx_ui_egui::grid;
+use egui::{Event, Key, Modifiers, PointerButton};
+use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 fn key(h: &mut common::Harness, key: Key, modifiers: Modifiers) {

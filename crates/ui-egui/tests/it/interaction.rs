@@ -1,11 +1,11 @@
 //! UI interaction tests: real egui input through the whole app (no GPU needed).
 
-use egui::{Event, Key, Modifiers, PointerButton};
-use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_ui_egui::i18n::Language;
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Event, Key, Modifiers, PointerButton};
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::json;
 
 /// Builds the standard interaction harness around the caller's session with four warm-up passes.
@@ -698,15 +698,21 @@ fn format_cells_mixed_edit_preserves_unedited_fields_and_original_selection() {
     let mut s = blank();
     s.execute("cell.set", json!({"cell": "A1", "input": "1234"})).unwrap();
     s.execute("cell.set", json!({"cell": "B2", "input": "=2+3"})).unwrap();
-    s.execute("home.formatCells", json!({"range": "A1", "style": {"numFmt": "$0.00", "font": {"bold": true}, "fill": {"pattern": "Solid", "fg": {"Rgb": 255}}}})).unwrap();
-    s.execute("home.formatCells", json!({"range": "B2", "style": {"numFmt": "m/d/yyyy", "font": {"italic": true, "outline": true}, "protection": {"locked": false}}})).unwrap();
+    s.execute(
+        "home.formatCells",
+        json!({"range": "A1", "style": {"numFmt": "$0.00", "font": {"bold": true}, "fill": {"pattern": "Solid", "fg": {"Rgb": 255}}}}),
+    )
+    .unwrap();
+    s.execute(
+        "home.formatCells",
+        json!({"range": "B2", "style": {"numFmt": "m/d/yyyy", "font": {"italic": true, "outline": true}, "protection": {"locked": false}}}),
+    )
+    .unwrap();
     s.execute("home.formatCells", json!({"range": "A:A", "style": {"align": {"wrap": true}}})).unwrap();
     s.execute("home.mergeCells", json!({"range": "D1:E1"})).unwrap();
     s.execute("selection.set", json!({"range": "A1:B2,D1:E1"})).unwrap();
     let mut h = harness(s);
-    let read = |app: &mut SheetApp| {
-        ["A1", "B1", "A2", "B2", "D1", "E1", "H1"].map(|cell| app.run("cell.get", json!({"cell": cell})).unwrap())
-    };
+    let read = |app: &mut SheetApp| ["A1", "B1", "A2", "B2", "D1", "E1", "H1"].map(|cell| app.run("cell.get", json!({"cell": cell})).unwrap());
     let before = read(h.state_mut());
     for close in ["   OK   ", " Cancel "] {
         h.state_mut().open_dialog("formatCells", json!({"tab": "Font"}));

@@ -1,11 +1,11 @@
 //! Home ▸ Font Size is a box you type a size into, with the standard sizes behind its arrow (#932),
 //! and the size sits in the middle of that box (#3155).
 
-use egui::{Event, Key, Modifiers, Rect, Shape, accesskit::Role};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Key, Modifiers, Rect, Shape, accesskit::Role};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

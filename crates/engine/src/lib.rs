@@ -37,7 +37,6 @@ use alt_xlsx_model::Workbook;
 use serde::Serialize;
 use serde_json::Value as Json;
 
-pub use cmd::{CommandInfo, CommandSpec, command_specs, find_command, register_test_command};
 pub use alt_xlsx_calc as calc;
 pub use alt_xlsx_core as core;
 pub use alt_xlsx_formula as formula;
@@ -45,6 +44,7 @@ pub use alt_xlsx_functions as functions;
 pub use alt_xlsx_math as math;
 pub use alt_xlsx_model as model;
 pub use alt_xlsx_numfmt as numfmt;
+pub use cmd::{CommandInfo, CommandSpec, command_specs, find_command, register_test_command};
 pub use selection::Selection;
 pub use windows::{Target, TargetGuard, WindowState, WindowView};
 

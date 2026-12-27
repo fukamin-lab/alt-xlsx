@@ -204,8 +204,7 @@ fn load_prefs(app: &mut SheetApp) {
     {
         // Legacy preferences always saved Calibri, even though the picker did not exist.
         if p.default_font.trim().is_empty()
-            || (p.default_font == "Calibri"
-                && serde_json::from_slice::<serde_json::Value>(&b).is_ok_and(|v| v["workbookFontConfigured"] != true))
+            || (p.default_font == "Calibri" && serde_json::from_slice::<serde_json::Value>(&b).is_ok_and(|v| v["workbookFontConfigured"] != true))
         {
             p.default_font = alt_xlsx_engine::Prefs::default().default_font;
         }

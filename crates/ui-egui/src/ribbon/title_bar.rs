@@ -155,7 +155,8 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
                     ui.scope_builder(egui::UiBuilder::new().max_rect(search_rect), |ui| {
                         let label = app.ui.language.tr("Search commands");
                         let color = t.text_dim;
-                        let glass = egui::Atom::paint(vec2(14.0, 14.0), move |ui, args| crate::icons::paint(ui.painter(), args.rect, Icon::Search, color));
+                        let glass =
+                            egui::Atom::paint(vec2(14.0, 14.0), move |ui, args| crate::icons::paint(ui.painter(), args.rect, Icon::Search, color));
                         let text = egui::RichText::new(label).font(theme::ui_font(12.5)).color(color);
                         let search = ui.add_sized(search_rect.size(), egui::Button::new((glass, text)).right_text(()));
                         control_keytip(app, ui, &search, "commandSearch");

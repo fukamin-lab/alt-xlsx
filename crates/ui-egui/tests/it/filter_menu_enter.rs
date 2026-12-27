@@ -2,10 +2,10 @@
 //! search box or with a value focused it applies the filter and closes the menu, and the key never
 //! reaches the grid underneath.
 
-use egui::{Event, Key, Modifiers, PointerButton};
-use egui_kittest::kittest::Queryable;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Key, Modifiers, PointerButton};
+use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

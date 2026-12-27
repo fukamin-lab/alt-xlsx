@@ -8,9 +8,9 @@
 //! faces are installed and the non-Latin language cases are skipped explicitly in the one test
 //! that renders every catalog.
 
-use egui_kittest::HarnessBuilder;
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::{Services, SheetApp};
+use egui_kittest::HarnessBuilder;
 
 pub type Harness = egui_kittest::Harness<'static, SheetApp>;
 

@@ -1,12 +1,12 @@
 //! Function Arguments (Shift+F3, fx): one box per argument, live values, repeating arguments,
 //! the formula built from the boxes, and editing the call at the caret or in the active cell.
 
-use egui::os::OperatingSystem;
-use egui::{Event, Key, Modifiers, PointerButton, vec2};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::os::OperatingSystem;
+use egui::{Event, Key, Modifiers, PointerButton, vec2};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::{Value as Json, json};
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

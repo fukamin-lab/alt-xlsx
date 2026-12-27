@@ -1144,7 +1144,9 @@ fn prompts(app: &mut SheetApp, ctx: &egui::Context, ed: &mut Editor, open: &mut 
         let mut answer: Option<Option<bool>> = None;
         egui::Modal::new(Id::unique("alt-xlsx.macro_editor.close")).show(ctx, |ui| {
             ui.set_width(360.0);
-            ui.label(egui::RichText::new(crate::i18n::current(ui.ctx()).tr_fill("Save changes to macro “{name}”?", &[("name", &ed.draft.name)])).strong());
+            ui.label(
+                egui::RichText::new(crate::i18n::current(ui.ctx()).tr_fill("Save changes to macro “{name}”?", &[("name", &ed.draft.name)])).strong(),
+            );
             ui.add_space(8.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.button(crate::i18n::current(ui.ctx()).tr("Cancel")).clicked() || crate::framework::escape_pressed(ui.ctx()) {
@@ -1317,8 +1319,13 @@ fn status_line(app: &SheetApp, ui: &mut Ui, ed: &Editor, t: &Tokens) {
         }
         let changed: Vec<&str> = st["changed"].as_array().into_iter().flatten().filter_map(Json::as_str).take(6).collect();
         ui.label(
-            egui::RichText::new(lang.tr_fill("Changed so far: {cells}", &[("cells", &if changed.is_empty() { lang.tr("nothing").into() } else { changed.join(", ") })]))
-                .color(t.text_dim),
+            egui::RichText::new(
+                lang.tr_fill(
+                    "Changed so far: {cells}",
+                    &[("cells", &if changed.is_empty() { lang.tr("nothing").into() } else { changed.join(", ") })],
+                ),
+            )
+            .color(t.text_dim),
         );
     } else if let Some(text) = &ed.outcome {
         let bad = !ed.errors.is_empty() || ed.check.as_ref().is_some_and(|c| c["ok"] == false);
@@ -1590,7 +1597,9 @@ fn picker(ui: &mut Ui, ed: &mut Editor) {
     let Some(pk) = ed.picker.as_mut() else { return };
     let t = Tokens::get(ui.ctx());
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(crate::i18n::current(ui.ctx()).tr(if pk.replace.is_some() { "Change the command" } else { "Add a step" })).strong());
+        ui.label(
+            egui::RichText::new(crate::i18n::current(ui.ctx()).tr(if pk.replace.is_some() { "Change the command" } else { "Add a step" })).strong(),
+        );
         if ui.small_button(crate::i18n::current(ui.ctx()).tr("Cancel")).clicked() {
             pk.search = "\u{1}".into();
         }
@@ -1795,7 +1804,11 @@ fn ref_field(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor, (
         if !current.trim().is_empty() && resolve::is_token(&current, &env) && !current.starts_with("Row") && !current.starts_with("Output") {
             let t = Tokens::get(ui.ctx());
             match resolve::resolve_ref(&current, &env) {
-                Ok(p) => ui.label(egui::RichText::new(app.ui.language.tr_fill("= {reference} on the example", &[("reference", &resolve::a1(p, &env))])).small().color(t.text_dim)),
+                Ok(p) => ui.label(
+                    egui::RichText::new(app.ui.language.tr_fill("= {reference} on the example", &[("reference", &resolve::a1(p, &env))]))
+                        .small()
+                        .color(t.text_dim),
+                ),
                 Err(e) => ui.label(egui::RichText::new(e.message()).small().color(t.danger)),
             };
         }
@@ -1829,7 +1842,9 @@ fn step_tab(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor) {
             StepKind::If { .. } => "If".into(),
             StepKind::Stop { .. } => "Stop".into(),
         };
-        ui.label(egui::RichText::new(app.ui.language.tr_fill("Step {path} · {title}", &[("path", &path), ("title", app.ui.language.tr(&title))])).strong());
+        ui.label(
+            egui::RichText::new(app.ui.language.tr_fill("Step {path} · {title}", &[("path", &path), ("title", app.ui.language.tr(&title))])).strong(),
+        );
         if let StepKind::Command { id, .. } = &st.kind {
             ui.label(egui::RichText::new(id).monospace().color(t.text_dim));
             if ui.small_button(crate::i18n::current(ui.ctx()).tr("Change…")).clicked() {
@@ -2153,7 +2168,11 @@ fn inputs_tab(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor) 
         let headers = if k == 0 { example_headers(app, &ed.example, i.header) } else { vec![] };
         egui::Grid::new("me_types").num_columns(2).show(ui, |ui| {
             for c in 0..ncols {
-                let label = headers.get(c).filter(|h| !h.is_empty()).cloned().unwrap_or_else(|| app.ui.language.tr_fill("Column {number}", &[("number", &(c + 1).to_string())]));
+                let label = headers
+                    .get(c)
+                    .filter(|h| !h.is_empty())
+                    .cloned()
+                    .unwrap_or_else(|| app.ui.language.tr_fill("Column {number}", &[("number", &(c + 1).to_string())]));
                 ui.label(label);
                 let mut ty = i.col_types.get(c).copied().unwrap_or(ColType::Any);
                 let before_ty = ty;

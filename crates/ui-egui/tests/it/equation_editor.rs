@@ -2,11 +2,11 @@
 //! typing LaTeX, the quick-insert buttons, the error in the preview, inserting, and editing an
 //! equation by double-clicking it.
 
-use egui::{Event, Key, Modifiers, PointerButton, Pos2, os::OperatingSystem, vec2};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::model::{ObjKind, ObjRef, Shape, ShapeKind};
 use alt_xlsx_ui_egui::{SheetApp, chartview, grid::Geo};
+use egui::{Event, Key, Modifiers, PointerButton, Pos2, os::OperatingSystem, vec2};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::{Value as Json, json};
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;
@@ -26,6 +26,18 @@ fn harness(s: Session) -> Harness {
         );
     h.run_steps(4);
     h
+}
+
+fn show_symbols(h: &mut Harness) {
+    h.state_mut().run("ui.ribbonTab", json!({"tab": "Insert"})).unwrap();
+    h.run_steps(2);
+    // Symbols is the last group. With wider glyphs the scroll arrow can cover
+    // the centre of Equation even though the accessibility node is present.
+    if h.query_by_label("Scroll ribbon right").is_some() {
+        h.get_by_label("Scroll ribbon right").click();
+        h.run_steps(3);
+        assert!(h.query_by_label("Scroll ribbon right").is_none());
+    }
 }
 
 fn blank() -> Session {
@@ -59,8 +71,7 @@ fn equations(h: &Harness) -> Vec<Shape> {
 #[test]
 fn the_ribbon_button_opens_the_editor_and_typing_inserts_an_equation() {
     let mut h = harness(blank());
-    h.state_mut().run("ui.ribbonTab", json!({"tab": "Insert"})).unwrap();
-    h.run_steps(2);
+    show_symbols(&mut h);
     h.get_by_label("Equation").click();
     h.run_steps(3);
     assert_eq!(dialog_latex(&h).as_deref(), Some(""), "a new, empty equation");
@@ -165,8 +176,7 @@ fn double_click_edits_an_equation_in_one_undo_step() {
 #[test]
 fn the_gallery_inserts_its_examples() {
     let mut h = harness(blank());
-    h.state_mut().run("ui.ribbonTab", json!({"tab": "Insert"})).unwrap();
-    h.run_steps(2);
+    show_symbols(&mut h);
     h.get_by_label("Equation options").click();
     h.run_steps(3);
     assert!(h.query_by_label("Insert New Equation...").is_some());
@@ -188,8 +198,7 @@ fn the_gallery_inserts_its_examples() {
 #[test]
 fn reopening_after_escape_focuses_the_source_again() {
     let mut h = harness(blank());
-    h.state_mut().run("ui.ribbonTab", json!({"tab": "Insert"})).unwrap();
-    h.run_steps(2);
+    show_symbols(&mut h);
     for round in 0..2 {
         h.get_by_label("Equation").click();
         h.run_steps(3);

@@ -1,10 +1,10 @@
 //! Typing into a locked cell of a protected sheet warns before an editor opens, and the warning
 //! leaves Undo, Save and typing in unlocked cells working (#2945).
 
-use egui::{Event, Key, Modifiers};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Key, Modifiers};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

@@ -6,10 +6,6 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use craft_xlsx::{
-    CellFormula as CraftFormula, CellValue as CraftValue, FormulaKind as CraftFormulaKind, Row as CraftRow, SheetEntry as CraftSheetEntry,
-    SheetKind as CraftSheetKind, SheetPart as CraftSheetPart, Visibility as CraftVisibility,
-};
 use alt_xlsx_core::date::{serial_from_ymd, time_fraction};
 use alt_xlsx_core::{CellError, CellRef, DateSystem, MAX_COLS, MAX_ROWS, RangeRef, Value};
 use alt_xlsx_formula::Expr;
@@ -17,6 +13,10 @@ use alt_xlsx_model::{
     AutoFilter, Cell, CfOperator, CfRule, CfValueKind, Comment, CondFormat, EditRange, ErrorStyle, FilterCriterion, Formula, Hyperlink, LineInfo,
     NoteBox, NoteCorner, Orientation, PageOrder, PasswordHash, Sheet, SheetProtection, Sparkline, SparklineKind, Style, Table, TableColumn, TotalsFn,
     Validation, ValidationKind, XmlColumnPr,
+};
+use craft_xlsx::{
+    CellFormula as CraftFormula, CellValue as CraftValue, FormulaKind as CraftFormulaKind, Row as CraftRow, SheetEntry as CraftSheetEntry,
+    SheetKind as CraftSheetKind, SheetPart as CraftSheetPart, Visibility as CraftVisibility,
 };
 
 use crate::IoError;
@@ -955,9 +955,8 @@ fn read_craft_cell(cx: &mut Ctx<'_>, sheet: &mut Sheet, st: &mut RowState, c: &c
     if py.is_some() {
         record_python_spill(st, sheet, pos);
     }
-    if formula.as_ref().is_some_and(|f| {
-        !f.dynamic && f.array.is_none() && f.with_expr(|e| !crate::array_formula::scalar_arithmetic(e)) == Some(true)
-    }) {
+    if formula.as_ref().is_some_and(|f| !f.dynamic && f.array.is_none() && f.with_expr(|e| !crate::array_formula::scalar_arithmetic(e)) == Some(true))
+    {
         cx.legacy_formulas.push(pos);
     }
     let spilled_from = if formula.is_none() && py.is_none() && !st.shared_copy_refused { dynamic_range(st, pos) } else { None };

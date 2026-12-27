@@ -1,12 +1,12 @@
 //! Floating objects through real pointer and keyboard input: selecting every kind, resizing from
 //! each of the eight handles, deleting with Delete and Backspace, and double-click routing.
 
-use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::{CellRef, Value};
 use alt_xlsx_engine::model::{ObjKind, ObjRef};
 use alt_xlsx_ui_egui::objects::{Handle, OpenAction, open_action};
 use alt_xlsx_ui_egui::{SheetApp, chartview, grid::Geo};
+use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, vec2};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

@@ -319,8 +319,21 @@ mod tests {
     #[test]
     fn rewritten_text_and_non_scalar_operands_use_the_full_path() {
         for text in [
-            "a1 * b1", "A1+2.00", "A1:A1*B1", "A1:A3*2", "Sheet1:Sheet2!A1+1", "Sheet2!A1+B1", "Total*2",
-            "SUM(A1:A3)", "A1#+1", "@A1+2", "A1+2*3", "A1:B1", "_xlfn.SINGLE(A1:A3)*2", "_xlpm.x+1", "A1+",
+            "a1 * b1",
+            "A1+2.00",
+            "A1:A1*B1",
+            "A1:A3*2",
+            "Sheet1:Sheet2!A1+1",
+            "Sheet2!A1+B1",
+            "Total*2",
+            "SUM(A1:A3)",
+            "A1#+1",
+            "@A1+2",
+            "A1+2*3",
+            "A1:B1",
+            "_xlfn.SINGLE(A1:A3)*2",
+            "_xlpm.x+1",
+            "A1+",
         ] {
             let (model, tree) = from_file_with_expr(text);
             let old = alt_xlsx_formula::parse(text).map(|e| alt_xlsx_formula::print(&strip_param_prefixes(e))).unwrap_or_else(|_| text.into());

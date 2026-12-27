@@ -1,8 +1,8 @@
 //! Formula helpers must stay in the worksheet while its editor scrolls.
-use egui::{Context, Id, LayerId, Order, RawInput, Rect, pos2, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Context, Id, LayerId, Order, RawInput, Rect, pos2, vec2};
 
 fn frame(ctx: &Context, app: &mut SheetApp) -> egui::FullOutput {
     let mut output =

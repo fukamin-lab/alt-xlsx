@@ -719,7 +719,10 @@ pub fn notice_bar(app: &mut SheetApp, ui: &mut Ui) {
                 ui.add_space(6.0);
                 let max_height = (ui.ctx().content_rect().height() / 3.0).max(40.0);
                 egui::ScrollArea::vertical().max_height(max_height).show(ui, |ui| {
-                    ui.add(egui::Label::new(egui::RichText::new(i18n::current(ui.ctx()).tr(&notice.text)).font(theme::ui_font(12.5)).color(t.text)).wrap());
+                    ui.add(
+                        egui::Label::new(egui::RichText::new(i18n::current(ui.ctx()).tr(&notice.text)).font(theme::ui_font(12.5)).color(t.text))
+                            .wrap(),
+                    );
                 });
             });
         });

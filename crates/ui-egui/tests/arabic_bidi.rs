@@ -1,12 +1,12 @@
 //! Spreadsheet text remains logical while the shared renderer lays it out visually.
 
-use egui::{Event, Key, Modifiers, Shape, vec2};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::{
     Session,
     core::{CellRef, Value},
 };
 use alt_xlsx_ui_egui::SheetApp;
+use egui::{Event, Key, Modifiers, Shape, vec2};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

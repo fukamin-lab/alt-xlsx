@@ -1,9 +1,9 @@
 //! Overflowing text stays visible in its empty neighbours when its own cell is scrolled out (#1613).
 
-use egui::{Rect, Shape};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Rect, Shape};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

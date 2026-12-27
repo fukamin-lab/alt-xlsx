@@ -301,6 +301,33 @@ impl Dialog {
         Dialog { save: Some(pending), ..Dialog::custom("saveLoss", "Save Workbook", json!({})) }
     }
 
+    fn solver_dialog(app: &SheetApp, active: &str, params: &Json) -> Dialog {
+        // Starts from the sheet's saved model, else the active cell as objective; fields
+        // given when opening it go over either.
+        let saved = app.session.active().and_then(|doc| alt_xlsx_engine::cmd::solver::saved_model(&doc.wb, doc.wb.active_sheet()));
+        let mut values =
+            json!({"objective": active, "goal": "max", "value": "0", "variables": "", "constraints": [], "nonNegative": true, "method": "grg"});
+        for m in [saved.as_ref(), Some(params)].into_iter().flatten().filter_map(Json::as_object) {
+            if let Some(v) = values.as_object_mut() {
+                for (k, x) in m {
+                    v.insert(k.clone(), if k == "value" { json!(x.as_str().map_or_else(|| x.to_string(), str::to_string)) } else { x.clone() });
+                }
+            }
+        }
+        if let Some(v) = values.as_object_mut() {
+            v.insert("newOp".into(), json!("<="));
+        }
+        let options = values.get("optionsView").and_then(Json::as_bool) == Some(true);
+        let mut d = Dialog::custom("solver", "Solver Parameters", values);
+        d.command = Some("data.solver");
+        // Straight into the Solver Options: the same setup as the Options button, so the
+        // fields show their defaults and Cancel restores what was there.
+        if options {
+            analysis::open_solver_options(&mut d);
+        }
+        d
+    }
+
     pub fn open(app: &mut SheetApp, name: &str, params: Json) -> Option<Dialog> {
         let sel = app.session.active().map(|d| d.selection.current().a1()).unwrap_or_default();
         let active = app.session.active().map(|d| d.selection.active.a1()).unwrap_or_default();
@@ -687,10 +714,7 @@ impl Dialog {
                     "themeFonts",
                     "Customize Theme Fonts",
                     "pageLayout.themeFonts",
-                    vec![
-                        Text { key: "major", label: "Heading font" },
-                        Text { key: "minor", label: "Body font" },
-                    ],
+                    vec![Text { key: "major", label: "Heading font" }, Text { key: "minor", label: "Body font" }],
                     json!({"major": theme.major_font, "minor": theme.minor_font}),
                 )
             }
@@ -842,34 +866,7 @@ impl Dialog {
                 d.command = Some("data.analysisToolPak");
                 d
             }
-            "solver" => {
-                // Starts from the sheet's saved model, else the active cell as objective; fields
-                // given when opening it go over either.
-                let saved = app.session.active().and_then(|doc| alt_xlsx_engine::cmd::solver::saved_model(&doc.wb, doc.wb.active_sheet()));
-                let mut values = json!({"objective": active, "goal": "max", "value": "0", "variables": "", "constraints": [], "nonNegative": true, "method": "grg"});
-                for m in [saved.as_ref(), Some(&params)].into_iter().flatten().filter_map(Json::as_object) {
-                    if let Some(v) = values.as_object_mut() {
-                        for (k, x) in m {
-                            v.insert(
-                                k.clone(),
-                                if k == "value" { json!(x.as_str().map_or_else(|| x.to_string(), str::to_string)) } else { x.clone() },
-                            );
-                        }
-                    }
-                }
-                if let Some(v) = values.as_object_mut() {
-                    v.insert("newOp".into(), json!("<="));
-                }
-                let options = values.get("optionsView").and_then(Json::as_bool) == Some(true);
-                let mut d = Dialog::custom("solver", "Solver Parameters", values);
-                d.command = Some("data.solver");
-                // Straight into the Solver Options: the same setup as the Options button, so the
-                // fields show their defaults and Cancel restores what was there.
-                if options {
-                    analysis::open_solver_options(&mut d);
-                }
-                d
-            }
+            "solver" => Self::solver_dialog(app, &active, &params),
             "solverResults" => Dialog::custom("solverResults", "Solver Results", params.clone()),
             "subtotal" => Dialog::form(
                 "subtotal",
@@ -1326,9 +1323,14 @@ mod tests {
     fn pivot_menu_invocations_collect_arguments_before_editing() {
         let mut session = alt_xlsx_engine::Session::default();
         session.new_workbook();
-        session.execute("range.setValues", json!({
-            "range": "A1:B5", "values": [["Region", "Sales"], ["East", 2], ["West", 3], ["East", 4], ["West", 5]]
-        })).unwrap();
+        session
+            .execute(
+                "range.setValues",
+                json!({
+                    "range": "A1:B5", "values": [["Region", "Sales"], ["East", 2], ["West", 3], ["East", 4], ["West", 5]]
+                }),
+            )
+            .unwrap();
         let mut app = SheetApp::new(session, Default::default());
 
         app.run_or_alert("insert.recommendedPivotTables", json!({}));

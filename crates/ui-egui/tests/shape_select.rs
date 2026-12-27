@@ -1,10 +1,10 @@
 //! Selecting, moving and resizing an inserted shape through real pointer input.
 
-use egui::{Event, Modifiers, PointerButton, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_engine::model::Anchor;
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Event, Modifiers, PointerButton, vec2};
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

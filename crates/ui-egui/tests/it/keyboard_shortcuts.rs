@@ -1,13 +1,13 @@
 //! Excel keyboard shortcuts (crate::keymap) dispatched through real egui key events.
 
-use egui::{Event, Key, Modifiers, PointerButton};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_engine::model::BorderStyle;
 use alt_xlsx_ui_egui::SheetApp;
 use alt_xlsx_ui_egui::grid::{Geo, SelectionMode};
 use alt_xlsx_ui_egui::keymap::{Shortcut, lookup};
+use egui::{Event, Key, Modifiers, PointerButton};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

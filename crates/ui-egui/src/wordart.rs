@@ -1,9 +1,9 @@
 //! Insert › Text › WordArt: the style gallery. Previews are drawn in code from the engine's
 //! preset palette (`alt_xlsx_engine::cmd::wordart::STYLES`); picking one runs `insert.wordArt`.
 
-use egui::{Align2, Color32, FontId, Painter, Rect, Sense, Ui, vec2};
 use alt_xlsx_engine::cmd::wordart::{STYLES, WordArtStyle};
 use alt_xlsx_engine::model::Theme;
+use egui::{Align2, Color32, FontId, Painter, Rect, Sense, Ui, vec2};
 use serde_json::json;
 
 use crate::{SheetApp, theme};

@@ -1,10 +1,10 @@
 //! Resizing a chart by dragging its bottom-right corner or with the Format Chart Area Size fields, through real input.
 
-use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role, pos2, vec2};
-use egui_kittest::kittest::Queryable as _;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role, pos2, vec2};
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

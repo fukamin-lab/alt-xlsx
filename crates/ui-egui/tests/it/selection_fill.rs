@@ -1,9 +1,9 @@
 //! The selection's fill leaves the active cell clear, so it is plain where typing goes.
 
-use egui::Rect;
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::RangeRef;
 use alt_xlsx_ui_egui::grid::{Geo, selection_fill};
+use egui::Rect;
 use serde_json::json;
 
 fn session() -> Session {

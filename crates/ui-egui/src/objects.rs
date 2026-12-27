@@ -1,8 +1,8 @@
 //! Selecting, resizing, deleting and opening floating objects (charts, pictures, shapes,
 //! equations and slicers). Painting and hit-testing live in `chartview`.
 
-use egui::{CursorIcon, Pos2, Rect, Vec2};
 use alt_xlsx_engine::model::{ObjKind, ObjRef, ShapeKind, Sheet};
+use egui::{CursorIcon, Pos2, Rect, Vec2};
 use serde_json::json;
 
 use crate::SheetApp;

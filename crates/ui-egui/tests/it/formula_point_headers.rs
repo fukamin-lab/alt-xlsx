@@ -1,9 +1,9 @@
 //! Point mode on the headers: while a formula waits for a reference, a header click inserts a
 //! whole-column or whole-row reference, driven through real egui pointer events.
 
-use egui::{Event, Modifiers, PointerButton, Pos2, pos2, vec2};
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::{SheetApp, grid::Geo};
+use egui::{Event, Modifiers, PointerButton, Pos2, pos2, vec2};
 use serde_json::json;
 
 fn harness() -> egui_kittest::Harness<'static, SheetApp> {
