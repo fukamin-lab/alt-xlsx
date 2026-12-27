@@ -91,10 +91,7 @@ fn open(s: &mut Session, p: &Json) -> Result<Json> {
     } else {
         std::path::Path::new(&name).file_name().and_then(std::ffi::OsStr::to_str).unwrap_or("Book").to_string()
     };
-    // An import has no save target: ordinary Save must ask for a new destination. Neither does a
-    // workbook decrypted with its password, so Save never replaces the encrypted original with
-    // an unprotected copy.
-    let path = str_param(p, "path").filter(|_| !imported && !encrypted && !read_only).map(str::to_string);
+    let path = str_param(p, "path").filter(|_| !imported && !read_only).map(str::to_string);
     // Replace an untouched blank Book1 like Excel does.
     if s.documents().len() == 1
         && s.active().is_some_and(|d| d.path.is_none() && !d.is_dirty() && d.undo.is_empty() && d.wb.sheets.iter().all(|sh| sh.cells.is_empty()))
@@ -103,6 +100,10 @@ fn open(s: &mut Session, p: &Json) -> Result<Json> {
     }
     // Someone else may have made the file: its active content asks before it runs.
     let mut doc = DocState::new(wb, path, title, crate::Trust::FromFile);
+    if encrypted {
+        let password = str_param(p, "password").ok_or_else(|| bad("file.open", crate::io::PASSWORD_REQUIRED))?;
+        doc.open_password = Some(crate::OpenPassword::new(password));
+    }
     if read_only {
         doc.read_only_source = str_param(p, "path").map(str::to_string);
     }
@@ -164,6 +165,7 @@ fn save(s: &mut Session, p: &Json) -> Result<Json> {
         Some(kind) => crate::io::save_bytes_as(wb, &path, kind)?,
         None => crate::io::save_bytes(wb, &path)?,
     };
+    let bytes = protect(d, kind, bytes)?;
     crate::io::write_file(&path, &bytes)?;
     // Only a field the user was not told about yet raises the notice: a known path is no proof,
     // since a Distinct Count added after an earlier save is still unreported.
@@ -215,6 +217,18 @@ fn distinct_count_fields(wb: &alt_xlsx_model::Workbook) -> Vec<(usize, usize, us
     fields
 }
 
+fn protect(d: &DocState, kind: Option<crate::io::FileKind>, bytes: Vec<u8>) -> Result<Vec<u8>> {
+    let Some(password) = &d.open_password else {
+        return Ok(bytes);
+    };
+    if kind != Some(crate::io::FileKind::Xlsx) {
+        return Err(bad("file.save", "Choose an .xlsx workbook to keep password protection."));
+    }
+    let secret = password.0.lock().map_err(|_| bad("file.save", "Password unavailable. Nothing was saved."))?;
+    craft_offcrypto::encrypt(&bytes, secret.as_str())
+        .map_err(|_| EngineError::Other("Could not encrypt the workbook. Nothing was saved.".into()))
+}
+
 fn save_as(s: &mut Session, p: &Json) -> Result<Json> {
     if str_param(p, "path").is_none() {
         s.ui_requests.push(crate::UiRequest::Dialog("saveAs".into(), json!({})));
@@ -228,7 +242,7 @@ fn save_bytes(s: &mut Session, p: &Json) -> Result<Json> {
     let d = s.doc()?;
     let name = format!("{}.{fmt}", std::path::Path::new(&d.display_title()).file_stem().and_then(|x| x.to_str()).unwrap_or("Book"));
     // The file name goes into a PivotChart's link to its PivotTable.
-    let bytes = crate::io::save_bytes(&d.wb, &name)?;
+    let bytes = protect(d, crate::io::FileKind::from_path(&name), crate::io::save_bytes(&d.wb, &name)?)?;
     if fmt == "xlsx" && !distinct_count_fields(&d.wb).is_empty() {
         s.ui_requests.push(crate::UiRequest::Message(DISTINCT_COUNT_NOTICE.into()));
     }

@@ -187,6 +187,27 @@ pub enum Mode {
     Point,
 }
 
+/// Shared by transient document clones, never by workbook history or serialization.
+#[derive(Clone)]
+struct OpenPassword(Arc<std::sync::Mutex<zeroize::Zeroizing<String>>>);
+
+impl OpenPassword {
+    fn new(password: &str) -> Self {
+        Self(Arc::new(std::sync::Mutex::new(zeroize::Zeroizing::new(password.to_owned()))))
+    }
+
+    fn clear(&self) {
+        use zeroize::Zeroize;
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).zeroize();
+    }
+}
+
+impl std::fmt::Debug for OpenPassword {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("[redacted]")
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct DocState {
     pub wb: Arc<Workbook>,
@@ -211,6 +232,7 @@ pub struct DocState {
     /// The file a read-only open came from (`readOnly` on a workbook with a password to modify).
     /// Save never writes over it, so the reservation holds; Save As to another file still works.
     pub read_only_source: Option<String>,
+    open_password: Option<OpenPassword>,
     /// Whether the scripts stored in this workbook may run (`automate.runScript`). A workbook
     /// that arrives already carrying scripts (opened from a file) starts untrusted until the
     /// user trusts it in this session (`automate.trustScripts`); one with no scripts starts
@@ -370,6 +392,7 @@ impl DocState {
             unlocked_ranges: vec![],
             content_kind: None,
             read_only_source: None,
+            open_password: None,
             scripts_trusted,
             trust,
             touched: None,
@@ -639,6 +662,9 @@ impl Session {
     pub fn close_document(&mut self, i: usize) {
         if i < self.docs.len() {
             let d = self.docs.remove(i);
+            if let Some(password) = &d.open_password {
+                password.clear();
+            }
             self.groups.retain(|g| g.doc != d.uid);
             // A macro being debugged in this workbook ends with it; its group just went.
             if self.macro_debug.as_ref().is_some_and(|m| m.doc == d.uid) {

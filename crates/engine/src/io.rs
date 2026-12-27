@@ -60,7 +60,7 @@ pub const MODIFY_PASSWORD_REQUIRED: &str = "is reserved by its author. Enter the
 /// The error for a wrong password contains this.
 pub const WRONG_PASSWORD: &str = "The password is incorrect.";
 /// The first open warning of a workbook decrypted with its password.
-pub const DECRYPTED_NOTICE: &str = "This workbook was password-protected. Alt-Xlsx saves it without the password.";
+pub const DECRYPTED_NOTICE: &str = "This workbook is password-protected. Alt-Xlsx keeps the same password when you save.";
 
 pub const VBA_KEPT_NOTICE: &str = "macros (VBA project) were kept but not executed";
 

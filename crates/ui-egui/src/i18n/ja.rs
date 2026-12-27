@@ -538,6 +538,7 @@ pub(super) const CORE: &[(&str, &str)] = &[
 
 /// English label → Japanese for the dialog, message, Backstage and menu strings beyond [`CORE`].
 pub(super) const DIALOGS: &[(&str, &str)] = &[
+    ("This workbook is password-protected. Alt-Xlsx keeps the same password when you save.", "このブックはパスワードで保護されています。保存後も同じパスワードで開けます。"),
     // Rounding, text and date argument help.
     ("The number to round.", "四捨五入する数値です。"),
     ("How many decimal places to round to: 0 rounds to a whole number, a negative number to tens, hundreds and so on.", "丸める桁数です。正の数は小数点以下の桁数、0 は整数、負の数は 10 の位、100 の位などを指定します。"),

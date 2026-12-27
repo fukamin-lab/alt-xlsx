@@ -9,6 +9,8 @@ description = "Alt-Xlsx engine: sessions, commands, history, clipboard, fill, so
 workspace = true
 
 [dependencies]
+craft-offcrypto = { workspace = true }
+zeroize = "1"
 alt-xlsx-core = { workspace = true }
 alt-xlsx-numfmt = { workspace = true }
 alt-xlsx-formula = { workspace = true }

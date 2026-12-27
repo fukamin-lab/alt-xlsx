@@ -6139,7 +6139,7 @@ fn encrypted_workbooks_open_with_their_password() {
 
 #[test]
 #[cfg(not(target_arch = "wasm32"))]
-fn a_decrypted_workbook_never_overwrites_its_encrypted_original() {
+fn protected_save_round_trips_and_fails_closed() {
     const PW: &str = "synthetic-pw-5522";
     let nonce = unique_nonce();
     let dir = std::env::temp_dir().join(format!("alt-xlsx-encrypted-{}-{nonce}", std::process::id()));
@@ -6150,12 +6150,31 @@ fn a_decrypted_workbook_never_overwrites_its_encrypted_original() {
 
     let mut s = s();
     s.execute("file.open", json!({"path": path, "password": PW})).unwrap();
-    assert_eq!(s.doc().unwrap().path, None);
-    s.take_ui_requests();
+    assert_eq!(s.doc().unwrap().path.as_deref(), path.to_str());
     s.execute("cell.set", json!({"cell": "A1", "input": "43"})).unwrap();
     s.execute("file.save", json!({})).unwrap();
-    assert!(s.take_ui_requests().iter().any(|r| matches!(r, crate::UiRequest::Dialog(name, _) if name == "saveAs")));
-    assert_eq!(std::fs::read(&path).unwrap(), bytes, "the encrypted original is untouched");
+    let saved = std::fs::read(&path).unwrap();
+    assert_ne!(saved, bytes);
+    assert_eq!(alt_xlsx_xlsx::sniff(&saved), alt_xlsx_xlsx::Format::Encrypted);
+    let retained = s.doc().unwrap().open_password.clone().unwrap();
+    assert!(!format!("{retained:?}").contains(PW));
+    s.execute("file.close", json!({})).unwrap();
+    assert!(retained.0.lock().unwrap().is_empty());
+    let wrong = s.execute("file.open", json!({"path": path, "password": "wrong"})).unwrap_err();
+    assert!(wrong.to_string().contains(crate::io::WRONG_PASSWORD));
+    s.execute("file.open", json!({"path": path, "password": PW})).unwrap();
+    assert_eq!(v(&s, "A1"), Value::Number(43.0));
+    let download = s.execute("file.saveBytes", json!({})).unwrap();
+    let encoded = crate::io::base64_decode(download["base64"].as_str().unwrap()).unwrap();
+    assert!(alt_xlsx_xlsx::decrypt(&encoded, PW).is_ok());
+    assert!(!serde_json::to_string(&s.journal).unwrap().contains(PW));
+    // Force the library's empty-password error after serialization.
+    s.doc().unwrap().open_password.as_ref().unwrap().clear();
+    s.execute("cell.set", json!({"cell": "A1", "input": "44"})).unwrap();
+    let err = s.execute("file.save", json!({})).unwrap_err();
+    assert!(err.to_string().contains("Could not encrypt"));
+    assert!(s.doc().unwrap().is_dirty());
+    assert_eq!(std::fs::read(&path).unwrap(), saved, "the encrypted original is untouched");
     std::fs::remove_dir_all(dir).unwrap();
 }
 

@@ -263,6 +263,7 @@ dependencies = [
  "cap-std",
  "craft-csv",
  "craft-gridcraft-format",
+ "craft-offcrypto",
  "getrandom 0.4.3",
  "image",
  "log",
@@ -272,6 +273,7 @@ dependencies = [
  "thiserror 2.0.21",
  "unicode-segmentation",
  "web-time",
+ "zeroize",
  "zip",
 ]
 
