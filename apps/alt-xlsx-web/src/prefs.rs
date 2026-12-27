@@ -67,7 +67,10 @@ impl PrefsSync {
                     out.push((key, json));
                 }
                 Ok(_) => {}
-                Err(e) => log::warn!("preferences: cannot serialize {key}: {e}"),
+                Err(e) => log::warn!(
+                    "{}",
+                    alt_xlsx_engine::diagnostics::render("preferences: cannot serialize {key}: {e}", &[&format_args!("{key}"), &format_args!("{e}")])
+                ),
             }
         }
         out

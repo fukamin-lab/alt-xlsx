@@ -315,7 +315,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                     ui.add_space(4.0);
                     ui.monospace("alt-xlsx --control 7979        # JSON-lines control channel\nalt-xlsx-cli mcp --connect 7979   # MCP bridged to this window\nalt-xlsx-cli mcp                   # headless MCP server");
                     ui.add_space(4.0);
-                    ui.label(format!("{} engine commands are available. See docs/mcp.md and docs/control-protocol.md.", alt_xlsx_engine::command_specs().len()));
+                    ui.label(crate::i18n::current(ui.ctx()).tr_fill("{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md.", &[("count", &(alt_xlsx_engine::command_specs().len()).to_string())]));
                 }
                 "about" => about(ui, &mut d),
                 "journal" => {
@@ -414,7 +414,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                 }
                 "saveCopy" => {
                     let fmt = d.values.get("format").and_then(Json::as_str).unwrap_or("xlsx").to_string();
-                    ui.label(format!("Save a copy as .{fmt}"));
+                    ui.label(crate::i18n::current(ui.ctx()).tr_fill("Save a copy as .{fmt}", &[("fmt", &(fmt).to_string())]));
                     let mut path = d.values.get("path").and_then(Json::as_str).unwrap_or("").to_string();
                     ui.text_edit_singleline(&mut path);
                     d.values.insert("path".into(), json!(path.clone()));
@@ -442,7 +442,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                     }
                 }
                 "saveChanges" => {
-                    ui.label(format!("Do you want to save the changes you made to {}?", d.values.get("title").and_then(Json::as_str).unwrap_or("this workbook")));
+                    ui.label(crate::i18n::current(ui.ctx()).tr_fill("Do you want to save the changes you made to {title}?", &[("title", d.values.get("title").and_then(Json::as_str).unwrap_or(app.ui.language.tr("this workbook")))]));
                     let quitting = d.values.get("quit").and_then(Json::as_bool) == Some(true);
                     ui.horizontal(|ui| {
                         for (label, answer) in
@@ -458,7 +458,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                     let lang = app.ui.language;
                     let pending = d.pending_save();
                     for loss in pending.iter().flat_map(|p| p.losses.messages()) {
-                        ui.add(egui::Label::new(loss).wrap());
+                        ui.add(egui::Label::new(lang.notice_line(&loss)).wrap());
                     }
                     ui.horizontal(|ui| {
                         for (label, answer) in [

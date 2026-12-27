@@ -270,7 +270,7 @@ fn write_headers(g: &mut Grid, input: HeaderInput<'_>) -> Result<(), String> {
                     let caption = if classic { "Total".to_string() } else { val_name(*vi) };
                     g.set(r, l + j, Value::text(caption), CellKind::Header, 0, None);
                 }
-                None if on_rows => g.set(r, l + j, Value::text("Total"), CellKind::Header, 0, None),
+                None if on_rows => g.set(r, l + j, Value::text(crate::report_text::tr("Total")), CellKind::Header, 0, None),
                 None => {}
             }
         }
@@ -745,7 +745,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
 
     if empty {
         let r = g.push_row(RowKind::Placeholder)?;
-        g.set(r, 0, Value::text(format!("{} — choose fields", pt.name)), CellKind::Placeholder, 0, None);
+        g.set(r, 0, Value::text(crate::report_text::filled("{name} — choose fields", "{name}", &pt.name)), CellKind::Placeholder, 0, None);
         return Ok(Output {
             width: g.width as u32,
             grid: g.rows,

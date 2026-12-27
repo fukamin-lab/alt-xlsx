@@ -632,7 +632,10 @@ pub(super) fn solver(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, conf
             d.values.remove("modelNote");
         } else if let Some(asked) = asked {
             ui.horizontal_wrapped(|ui| {
-                ui.label(format!("{asked} already holds data. Replace it with the model?"));
+                ui.label(
+                    crate::i18n::current(ui.ctx())
+                        .tr_fill("{asked} already holds data. Replace it with the model?", &[("asked", &(asked).to_string())]),
+                );
                 if ui.button(crate::i18n::current(ui.ctx()).tr("Replace")).clicked() && at_home(app, d) {
                     save_solver_model(app, d, &asked, true);
                 }

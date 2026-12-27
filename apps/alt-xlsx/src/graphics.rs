@@ -125,13 +125,22 @@ pub fn configure_backends(options: &mut NativeOptions, backends: Backends) {
 pub fn configure(options: &mut NativeOptions, backend_override: Option<Backends>) -> Backends {
     let backends = match backend_override {
         Some(backends) => {
-            log::info!("graphics: WGPU_BACKEND override, backends {backends:?}");
+            log::info!(
+                "{}",
+                alt_xlsx_engine::diagnostics::render("graphics: WGPU_BACKEND override, backends {backends:?}", &[&format_args!("{backends:?}")])
+            );
             backends
         }
         None => {
             let adapters = probe_dx12(options);
             let backends = choose_backends(None, &adapters);
-            log::info!("graphics: {} DirectX 12 adapter(s) {adapters:?}, backends {backends:?}", adapters.len());
+            log::info!(
+                "{}",
+                alt_xlsx_engine::diagnostics::render(
+                    "graphics: {} DirectX 12 adapter(s) {adapters:?}, backends {backends:?}",
+                    &[&format_args!("{}", adapters.len()), &format_args!("{adapters:?}"), &format_args!("{backends:?}")]
+                )
+            );
             backends
         }
     };
@@ -158,7 +167,18 @@ fn probe_dx12(options: &NativeOptions) -> Vec<Dx12Adapter> {
             let info = adapter.get_info();
             let required = (create.device_descriptor)(adapter).required_limits;
             let meets_limits = required.check_limits(&adapter.limits());
-            log::info!("graphics: DirectX 12 adapter {:?} ({:?}, driver {:?}), limits ok: {meets_limits}", info.name, info.device_type, info.driver);
+            log::info!(
+                "{}",
+                alt_xlsx_engine::diagnostics::render(
+                    "graphics: DirectX 12 adapter {:?} ({:?}, driver {:?}), limits ok: {meets_limits}",
+                    &[
+                        &format_args!("{:?}", info.name),
+                        &format_args!("{:?}", info.device_type),
+                        &format_args!("{:?}", info.driver),
+                        &format_args!("{meets_limits}")
+                    ]
+                )
+            );
             Dx12Adapter { device_type: info.device_type, meets_limits }
         })
         .collect()

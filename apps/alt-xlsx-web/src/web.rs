@@ -10,14 +10,18 @@ const LOADING_ID: &str = "alt_xlsx_loading";
 
 /// Starts the eframe web runner for the Alt-Xlsx canvas. It adjusts the WebGPU device limits to the adapter's, optionally selects the WebGL backend from the query string, and builds the shell with the requested sample or host bridge, browser language rules, stored preferences and the loading/error page state.
 pub fn start() {
+    alt_xlsx_ui_egui::i18n::configure_diagnostics(startup_language());
     eframe::WebLogger::init(log::LevelFilter::Info).ok();
     wasm_bindgen_futures::spawn_local(async {
         let Some(document) = web_sys::window().and_then(|w| w.document()) else {
-            log::error!("no document");
+            log::error!("{}", alt_xlsx_engine::diagnostics::render("no document", &[]));
             return;
         };
+        if let Some(el) = document.get_element_by_id(LOADING_ID) {
+            el.set_text_content(Some(startup_language().tr("Loading Alt-Xlsx…")));
+        }
         let Some(canvas) = document.get_element_by_id(CANVAS_ID).and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok()) else {
-            log::error!("missing <canvas id=\"{CANVAS_ID}\">");
+            log::error!("{}", alt_xlsx_engine::diagnostics::render("missing <canvas id=\"{CANVAS_ID}\">", &[&format_args!("{CANVAS_ID}")]));
             return;
         };
         let mut options = eframe::WebOptions::default();
@@ -111,7 +115,10 @@ pub fn start() {
         if let Some(el) = document.get_element_by_id(LOADING_ID) {
             match result {
                 Ok(()) => el.remove(),
-                Err(e) => el.set_inner_html(&format!("<p>Alt-Xlsx failed to start: {e:?}</p><p>A browser with WebGPU or WebGL2 is required.</p>")),
+                Err(e) => {
+                    log::error!("Alt-Xlsx: {e:?}");
+                    el.set_text_content(Some(startup_language().tr("Alt-Xlsx failed to start. Use a browser with WebGPU or WebGL2.")));
+                }
             }
         }
     });
@@ -154,7 +161,13 @@ impl eframe::App for WebShell {
                         inbox.lock().unwrap_or_else(|e| e.into_inner()).push((name, bytes));
                         ctx.request_repaint();
                     }
-                    Err(e) => log::error!("couldn't read dropped file {name}: {e}"),
+                    Err(e) => log::error!(
+                        "{}",
+                        alt_xlsx_engine::diagnostics::render(
+                            "couldn't read dropped file {name}: {e}",
+                            &[&format_args!("{name}"), &format_args!("{e}")]
+                        )
+                    ),
                 }
             });
         }
@@ -167,11 +180,17 @@ impl eframe::App for WebShell {
                 Some(store) => {
                     for (key, json) in changed {
                         if let Err(e) = store.set_item(key, &json) {
-                            log::warn!("preferences: cannot save {key}: {e:?}");
+                            log::warn!(
+                                "{}",
+                                alt_xlsx_engine::diagnostics::render(
+                                    "preferences: cannot save {key}: {e:?}",
+                                    &[&format_args!("{key}"), &format_args!("{e:?}")]
+                                )
+                            );
                         }
                     }
                 }
-                None => log::warn!("preferences: browser storage is unavailable"),
+                None => log::warn!("{}", alt_xlsx_engine::diagnostics::render("preferences: browser storage is unavailable", &[])),
             }
         }
     }
@@ -192,6 +211,7 @@ impl eframe::App for WebShell {
 
 fn services(inbox: Inbox, ctx: egui::Context) -> Services {
     let open_inbox = inbox.clone();
+    let save_ctx = ctx.clone();
     let picture_ctx = ctx.clone();
     Services {
         copy_html: Some(Box::new(copy_html)),
@@ -222,14 +242,17 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
                 ctx.request_repaint();
             });
         })),
-        download: Some(Box::new(|name: &str, bytes: &[u8]| {
-            if let Err(e) = download(name, bytes) {
-                log::error!("download of {name} failed: {e}");
+        download: Some(Box::new(move |name: &str, bytes: &[u8]| {
+            if let Err(e) = download(name, bytes, alt_xlsx_ui_egui::i18n::current(&save_ctx)) {
+                log::error!(
+                    "{}",
+                    alt_xlsx_engine::diagnostics::render("download of {name} failed: {e}", &[&format_args!("{name}"), &format_args!("{e}")])
+                );
             }
         })),
         print: Some(Box::new(|bytes: &[u8]| {
             if let Err(e) = print_pdf(bytes) {
-                log::error!("print failed: {e}");
+                log::error!("{}", alt_xlsx_engine::diagnostics::render("print failed: {e}", &[&format_args!("{e}")]));
             }
         })),
         open_url: Some(Box::new(|url: &str| {
@@ -271,9 +294,15 @@ fn copy_html(html: &str, text: &str) -> Result<(), String> {
     let text = text.to_owned();
     wasm_bindgen_futures::spawn_local(async move {
         if let Err(e) = wasm_bindgen_futures::JsFuture::from(promise).await {
-            log::warn!("Rich clipboard write failed; trying plain text: {e:?}");
+            log::warn!(
+                "{}",
+                alt_xlsx_engine::diagnostics::render("Rich clipboard write failed; trying plain text: {e:?}", &[&format_args!("{e:?}")])
+            );
             if let Err(e) = wasm_bindgen_futures::JsFuture::from(clipboard.write_text(&text)).await {
-                log::error!("Plain-text clipboard fallback also failed: {e:?}");
+                log::error!(
+                    "{}",
+                    alt_xlsx_engine::diagnostics::render("Plain-text clipboard fallback also failed: {e:?}", &[&format_args!("{e:?}")])
+                );
             }
         }
     });
@@ -314,7 +343,7 @@ fn print_pdf(bytes: &[u8]) -> Result<(), String> {
         iframe_for_load.set_onload(None);
         if let Err(e) = print_loaded_pdf(&iframe_for_load, &url_for_cleanup) {
             cleanup_print(&iframe_for_load, &url_for_cleanup);
-            log::error!("print failed: {e:?}");
+            log::error!("{}", alt_xlsx_engine::diagnostics::render("print failed: {e:?}", &[&format_args!("{e:?}")]));
         }
     });
     iframe.set_onload(Some(on_load.unchecked_ref()));
@@ -367,7 +396,7 @@ fn mime_for(name: &str) -> &'static str {
 }
 
 /// Trigger a browser save dialog or download of `bytes` named after `name`.
-fn download(name: &str, bytes: &[u8]) -> Result<(), String> {
+fn download(name: &str, bytes: &[u8], lang: alt_xlsx_ui_egui::i18n::Language) -> Result<(), String> {
     let js = |e: wasm_bindgen::JsValue| format!("{e:?}");
     let window = web_sys::window().ok_or("no window")?;
 
@@ -401,7 +430,7 @@ fn download(name: &str, bytes: &[u8]) -> Result<(), String> {
         };
 
         let type_obj = js_sys::Object::new();
-        let _ = js_sys::Reflect::set(&type_obj, &JsValue::from_str("description"), &JsValue::from_str(type_desc));
+        let _ = js_sys::Reflect::set(&type_obj, &JsValue::from_str("description"), &JsValue::from_str(lang.tr(type_desc)));
         let _ = js_sys::Reflect::set(&type_obj, &JsValue::from_str("accept"), &accept_obj);
 
         let types_arr = js_sys::Array::new();
@@ -422,25 +451,31 @@ fn download(name: &str, bytes: &[u8]) -> Result<(), String> {
             if let Some(w) = web_sys::window()
                 && let Err(e) = trigger_anchor_download(&w, &name_owned, bytes)
             {
-                log::error!("download fallback failed: {e}");
+                log::error!("{}", alt_xlsx_engine::diagnostics::render("download fallback failed: {e}", &[&format_args!("{e}")]));
             }
         };
         wasm_bindgen_futures::spawn_local(async move {
             match wasm_bindgen_futures::JsFuture::from(prom).await {
                 Ok(handle_val) => {
                     if let Err(e) = write_file_handle(&handle_val, &bytes_vec).await {
-                        log::error!("failed writing to file handle: {e}");
+                        log::error!("{}", alt_xlsx_engine::diagnostics::render("failed writing to file handle: {e}", &[&format_args!("{e}")]));
                         fallback(&bytes_vec);
                     } else {
-                        log::info!("Successfully saved file through save file picker");
+                        log::info!("{}", alt_xlsx_engine::diagnostics::render("Successfully saved file through save file picker", &[]));
                     }
                 }
                 Err(e) => {
                     let err_name = js_sys::Reflect::get(&e, &JsValue::from_str("name")).ok().and_then(|v| v.as_string()).unwrap_or_default();
                     if err_name == "AbortError" {
-                        log::info!("Save file dialog cancelled by user");
+                        log::info!("{}", alt_xlsx_engine::diagnostics::render("Save file dialog cancelled by user", &[]));
                     } else {
-                        log::warn!("showSaveFilePicker refused ({err_name}); downloading instead");
+                        log::warn!(
+                            "{}",
+                            alt_xlsx_engine::diagnostics::render(
+                                "showSaveFilePicker refused ({err_name}); downloading instead",
+                                &[&format_args!("{err_name}")]
+                            )
+                        );
                         fallback(&bytes_vec);
                     }
                 }
@@ -496,4 +531,11 @@ fn trigger_anchor_download(window: &web_sys::Window, name: &str, bytes: &[u8]) -
     });
     window.set_timeout_with_callback_and_timeout_and_arguments_0(revoke.unchecked_ref(), 10_000).map_err(js)?;
     Ok(())
+}
+
+fn startup_language() -> alt_xlsx_ui_egui::i18n::Language {
+    stored(crate::prefs::UI_KEY)
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .and_then(|v| alt_xlsx_ui_egui::i18n::saved_language(&v))
+        .unwrap_or_else(alt_xlsx_ui_egui::i18n::Language::system)
 }

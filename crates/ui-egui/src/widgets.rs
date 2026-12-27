@@ -603,7 +603,11 @@ fn palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str, more_colors:
 pub fn message_box(app: &mut SheetApp, ctx: &egui::Context) {
     let Some((title, msg)) = app.message.clone() else { return };
     let title = app.ui.language.tr(&title).to_owned();
-    let msg = app.ui.language.tr_error(&msg);
+    let msg = if msg.contains(" cells outside the 1,048,576 × 16,384 grid were dropped") {
+        msg.split("\n\n").map(|part| app.ui.language.notice_line(part)).collect::<Vec<_>>().join("\n\n")
+    } else {
+        app.ui.language.tr_error(&msg)
+    };
     // Dismissal keys belong to this message, not `Modal` or the dialog underneath; key-repeat and modified
     // Enter/Escape events are drained up front without dismissing the alert or closing the open dialog.
     let (enter, escape) = ctx.input_mut(|i| {
@@ -635,7 +639,16 @@ pub fn message_box(app: &mut SheetApp, ctx: &egui::Context) {
             ui.painter().text(r.center(), Align2::CENTER_CENTER, "!", theme::ui_bold(20.0), t.on_warning);
             ui.vertical(|ui| {
                 ui.label(egui::RichText::new(title).strong());
-                ui.add(egui::Label::new(msg).wrap());
+                if let Some(guide) = app.ui.language.file_guidance(&msg) {
+                    ui.label(guide);
+                    ui.collapsing(app.ui.language.tr("Diagnostic details"), |ui| {
+                        egui::ScrollArea::vertical().max_height(160.0).show(ui, |ui| {
+                            ui.add(egui::Label::new(msg).wrap().selectable(true));
+                        });
+                    });
+                } else {
+                    ui.add(egui::Label::new(msg).wrap());
+                }
             });
         });
         ui.add_space(8.0);
@@ -701,7 +714,7 @@ pub fn notice_bar(app: &mut SheetApp, ui: &mut Ui) {
                 dismiss = true;
             }
             if let Some((label, dialog)) = &notice.action
-                && ui.button(egui::RichText::new(label).font(theme::ui_font(12.5))).clicked()
+                && ui.button(egui::RichText::new(i18n::current(ui.ctx()).tr(label)).font(theme::ui_font(12.5))).clicked()
             {
                 action = Some((label.clone(), dialog.clone()));
             }
@@ -720,8 +733,14 @@ pub fn notice_bar(app: &mut SheetApp, ui: &mut Ui) {
                 let max_height = (ui.ctx().content_rect().height() / 3.0).max(40.0);
                 egui::ScrollArea::vertical().max_height(max_height).show(ui, |ui| {
                     ui.add(
-                        egui::Label::new(egui::RichText::new(i18n::current(ui.ctx()).tr(&notice.text)).font(theme::ui_font(12.5)).color(t.text))
-                            .wrap(),
+                        egui::Label::new(
+                            egui::RichText::new(
+                                notice.text.lines().map(|line| i18n::current(ui.ctx()).notice_line(line)).collect::<Vec<_>>().join("\n"),
+                            )
+                            .font(theme::ui_font(12.5))
+                            .color(t.text),
+                        )
+                        .wrap(),
                     );
                 });
             });

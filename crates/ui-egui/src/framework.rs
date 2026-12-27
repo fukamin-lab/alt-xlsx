@@ -44,7 +44,9 @@ fn ui_fonts() -> UiFonts<'static> {
 
 fn install_with(ctx: &egui::Context, shell: ShellInfo, windows: Arc<dyn WindowSystem>) -> Result<(), String> {
     let spec = craft_ui::InstallSpec::new(shell, windows).app_id(APP_ID);
-    embed::install(ctx, spec, &ui_fonts()).map(drop).map_err(|error| format!("the UI runtime could not be installed: {error}"))
+    embed::install(ctx, spec, &ui_fonts())
+        .map(drop)
+        .map_err(|error| alt_xlsx_engine::diagnostics::render("the UI runtime could not be installed: {error}", &[&format_args!("{error}")]))
 }
 
 /// Installs the runtime on the desktop window's context, once, before the first pass. Alt-Xlsx draws its own title

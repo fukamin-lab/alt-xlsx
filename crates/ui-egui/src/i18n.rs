@@ -17,6 +17,7 @@ mod es_functions;
 mod fr;
 mod it;
 mod ja;
+mod ja_functions;
 mod ko;
 mod nl;
 mod pl;
@@ -243,9 +244,100 @@ impl Language {
         fill(self.tr(template), values)
     }
 
+    /// Only reconsider live feedback when the UI language changes. Never rewrite workbook data.
+    pub(crate) fn relocalize_feedback(self, old: Self, text: &str) -> String {
+        let suffix = "without {key}: another macro took it while recording";
+        for key in [
+            "Width: {chars} ({pixels} pixels)",
+            "Height: {points} ({pixels} pixels)",
+            "All done. We made {count} replacements.",
+            "Goal Seeking found a solution: {value}",
+            "Saved macro “{name}” ({steps} step)",
+            "Saved macro “{name}” ({steps} steps)",
+            "Recording stopped",
+            "Macro “{name}” stopped: {message}",
+            "Ran macro “{name}” ({steps} step)",
+            "Ran macro “{name}” ({steps} steps)",
+            "Print job submitted.",
+            "Print job submitted: {receipt}",
+            "Print failed: the printing worker stopped.",
+            "Print failed: {error}",
+        ] {
+            if key.starts_with("Saved macro") {
+                let combined = format!("{} {}", old.tr(key), old.tr(suffix));
+                if let Some(args) = unfill(&combined, text) {
+                    return format!("{} {}", self.tr_fill(key, &args), self.tr_fill(suffix, &args));
+                }
+            }
+            if let Some(args) = unfill(old.tr(key), text) {
+                return self.tr_fill(key, &args);
+            }
+        }
+        text.to_owned()
+    }
+
+    pub(crate) fn file_guidance(self, message: &str) -> Option<&'static str> {
+        if self != Self::Ja {
+            return None;
+        }
+        let key = if message
+            .starts_with(self.tr("Print failed: {error}").split("{error}").next().filter(|s| !s.is_empty()).unwrap_or("Print failed: "))
+            && message != self.tr("Print failed: the printing worker stopped.")
+        {
+            "Printing failed. Check the printer and try again."
+        } else if message.starts_with("We can't open '") {
+            if message.contains("': the encrypted file is damaged (") {
+                "The encrypted workbook is damaged. Try another copy."
+            } else {
+                "Cannot open the workbook. Check its contents and format."
+            }
+        } else if message.starts_with("We can't import '") {
+            "Cannot import the workbook. Check the format and try again."
+        } else if message.starts_with("not an Alt-Xlsx JSON workbook: ") {
+            "Cannot read the Alt-Xlsx JSON workbook. Check the file contents."
+        } else if message.starts_with('\'')
+            && message.ends_with(" encryption, which Alt-Xlsx can't open yet. Remove the password in Excel and try again.")
+        {
+            "Unsupported encryption. Remove the password in Excel and try again."
+        } else if message.starts_with('\'') && message.ends_with(" (no workbook stream). Alt-Xlsx can't open it.") {
+            "The file has no Excel workbook stream. Check the file format."
+        } else {
+            return None;
+        };
+        Some(self.tr(key))
+    }
+
+    pub(crate) fn notice_line(self, text: &str) -> String {
+        if self != Self::Ja {
+            return self.tr(text).to_owned();
+        }
+        if let Some(reason) = text.strip_prefix("AutoSave is on hold for this workbook. ") {
+            return self.tr_fill("AutoSave is on hold for this workbook. {reason}", &[("reason", &self.notice_line(reason))]);
+        }
+        if let Some((name, count)) = text.strip_suffix(" cells outside the 1,048,576 × 16,384 grid were dropped").and_then(|s| s.rsplit_once(": ")) {
+            return self.tr_fill("{name}: {count} cells outside the 1,048,576 × 16,384 grid were dropped", &[("name", name), ("count", count)]);
+        }
+        if let Some(list) = text.strip_prefix("An .xlsx file can't keep that a sheet is left out of whole-workbook printing. Once the file is opened again, these sheets print with the others: ").and_then(|s| s.strip_suffix(". A Alt-Xlsx workbook (.json) keeps it.")) {
+            let mut names=list.to_owned();
+            if let Some((head,more))=list.strip_suffix(" more)").and_then(|s| s.rsplit_once(" (and ")) && more.parse::<usize>().is_ok() {
+                names=format!("{head}{}",self.tr_fill(" (and {more} more)", &[("more",more)]));
+            }
+            return self.tr_fill("An .xlsx file can't keep that a sheet is left out of whole-workbook printing. Once the file is opened again, these sheets print with the others: {list}. A Alt-Xlsx workbook (.json) keeps it.", &[("list",&names)]);
+        }
+        self.tr_error(text)
+    }
+
     pub(crate) fn tr_error(self, message: &str) -> String {
         let message = if message.starts_with("command `") { crate::clean_error(message) } else { message.to_owned() };
 
+        if self == Self::Ja {
+            if let Some(name) = message.strip_prefix("A scenario named '").and_then(|s| s.strip_suffix("' already exists on this sheet.")) {
+                return self.tr_fill("A scenario named '{name}' already exists on this sheet.", &[("name", name)]);
+            }
+            if let Some(value) = message.strip_prefix("The timeline must hold numbers or dates (").and_then(|s| s.strip_suffix(" isn't one).")) {
+                return self.tr_fill("The timeline must hold numbers or dates ({value} isn't one).", &[("value", value)]);
+            }
+        }
         let translated = self.tr(&message);
         let fallback = message.rsplit_once('|').map_or(message.as_str(), |(_, label)| label);
 
@@ -267,6 +359,7 @@ impl Language {
     /// The function help tables (descriptions, argument names) of the languages that have them.
     fn function_help(self) -> Option<(HelpTable, HelpTable)> {
         match self {
+            Self::Ja => Some((ja_functions::DESCRIPTIONS, &[])),
             Self::Es => Some((es_functions::DESCRIPTIONS, es_functions::ARGUMENTS)),
             Self::PtBr => Some((pt_functions::DESCRIPTIONS, pt_functions::ARGUMENTS)),
             _ => None,
@@ -397,8 +490,14 @@ pub fn current(ctx: &egui::Context) -> Language {
     ctx.data(|d| d.get_temp(lang_key())).unwrap_or_default()
 }
 
-/// Sets the language for the current frame; call once per frame before anything is drawn.
+/// Select the language for application diagnostics, including background workers.
+pub fn configure_diagnostics(language: Language) {
+    alt_xlsx_engine::diagnostics::configure(language == Language::Ja, |key| Language::Ja.tr(key));
+}
+
+/// Set the language for the current frame before drawing.
 pub fn set_current(ctx: &egui::Context, language: Language) {
+    configure_diagnostics(language);
     ctx.data_mut(|d| d.insert_temp(lang_key(), language));
 }
 
@@ -464,6 +563,25 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn japanese_report_and_feedback_translations() {
+        let ja = Language::Ja;
+        for key in ["Text alignment", "Text control", "Merge cells", "Merge cells (Mixed)", "Stack text vertically", "Sample text for this cell"] {
+            assert_ne!(ja.tr(key), key);
+        }
+        assert_eq!(ja.function_description("Absolute value of a number."), Some("絶対値"));
+        assert_eq!(
+            ja.relocalize_feedback(Language::En, "All done. We made 12 replacements."),
+            ja.tr_fill("All done. We made {count} replacements.", &[("count", "12")])
+        );
+        assert_eq!(ja.relocalize_feedback(Language::En, "Unrelated {name}"), "Unrelated {name}");
+        let raw = "We can't open 'a.xlsx': read failed | 0x1234";
+        assert!(ja.file_guidance(raw).is_some());
+        assert_eq!(ja.tr_error(raw), raw);
+        assert_eq!(Language::En.file_guidance(raw), None);
+        assert_eq!(ja.tr_error("A scenario named '{name}' already exists on this sheet."), "このシートには「{name}」というシナリオが既にあります。");
     }
 
     #[test]

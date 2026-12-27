@@ -71,7 +71,11 @@ impl SheetApp {
             }
             params["fitZoomMultiplier"] = json!(f64::from(crate::grid::COMPACT_DISPLAY_SCALE) / f64::from(crate::grid::DISPLAY_SCALE));
         }
-        let r = self.session.run(id, params);
+        let r = if self.ui.language == i18n::Language::Ja {
+            alt_xlsx_engine::report_text::with_translator(|key| i18n::Language::Ja.tr(key), || self.session.run(id, params))
+        } else {
+            self.session.run(id, params)
+        };
         if let Some(from) = zoom_from {
             crate::grid::Trace::keep_through_zoom(self, from);
         }
@@ -213,6 +217,20 @@ impl SheetApp {
         }
     }
 
+    fn change_language(&mut self, language: i18n::Language) {
+        let old = self.ui.language;
+        if old == language {
+            return;
+        }
+        if let Some((text, _)) = &mut self.toast {
+            *text = language.relocalize_feedback(old, text);
+        }
+        if let Some((_, text)) = &mut self.message {
+            *text = language.relocalize_feedback(old, text);
+        }
+        self.ui.language = language;
+    }
+
     /// UI-only commands (dialogs, view toggles that aren't saved in the file).
     fn run_ui_command(&mut self, id: &str, p: &Json) -> Option<Result<Json, String>> {
         let r = match id {
@@ -326,7 +344,7 @@ impl SheetApp {
                 let code = p.get("language").or_else(|| p.get("code")).and_then(Json::as_str).unwrap_or("");
                 match i18n::Language::parse(code) {
                     Some(l) => {
-                        self.ui.language = l;
+                        self.change_language(l);
                         // Chart text is translated: cached primitives hold the old language.
                         self.chart_cache.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
                         Ok(json!({"language": l}))
@@ -335,12 +353,12 @@ impl SheetApp {
                 }
             }
             "app.language.english" => {
-                self.ui.language = i18n::Language::En;
+                self.change_language(i18n::Language::En);
                 self.chart_cache.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
                 Ok(json!({"language": i18n::Language::En}))
             }
             "app.language.japanese" => {
-                self.ui.language = i18n::Language::Ja;
+                self.change_language(i18n::Language::Ja);
                 self.chart_cache.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
                 Ok(json!({"language": i18n::Language::Ja}))
             }

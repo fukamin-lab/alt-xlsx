@@ -48,7 +48,7 @@ fn run(s: &mut Session, id: &str, p: serde_json::Value) -> bool {
     match s.execute(id, p) {
         Ok(_) => true,
         Err(e) => {
-            log::warn!("sample: {id} failed: {e}");
+            log::warn!("{}", crate::diagnostics::render("sample: {id} failed: {e}", &[&format_args!("{id}"), &format_args!("{e}")]));
             false
         }
     }

@@ -257,12 +257,12 @@ pub(super) fn scenario_summary(s: &mut Session, p: &Json) -> Result<Json> {
         let put = |sheet: &mut Sheet, row: u32, col: u32, v: Value, style: StyleId| {
             sheet.set_cell(CellRef::new(row, col), Cell { value: v, formula: None, style, py: None });
         };
-        put(&mut sheet, 1, 1, Value::text("Scenario Summary"), bold);
-        put(&mut sheet, 2, 2, Value::text("Current Values:"), bold);
+        put(&mut sheet, 1, 1, Value::text(crate::report_text::tr("Scenario Summary")), bold);
+        put(&mut sheet, 2, 2, Value::text(crate::report_text::tr("Current Values:")), bold);
         for (k, n) in names.iter().enumerate() {
             put(&mut sheet, 2, 3 + k as u32, Value::text(n.as_str()), bold);
         }
-        put(&mut sheet, 3, 1, Value::text("Changing Cells:"), bold);
+        put(&mut sheet, 3, 1, Value::text(crate::report_text::tr("Changing Cells:")), bold);
         let mut row = 4u32;
         for (i, c) in changing.iter().enumerate() {
             let fmt = changing_fmts.get(i).cloned().unwrap_or_default();
@@ -276,7 +276,7 @@ pub(super) fn scenario_summary(s: &mut Session, p: &Json) -> Result<Json> {
             row += 1;
         }
         if !results.is_empty() {
-            put(&mut sheet, row, 1, Value::text("Result Cells:"), bold);
+            put(&mut sheet, row, 1, Value::text(crate::report_text::tr("Result Cells:")), bold);
             row += 1;
             for (i, c) in results.iter().enumerate() {
                 let fmt = result_fmts.get(i).cloned().unwrap_or_default();
@@ -293,7 +293,9 @@ pub(super) fn scenario_summary(s: &mut Session, p: &Json) -> Result<Json> {
             &mut sheet,
             row + 1,
             1,
-            Value::text("Notes: Current Values column represents values of changing cells at time Scenario Summary Report was created."),
+            Value::text(crate::report_text::tr(
+                "Notes: Current Values column represents values of changing cells at time Scenario Summary Report was created.",
+            )),
             StyleId::DEFAULT,
         );
         sheet.cols.insert(1, alt_xlsx_model::LineInfo { size: Some(110.0), ..Default::default() });

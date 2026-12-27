@@ -242,7 +242,14 @@ pub fn contributors_ui(ui: &mut egui::Ui) {
         }
     });
     let list = sorted(CONTRIBUTORS, v.names, v.key, v.ascending);
-    ui.label(RichText::new(format!("{} contributors · {} commits", list.len(), group(TOTAL_COMMITS))).small().weak());
+    ui.label(
+        RichText::new(crate::i18n::current(ui.ctx()).tr_fill(
+            "{count} contributors · {commits} commits",
+            &[("count", &(list.len()).to_string()), ("commits", &(group(TOTAL_COMMITS)).to_string())],
+        ))
+        .small()
+        .weak(),
+    );
     ui.separator();
     if list.is_empty() {
         ui.label(crate::i18n::current(ui.ctx()).tr("No contributor data was built into this copy."));

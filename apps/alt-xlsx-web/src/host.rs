@@ -78,7 +78,10 @@ impl Bridge {
         let bridge = self.clone();
         services.download = Some(Box::new(move |name: &str, bytes: &[u8]| {
             if let Err(e) = bridge.post_save(name, bytes) {
-                log::error!("couldn't hand {name} to the page: {e}");
+                log::error!(
+                    "{}",
+                    alt_xlsx_engine::diagnostics::render("couldn't hand {name} to the page: {e}", &[&format_args!("{name}"), &format_args!("{e}")])
+                );
             }
         }));
     }
@@ -161,11 +164,23 @@ impl SaveTarget {
 /// the app's memory (the data's own length, not the host's claim).
 fn deliver_open(inbox: &Inbox, ctx: &egui::Context, name: &str, data: &FileData) {
     let FileData::Bytes(array) = data else {
-        log::warn!("host file {name} came as a File; Alt-Xlsx reads bytes only; not opened");
+        log::warn!(
+            "{}",
+            alt_xlsx_engine::diagnostics::render(
+                "host file {name} came as a File; Alt-Xlsx reads bytes only; not opened",
+                &[&format_args!("{name}")]
+            )
+        );
         return;
     };
     if data.size() > MAX_OPEN_BYTES as f64 {
-        log::warn!("host file is {} bytes, over the {} MiB host open limit; not opened", data.size(), MAX_OPEN_BYTES >> 20);
+        log::warn!(
+            "{}",
+            alt_xlsx_engine::diagnostics::render(
+                "host file is {} bytes, over the {} MiB host open limit; not opened",
+                &[&format_args!("{}", data.size()), &format_args!("{}", MAX_OPEN_BYTES >> 20)]
+            )
+        );
         return;
     }
     inbox.lock().unwrap_or_else(|e| e.into_inner()).push((open_name(name), array.to_vec()));

@@ -93,7 +93,10 @@ mod web {
             })
         });
         if let Err(e) = Rc::new(PageApi::new(APP, Methods::default(), request)).install() {
-            log::warn!("couldn't install window.{APP}: {e:?}");
+            log::warn!(
+                "{}",
+                alt_xlsx_engine::diagnostics::render("couldn't install window.{APP}: {e:?}", &[&format_args!("{APP}"), &format_args!("{e:?}")])
+            );
         }
     }
 

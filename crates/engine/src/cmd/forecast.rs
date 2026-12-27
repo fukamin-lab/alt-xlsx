@@ -383,8 +383,8 @@ fn forecast_sheet(s: &mut Session, p: &Json) -> Result<Json> {
             forecast_row(&mut sheet, r);
         }
         if opts.statistics {
-            put(&mut sheet, 0, stats_col, Value::text("Statistic"), bold);
-            put(&mut sheet, 0, stats_col + 1, Value::text("Value"), bold);
+            put(&mut sheet, 0, stats_col, Value::text(crate::report_text::tr("Statistic")), bold);
+            put(&mut sheet, 0, stats_col + 1, Value::text(crate::report_text::tr("Value")), bold);
             for (k, label) in ["Alpha", "Beta", "Gamma", "MASE", "SMAPE", "MAE", "RMSE"].iter().enumerate() {
                 let r = k as u32 + 1;
                 put(&mut sheet, r, stats_col, Value::text(*label), StyleId::DEFAULT);

@@ -919,33 +919,38 @@ pub fn window(app: &mut SheetApp, ctx: &egui::Context, d: &mut Dialog, open: &mu
     let fit = (screen.size() - vec2(16.0, 16.0)).max(vec2(240.0, 200.0));
     let mut win_open = true;
     ed.refs.drawn = false;
-    egui::Window::new(format!("Macro: {}{dirty_mark}", ed.draft.name))
-        .id(Id::unique("alt-xlsx.macro_editor"))
-        .collapsible(false)
-        .resizable(true)
-        // Never larger than the app's window, so a narrow one keeps every control on screen.
-        .default_size(vec2(840.0, 560.0).min(fit))
-        .min_size(vec2(660.0, 380.0).min(fit))
-        // To the right, so the data the overlays mark (usually top left) stays in view.
-        .fixed_pos(pos2((screen.right() - 860.0).max(screen.left() + 20.0), screen.top() + 20.0))
-        .open(&mut win_open)
-        .show(ctx, |ui| {
-            if !home {
-                let t = Tokens::get(ui.ctx());
-                ui.label(
-                    egui::RichText::new(format!("This macro is in “{home_title}”. Switch back to it to edit, check or run the macro."))
-                        .color(t.danger),
-                );
+    egui::Window::new(
+        crate::i18n::current(ctx).tr_fill("Macro: {name}{dirty_mark}", &[("name", &(ed.draft.name).to_string()), ("dirty_mark", dirty_mark)]),
+    )
+    .id(Id::unique("alt-xlsx.macro_editor"))
+    .collapsible(false)
+    .resizable(true)
+    // Never larger than the app's window, so a narrow one keeps every control on screen.
+    .default_size(vec2(840.0, 560.0).min(fit))
+    .min_size(vec2(660.0, 380.0).min(fit))
+    // To the right, so the data the overlays mark (usually top left) stays in view.
+    .fixed_pos(pos2((screen.right() - 860.0).max(screen.left() + 20.0), screen.top() + 20.0))
+    .open(&mut win_open)
+    .show(ctx, |ui| {
+        if !home {
+            let t = Tokens::get(ui.ctx());
+            ui.label(
+                egui::RichText::new(crate::i18n::current(ui.ctx()).tr_fill(
+                    "This macro is in “{home_title}”. Switch back to it to edit, check or run the macro.",
+                    &[("home_title", &(home_title).to_string())],
+                ))
+                .color(t.danger),
+            );
+        }
+        ui.add_enabled_ui(home, |ui| {
+            if let Some(key) = ed.refs.collapsed.clone() {
+                ref_edit(app, ui, d, &mut ed.refs, &key, 340.0);
+                apply_ref_value(&mut ed, d, &key);
+                return;
             }
-            ui.add_enabled_ui(home, |ui| {
-                if let Some(key) = ed.refs.collapsed.clone() {
-                    ref_edit(app, ui, d, &mut ed.refs, &key, 340.0);
-                    apply_ref_value(&mut ed, d, &key);
-                    return;
-                }
-                body(app, ui, d, &mut ed);
-            });
+            body(app, ui, d, &mut ed);
         });
+    });
     if ed.refs.pick.is_some() && !ed.refs.drawn {
         ed.refs.pick = None;
     }
@@ -1823,9 +1828,9 @@ fn step_tab(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor) {
     };
     let Some(st) = step_at(&ed.draft.steps, &path) else {
         ui.label(
-            egui::RichText::new(format!(
-                "Steps here run when the If is {}. Add Step puts a step in this branch.",
-                if path.ends_with("then") { "true" } else { "false" }
+            egui::RichText::new(crate::i18n::current(ui.ctx()).tr_fill(
+                "Steps here run when the If is {condition}. Add Step puts a step in this branch.",
+                &[("condition", crate::i18n::current(ui.ctx()).tr(if path.ends_with("then") { "true" } else { "false" }))],
             ))
             .color(t.text_dim),
         );

@@ -102,8 +102,8 @@ pub(super) struct ReportInput<'a> {
 }
 
 pub(super) fn title(out: &mut Lines, kind: ReportKind, sheet: &str) -> u32 {
-    out.push((0, 0, Value::text(format!("Alt-Xlsx {} Report", kind.title())), true));
-    out.push((1, 0, Value::text(format!("Worksheet: {sheet}")), false));
+    out.push((0, 0, Value::text(crate::report_text::filled("Alt-Xlsx {kind} Report", "{kind}", crate::report_text::tr(kind.title()))), true));
+    out.push((1, 0, Value::text(crate::report_text::filled("Worksheet: {sheet}", "{sheet}", sheet)), false));
     3
 }
 
@@ -150,18 +150,18 @@ fn answer_report(d: &DocState, sh: &Sheet, inp: &ReportInput) -> Lines {
     let num = |v: f64| if v.is_finite() { Value::number(v) } else { Value::Error(alt_xlsx_core::CellError::Value) };
     let mut out = Lines::new();
     let mut r = title(&mut out, ReportKind::Answer, &sh.name);
-    out.push((r, 0, Value::text(format!("Result: {}", inp.message)), false));
-    out.push((r + 1, 0, Value::text(format!("Engine: {}", method_name(m.method))), false));
+    out.push((r, 0, Value::text(crate::report_text::filled("Result: {result}", "{result}", &inp.message)), false));
+    out.push((r + 1, 0, Value::text(crate::report_text::filled("Engine: {engine}", "{engine}", method_name(m.method))), false));
     r += 3;
     let goal = match m.goal {
         Goal::Max => "Max".to_string(),
         Goal::Min => "Min".to_string(),
         Goal::Value(v) => format!("Value Of {v}"),
     };
-    out.push((r, 0, Value::text(format!("Objective Cell ({goal})")), true));
+    out.push((r, 0, Value::text(crate::report_text::filled("Objective Cell ({goal})", "{goal}", &goal)), true));
     let obj = vec![vec![Value::text(abs_ref(m.objective)), Value::text(cell_name(sh, m.objective)), num(f0), num(f1)]];
     r = table(&mut out, r + 1, &["Cell", "Name", "Original Value", "Final Value"], obj);
-    out.push((r, 0, Value::text("Variable Cells"), true));
+    out.push((r, 0, Value::text(crate::report_text::tr("Variable Cells")), true));
     let kind = |j: usize| {
         let bin = m.cons.iter().any(|c| c.rel == Rel::Bin && m.vars.get(j).is_some_and(|v| c.lhs.contains(v)));
         match (bin, inp.prob.integer.get(j).copied().unwrap_or(false)) {
@@ -180,7 +180,7 @@ fn answer_report(d: &DocState, sh: &Sheet, inp: &ReportInput) -> Lines {
         })
         .collect();
     r = table(&mut out, r + 1, &["Cell", "Name", "Original Value", "Final Value", "Integer"], vars);
-    out.push((r, 0, Value::text("Constraints"), true));
+    out.push((r, 0, Value::text(crate::report_text::tr("Constraints")), true));
     let mut rows = Vec::new();
     for c in &m.cons {
         let lhs: Vec<f64> = c.lhs.iter().map(|_| at.next().unwrap_or(f64::NAN)).collect();
@@ -244,7 +244,7 @@ fn limits_report(d: &DocState, sh: &Sheet, inp: &ReportInput) -> Result<Lines> {
                     let v = p.get(j).copied().unwrap_or(f64::NAN);
                     (num(v), num(objective_at(&mut ev, &p)))
                 }
-                Outcome::Unbounded => (Value::text("Unbounded"), Value::Empty),
+                Outcome::Unbounded => (Value::text(crate::report_text::tr("Unbounded")), Value::Empty),
                 _ => (Value::Error(alt_xlsx_core::CellError::NA), Value::Empty),
             });
         }

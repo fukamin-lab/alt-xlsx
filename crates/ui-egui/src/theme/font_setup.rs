@@ -167,7 +167,13 @@ fn font_file(path: &str, index: u32) -> Option<Blob> {
     }
     let bytes = crate::fonts::read_font(std::path::Path::new(path))?;
     if !font_parses(&bytes, index) {
-        log::warn!("skipping font {path} (face {index}): not a font file egui can read");
+        log::warn!(
+            "{}",
+            alt_xlsx_engine::diagnostics::render(
+                "skipping font {path} (face {index}): not a font file egui can read",
+                &[&format_args!("{path}"), &format_args!("{index}")]
+            )
+        );
         return None;
     }
     let blob: Blob = std::sync::Arc::new(bytes);
@@ -180,7 +186,7 @@ fn font_file(path: &str, index: u32) -> Option<Blob> {
 pub(crate) fn drop_unparseable_fonts(fonts: &mut FontDefinitions) {
     let bad: Vec<String> = fonts.font_data.iter().filter(|(_, fd)| !font_parses(fd.bytes(), fd.index)).map(|(k, _)| k.clone()).collect();
     for key in &bad {
-        log::warn!("dropping font {key:?}: egui can't parse it");
+        log::warn!("{}", alt_xlsx_engine::diagnostics::render("dropping font {key:?}: egui can't parse it", &[&format_args!("{key:?}")]));
         fonts.font_data.remove(key);
     }
     if !bad.is_empty() {

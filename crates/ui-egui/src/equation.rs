@@ -268,7 +268,13 @@ pub fn editor(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &m
             *open = false;
         }
         let verb = if d.command == Some("equation.edit") { "apply" } else { "insert" };
-        ui.label(egui::RichText::new(format!("\u{2318}/Ctrl+Enter to {verb}")).small().color(t.text_dim));
+        ui.label(
+            egui::RichText::new(
+                crate::i18n::current(ui.ctx()).tr_fill("⌘/Ctrl+Enter to {verb}", &[("verb", crate::i18n::current(ui.ctx()).tr(verb))]),
+            )
+            .small()
+            .color(t.text_dim),
+        );
     });
 }
 

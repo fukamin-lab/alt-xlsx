@@ -310,7 +310,7 @@ fn start(s: &mut Session, p: &Json, only_listed: bool) -> Result<Json> {
         Ok(made) => made,
         Err(e) => {
             if let Err(rollback) = s.group_rollback(token) {
-                log::debug!("macro group rollback: {rollback}");
+                log::debug!("{}", crate::diagnostics::render("macro group rollback: {rollback}", &[&format_args!("{rollback}")]));
             }
             return Err(e);
         }
@@ -568,7 +568,7 @@ pub(crate) fn recover(s: &mut Session) {
         && let Some(token) = d.token.take()
         && let Err(e) = s.group_rollback(token)
     {
-        log::debug!("macro debugger recovery rollback: {e}");
+        log::debug!("{}", crate::diagnostics::render("macro debugger recovery rollback: {e}", &[&format_args!("{e}")]));
     }
 }
 

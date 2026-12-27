@@ -12,6 +12,7 @@ pub mod chart_data;
 mod chart_svg;
 mod clip_html;
 pub mod cmd;
+pub mod diagnostics;
 pub mod display;
 pub mod file_access;
 pub mod fill;
@@ -24,6 +25,7 @@ pub mod pivot;
 pub mod pivot_calc;
 pub mod recent;
 pub mod record;
+pub mod report_text;
 pub mod sample;
 pub mod selection;
 pub mod tables;
@@ -986,13 +988,16 @@ impl Session {
                 // The error from `f` is the one to report. A rollback fails only when the group
                 // has already ended, and then there is nothing left to undo.
                 if let Err(rollback) = self.group_rollback(token) {
-                    log::debug!("group rollback after a failed command: {rollback}");
+                    log::debug!(
+                        "{}",
+                        crate::diagnostics::render("group rollback after a failed command: {rollback}", &[&format_args!("{rollback}")])
+                    );
                 }
                 Err(e)
             }
             Err(panic) => {
                 if let Err(rollback) = self.group_rollback(token) {
-                    log::debug!("group rollback after a panic: {rollback}");
+                    log::debug!("{}", crate::diagnostics::render("group rollback after a panic: {rollback}", &[&format_args!("{rollback}")]));
                 }
                 std::panic::resume_unwind(panic)
             }
@@ -1068,7 +1073,7 @@ impl Session {
             if self.groups.iter().any(|g| g.id == id)
                 && let Err(e) = self.group_rollback(GroupToken { id, doc })
             {
-                log::debug!("group {id} rollback: {e}");
+                log::debug!("{}", crate::diagnostics::render("group {id} rollback: {e}", &[&format_args!("{id}"), &format_args!("{e}")]));
             }
         }
     }

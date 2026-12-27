@@ -226,7 +226,7 @@ fn undo_history(app: &mut SheetApp, ui: &mut Ui) {
         ui.label(app.ui.language.tr("Can't Undo"));
     }
     for (i, label) in labels.iter().enumerate() {
-        if ui.button(format!("Undo {label}")).clicked() {
+        if ui.button(crate::i18n::current(ui.ctx()).tr_fill("Undo {label}", &[("label", &(label).to_string())])).clicked() {
             app.run_or_alert("edit.undo", json!({"steps": i + 1}));
         }
     }

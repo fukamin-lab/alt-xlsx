@@ -21,7 +21,7 @@ pub fn finish_pending_jobs() {
     let workers = std::mem::take(&mut *JOBS.lock().unwrap_or_else(std::sync::PoisonError::into_inner));
     for worker in workers {
         if worker.join().is_err() {
-            log::error!("the print worker stopped unexpectedly during shutdown");
+            log::error!("{}", alt_xlsx_engine::diagnostics::render("the print worker stopped unexpectedly during shutdown", &[]));
         }
     }
 }

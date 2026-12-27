@@ -24,7 +24,10 @@ impl SheetApp {
         {
             match copy_html(html, text) {
                 Ok(()) => return,
-                Err(error) => log::warn!("HTML clipboard unavailable; copying plain text: {error}"),
+                Err(error) => log::warn!(
+                    "{}",
+                    alt_xlsx_engine::diagnostics::render("HTML clipboard unavailable; copying plain text: {error}", &[&format_args!("{error}")])
+                ),
             }
         }
         ctx.copy_text(text.to_string());

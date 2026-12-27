@@ -31,7 +31,10 @@ pub(super) fn manage_rules(app: &mut SheetApp, ui: &mut egui::Ui) {
             let kind = rule.as_object().and_then(|o| o.keys().next().cloned()).unwrap_or_default();
             let ranges = cf.ranges.iter().map(|r| r.a1()).collect::<Vec<_>>().join(",");
             ui.horizontal(|ui| {
-                ui.label(format!("{}. {kind}  applies to {ranges}", i + 1));
+                ui.label(crate::i18n::current(ui.ctx()).tr_fill(
+                    "{index}. {kind}  applies to {ranges}",
+                    &[("index", &(i + 1).to_string()), ("kind", &(kind).to_string()), ("ranges", &(ranges).to_string())],
+                ));
                 if kind.contains("ColorScale") && ui.small_button(lang.tr("Edit")).clicked() {
                     edit = Some((i, rule.clone()));
                 }

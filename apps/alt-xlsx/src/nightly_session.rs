@@ -74,7 +74,7 @@ pub fn finish_once(shared: &Shared, unclean_notice_shown: bool) {
     if let Some(watch) = watch
         && let Err(error) = watch.finish(unclean_notice_shown)
     {
-        log::warn!("Nightly session state was left intact: {error}");
+        log::warn!("{}", alt_xlsx_engine::diagnostics::render("Nightly session state was left intact: {error}", &[&format_args!("{error}")]));
     }
 }
 

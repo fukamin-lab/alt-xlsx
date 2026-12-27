@@ -60,7 +60,7 @@ impl eframe::App for App {
         #[cfg(target_os = "macos")]
         {
             if self.menu.is_none() && std::env::var_os("ALT_XLSX_NO_NATIVE_MENU").is_none() {
-                self.menu = Some(native_menu::NativeMenu::install(ctx));
+                self.menu = Some(native_menu::NativeMenu::install(ctx, self.app.ui.language));
             }
             if let Some(m) = &mut self.menu {
                 m.poll(&mut self.app, ctx, self.windows.focused_viewport());
@@ -242,7 +242,9 @@ fn read_clipboard<T>(
     read(clipboard.as_mut()?).ok()
 }
 
-fn services() -> Services {
+fn services(ctx: egui::Context) -> Services {
+    let open_ctx = ctx.clone();
+    let picture_ctx = ctx.clone();
     // Keep the owner alive: X11/Wayland serve clipboard data from this handle.
     let clipboard: Rc<RefCell<Option<arboard::Clipboard>>> = Rc::default();
     let (html_clipboard, text_clipboard, image_clipboard) = (clipboard.clone(), clipboard.clone(), clipboard.clone());
@@ -260,24 +262,27 @@ fn services() -> Services {
             let image = read_clipboard(&image_clipboard, |clipboard| clipboard.get_image())?;
             image::RgbaImage::from_raw(u32::try_from(image.width).ok()?, u32::try_from(image.height).ok()?, image.bytes.into_owned())
         })),
-        pick_open: Some(Box::new(|| {
+        pick_open: Some(Box::new(move || {
+            let lang = alt_xlsx_ui_egui::i18n::current(&open_ctx);
             rfd::FileDialog::new()
-                .add_filter("Spreadsheets", &["xlsx", "xlsm", "xls", "xlsb", "ods", "csv", "tsv", "txt", "slk", "json"])
-                .add_filter("Excel Workbook", &["xlsx", "xlsm"])
-                .add_filter("Excel 97-2003 Workbook (import)", &["xls"])
-                .add_filter("Excel Binary Workbook (data import)", &["xlsb"])
-                .add_filter("OpenDocument Spreadsheet (data import)", &["ods"])
-                .add_filter("CSV", &["csv"])
+                .add_filter(lang.tr("Spreadsheets"), &["xlsx", "xlsm", "xls", "xlsb", "ods", "csv", "tsv", "txt", "slk", "json"])
+                .add_filter(lang.tr("Excel Workbook"), &["xlsx", "xlsm"])
+                .add_filter(lang.tr("Excel 97-2003 Workbook (import)"), &["xls"])
+                .add_filter(lang.tr("Excel Binary Workbook (data import)"), &["xlsb"])
+                .add_filter(lang.tr("OpenDocument Spreadsheet (data import)"), &["ods"])
+                .add_filter(lang.tr("CSV"), &["csv"])
                 .pick_file()
                 .and_then(|p| p.to_str().map(str::to_string))
         })),
-        pick_picture: Some(Box::new(|| {
+        pick_picture: Some(Box::new(move || {
+            let lang = alt_xlsx_ui_egui::i18n::current(&picture_ctx);
             rfd::FileDialog::new()
-                .add_filter("Pictures (PNG, JPEG)", &["png", "jpg", "jpeg"])
+                .add_filter(lang.tr("Pictures (PNG, JPEG)"), &["png", "jpg", "jpeg"])
                 .pick_file()
                 .and_then(|p| p.to_str().map(str::to_string))
         })),
-        pick_save: Some(Box::new(|suggested: &str| {
+        pick_save: Some(Box::new(move |suggested: &str| {
+            let lang = alt_xlsx_ui_egui::i18n::current(&ctx);
             let path = std::path::Path::new(suggested);
             let stem = path.file_stem().and_then(std::ffi::OsStr::to_str).unwrap_or("Book1").to_string();
             // The suggested name's type (an export asks for .pdf, .csv or .html) comes first.
@@ -292,7 +297,7 @@ fn services() -> Services {
             let ext = ext.unwrap_or_else(|| "xlsx".to_string());
             let mut dialog = rfd::FileDialog::new().set_file_name(format!("{stem}.{ext}"));
             for (label, x) in TYPES.iter().filter(|(_, x)| *x == ext).chain(TYPES.iter().filter(|(_, x)| *x != ext)) {
-                dialog = dialog.add_filter(*label, &[*x]);
+                dialog = dialog.add_filter(lang.tr(label), &[*x]);
             }
             dialog.save_file().and_then(|p| p.to_str().map(str::to_string))
         })),
@@ -308,7 +313,13 @@ fn open_with_system(target: &str) {
     // Last line of defence behind `link.open` and the click prompt: the system only ever gets
     // http, https and mailto addresses.
     let alt_xlsx_engine::links::LinkKind::External(target) = alt_xlsx_engine::links::classify(target) else {
-        log::warn!("refused to open {target:?}: only http, https and mailto links are opened");
+        log::warn!(
+            "{}",
+            alt_xlsx_engine::diagnostics::render(
+                "refused to open {target:?}: only http, https and mailto links are opened",
+                &[&format_args!("{target:?}")]
+            )
+        );
         return;
     };
     // By absolute path where the platform has one (#2176): a bare `explorer` would be looked up
@@ -316,11 +327,20 @@ fn open_with_system(target: &str) {
     let env = |key: &str| std::env::var(key).ok();
     let (system_root, windir) = (env("SystemRoot"), env("windir"));
     let Some((program, arg)) = opener::opener_command(opener::Os::current(), &target, system_root.as_deref(), windir.as_deref()) else {
-        log::warn!("refused to open {target:?}: it could be read as an option");
+        log::warn!(
+            "{}",
+            alt_xlsx_engine::diagnostics::render("refused to open {target:?}: it could be read as an option", &[&format_args!("{target:?}")])
+        );
         return;
     };
     if let Err(e) = std::process::Command::new(&program).arg(&arg).spawn() {
-        log::warn!("{} {arg}: {e}", program.display());
+        log::warn!(
+            "{}",
+            alt_xlsx_engine::diagnostics::render(
+                "{} {arg}: {e}",
+                &[&format_args!("{}", program.display()), &format_args!("{arg}"), &format_args!("{e}")]
+            )
+        );
     }
 }
 
@@ -352,19 +372,31 @@ fn refusal_dialog(flavor: build_flavor::BuildFlavor, desktop_session: bool, maco
 /// app's event loop (Windows, X11/Wayland), and on standard error always. A headless form (`--version`
 /// on a runner) never gets here: the version query is answered before this and before any profile work.
 fn report_launch_profile_error(error: &str) {
-    eprintln!("Alt-Xlsx launch profile: {error}");
+    eprintln!("{}", alt_xlsx_engine::diagnostics::render("Alt-Xlsx launch profile: {error}", &[&format_args!("{error}")]));
     let desktop_session = cfg!(windows)
         || cfg!(target_os = "macos")
         || (cfg!(target_os = "linux") && ["DISPLAY", "WAYLAND_DISPLAY"].into_iter().any(|key| std::env::var_os(key).is_some_and(|v| !v.is_empty())));
     if refusal_dialog(build_flavor::COMPILED, desktop_session, cfg!(target_os = "macos")) {
         if let Err(error) = initialize_nightly_process_identity() {
-            eprintln!("Alt-Xlsx launch profile: {error}");
+            eprintln!("{}", alt_xlsx_engine::diagnostics::render("Alt-Xlsx launch profile: {error}", &[&format_args!("{error}")]));
             return;
         }
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         let _ = rfd::MessageDialog::new()
             .set_title("Alt-Xlsx Nightly")
-            .set_description(error)
+            .set_description({
+                let lang = alt_xlsx_ui_egui::i18n::Language::Ja;
+                let key = if error.contains("must be absolute") {
+                    "Use an absolute path without parent directory references."
+                } else if error.contains("must stay inside") {
+                    "The Nightly folder must stay inside the selected profile."
+                } else if error.contains("must be a directory") {
+                    "Select a folder for Nightly, not a file or alias."
+                } else {
+                    "The launch profile is unavailable. Check its location and permissions."
+                };
+                lang.tr(key)
+            })
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
             .show();
@@ -484,6 +516,7 @@ fn nightly_control_refused(nightly: bool, args: &[String]) -> bool {
 }
 
 fn main() -> eframe::Result<()> {
+    alt_xlsx_ui_egui::i18n::configure_diagnostics(alt_xlsx_ui_egui::i18n::Language::Ja);
     // A confined launcher run (`alt_xlsx_sandbox::launch_command`, which a Python cell starts from
     // this same executable) comes before everything else: it opens no window, writes no log, and
     // becomes the program it confines. It must stay ahead of the launch profile, or a nightly build
@@ -515,9 +548,9 @@ fn main() -> eframe::Result<()> {
     std::panic::set_hook(Box::new(|info| {
         let trace = std::backtrace::Backtrace::capture();
         let report = if trace.status() == std::backtrace::BacktraceStatus::Captured {
-            format!("internal error: {info}\n{trace}")
+            alt_xlsx_engine::diagnostics::render("internal error: {info}\n{trace}", &[&format_args!("{info}"), &format_args!("{trace}")])
         } else {
-            format!("internal error: {info}")
+            alt_xlsx_engine::diagnostics::render("internal error: {info}", &[&format_args!("{info}")])
         };
         // Standard error and the log file; standard error alone when RUST_LOG turned errors off.
         if log::log_enabled!(log::Level::Error) {
@@ -537,7 +570,7 @@ fn main() -> eframe::Result<()> {
     // The control channel is a stable-only service: a nightly window owns no port, writes no
     // token and never inherits the stable app's `ALT_XLSX_CONTROL_PORT`/`ALT_XLSX_CONTROL_TOKEN`.
     if nightly_control_refused(nightly, &args) {
-        eprintln!("Alt-Xlsx Nightly: the control channel is not part of the nightly channel");
+        eprintln!("{}", alt_xlsx_engine::diagnostics::render("Alt-Xlsx Nightly: the control channel is not part of the nightly channel", &[]));
         std::process::exit(2);
     }
     let control_port: Option<u16> = (!nightly).then(|| std::env::var("ALT_XLSX_CONTROL_PORT").ok().and_then(|p| p.parse().ok())).flatten();
@@ -546,14 +579,14 @@ fn main() -> eframe::Result<()> {
     let (control_port, control_token, sample, files) =
         (parsed.control_port, parsed.control_token.clone(), parsed.sample.clone(), parsed.files.clone());
     if let Some(problem) = &parsed.invalid {
-        eprintln!("alt-xlsx: {problem}");
+        eprintln!("{}", alt_xlsx_engine::diagnostics::render("alt-xlsx: {problem}", &[&format_args!("{problem}")]));
         std::process::exit(2);
     }
     // `--control`: bound now, so a taken port or a bad token fails before a window opens.
     let control = match control_port.map(|port| bind_control(port, control_token.as_deref(), &parsed)).transpose() {
         Ok(control) => std::cell::Cell::new(control),
         Err(e) => {
-            eprintln!("alt-xlsx: --control: {e}");
+            eprintln!("{}", alt_xlsx_engine::diagnostics::render("alt-xlsx: --control: {e}", &[&format_args!("{e}")]));
             std::process::exit(2);
         }
     };
@@ -565,10 +598,20 @@ fn main() -> eframe::Result<()> {
         match log_dir().filter(|_| prefs_enabled()) {
             Some(dir) => match logger.attach_dir(&dir) {
                 Ok(path) => {
-                    log::info!("{} {}, log file {}", alt_xlsx_ui_egui::channel::name(), alt_xlsx_ui_egui::channel::version(), path.display())
+                    log::info!(
+                        "{}",
+                        alt_xlsx_engine::diagnostics::render(
+                            "{} {}, log file {}",
+                            &[
+                                &format_args!("{}", alt_xlsx_ui_egui::channel::name()),
+                                &format_args!("{}", alt_xlsx_ui_egui::channel::version()),
+                                &format_args!("{}", path.display())
+                            ]
+                        )
+                    )
                 }
                 // Standard error only by now (`attach_dir` gave up on the file); unlike `eprintln!`, never panics.
-                Err(e) => log::warn!("no log file: {e}"),
+                Err(e) => log::warn!("{}", alt_xlsx_engine::diagnostics::render("no log file: {e}", &[&format_args!("{e}")])),
             },
             None => logger.no_file(),
         }
@@ -577,11 +620,12 @@ fn main() -> eframe::Result<()> {
     if let Some(s) = &sample
         && let Err(e) = session.execute("file.new", json!({"sample": s}))
     {
-        log::warn!("sample {s}: {e}");
+        log::warn!("{}", alt_xlsx_engine::diagnostics::render("sample {s}: {e}", &[&format_args!("{s}"), &format_args!("{e}")]));
     }
-    let mut app = SheetApp::new(session, services());
+    let mut app = SheetApp::new(session, services(egui::Context::default()));
     app.watch_desktop_theme();
     load_prefs(&mut app);
+    alt_xlsx_ui_egui::i18n::configure_diagnostics(app.ui.language);
     // Stamp the startup workbook's author from the persisted user name.
     if app.session.documents().is_empty() {
         app.session.new_workbook();
@@ -605,11 +649,19 @@ fn main() -> eframe::Result<()> {
                 nightly_notice_shown = true;
             }
             if unavailable {
-                log::warn!("this window shares a Alt-Xlsx Nightly profile another window owns; its exit is not recorded");
+                log::warn!(
+                    "{}",
+                    alt_xlsx_engine::diagnostics::render(
+                        "this window shares a Alt-Xlsx Nightly profile another window owns; its exit is not recorded",
+                        &[]
+                    )
+                );
             }
             *session_watch.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = watch;
         }
-        Err(error) => log::warn!("Nightly session state was not written: {error}"),
+        Err(error) => {
+            log::warn!("{}", alt_xlsx_engine::diagnostics::render("Nightly session state was not written: {error}", &[&format_args!("{error}")]))
+        }
     }
     // Files named on the command line (a double-click on Windows and Linux) open as File › Open
     // opens them: a password-protected one asks for its password, and errors are shown, not
@@ -674,11 +726,15 @@ fn main() -> eframe::Result<()> {
                     return Err("the app was already created".into());
                 };
                 alt_xlsx_ui_egui::framework::install(&cc.egui_ctx)?;
+                app.services = services(cc.egui_ctx.clone());
                 SheetApp::setup_context_for_language(&cc.egui_ctx, app.ui.dark, app.ui.language);
                 if let Some(control) = control.take() {
                     let host = craft_ui::runtime::windows::WindowHost::of(&cc.egui_ctx);
                     let (requests, server) = craft_automation::server::serve(control.listener, control.token, host)?;
-                    eprintln!("alt-xlsx: control server listening on {}", server.addr);
+                    eprintln!(
+                        "{}",
+                        alt_xlsx_engine::diagnostics::render("alt-xlsx: control server listening on {}", &[&format_args!("{}", server.addr)])
+                    );
                     app.agents = Some(agents_for(&cc.egui_ctx, prefs_enabled()).launched_with_control(server, requests, control.folders));
                 } else if !nightly && prefs_enabled() && config_dir().is_some() {
                     app.agents = Some(agents_for(&cc.egui_ctx, true));
@@ -705,7 +761,13 @@ fn main() -> eframe::Result<()> {
         && let Some(app) = pending.take()
         && let Some(backends) = graphics::fallback_backends(backend_override, first_backends)
     {
-        log::error!("graphics: the renderer didn't start on {first_backends:?} ({e}); trying {backends:?}");
+        log::error!(
+            "{}",
+            alt_xlsx_engine::diagnostics::render(
+                "graphics: the renderer didn't start on {first_backends:?} ({e}); trying {backends:?}",
+                &[&format_args!("{first_backends:?}"), &format_args!("{e}"), &format_args!("{backends:?}")]
+            )
+        );
         pending.set(Some(app));
         let mut options = retry_options;
         graphics::configure_backends(&mut options, backends);
