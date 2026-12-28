@@ -36,6 +36,7 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
     let ch = TITLE_CONTROL_H;
     egui::Panel::top("title_bar").show_separator_line(false).exact_size(TITLE_BAR_H).frame(egui::Frame::NONE.fill(t.window)).show(ui, |ui| {
         let rect = ui.max_rect();
+        super::liquid_metal(ui, rect, false);
         // Dragging the empty title area moves the window.
         let bg = ui.interact(rect, ui.scope_id().with("drag_title"), Sense::click_and_drag());
         if bg.drag_started() {

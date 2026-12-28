@@ -408,6 +408,7 @@ pub fn status_bar(app: &mut SheetApp, ui: &mut Ui) {
     egui::Panel::bottom("status_bar").exact_size(26.0).frame(egui::Frame::NONE.fill(t.status_bar).inner_margin(egui::Margin::symmetric(12, 0))).show(
         ui,
         |ui| {
+            crate::ribbon::liquid_metal(ui, ui.max_rect().expand2(egui::vec2(12., 0.)), true);
             // A right-click anywhere on the status bar opens the statistics menu, the text included, so its labels are not
             // selectable. The zoom and view controls sense clicks and handle their own.
             let background = ui.interact(ui.max_rect(), egui::Id::unique("alt-xlsx.status_bar"), Sense::click());

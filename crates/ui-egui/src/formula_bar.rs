@@ -105,6 +105,7 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
         .exact_size(h)
         .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin { left: 8, right: 8, top: 3, bottom: 3 }))
         .show(ui, |ui| {
+            crate::ribbon::soft_band(ui, ui.max_rect().expand2(egui::vec2(8., 3.)), true);
             // Top-aligned: the Name Box and buttons stay on the first line as the field grows.
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;

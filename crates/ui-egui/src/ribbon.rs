@@ -13,6 +13,8 @@ use crate::widgets::{
 };
 
 mod automate;
+mod metal;
+pub(crate) use metal::{liquid_metal, soft_band};
 mod contextual;
 mod controls;
 mod data;
@@ -117,7 +119,10 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
         .show_separator_line(false)
         .exact_size(34.0)
         .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin::symmetric(8, 0)))
-        .show(ui, |ui| tab_strip(app, ui));
+        .show(ui, |ui| {
+            soft_band(ui, ui.max_rect().expand2(vec2(8., 0.)), false);
+            tab_strip(app, ui);
+        });
     if app.ui.ribbon_collapsed {
         return;
     }

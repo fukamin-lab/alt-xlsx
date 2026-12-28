@@ -1,15 +1,6 @@
 # Alt-Xlsx app icon
 
-The icon places a three-column table with a tinted header and an active cell on a rounded green tile. The 512 × 512 field has a corner radius of 112. The centered motif uses a 320 × 288 region with a softly offset shadow. Windows and Linux use the full tile. On macOS the tile fills 824 of 1024 pixels, with transparent padding.
-
-| Part | Stable | Nightly |
-| --- | --- | --- |
-| Field gradient | `#259D65` → `#116344` | `#176851` → `#0B4237` |
-| Table body | `#F4FFF8` | `#F4FFF8` |
-| Header | `#BCE9C9` | `#BCE9C9` |
-| Grid | `#2C6B50` | `#2C6B50` |
-| Active cell | `#D5F3DF` | `#D5F3DF` |
-| Shadow | `#082B22` at 28% opacity | `#082B22` at 28% opacity |
+The stable JEWEL icon is original Alt artwork. It uses a gold rim and header, a deep emerald field (#075D42) and a mint selected cell. The Windows ICO and Linux sizes are derived from the approved 512 px version. The macOS artwork uses an 824 px tile on a 1024 px canvas. The Nightly artwork retains its original dark green table design.
 
 ## Files and regeneration
 
