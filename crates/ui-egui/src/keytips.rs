@@ -17,7 +17,7 @@ pub enum Action {
     /// A dialog opened with fixed params, like Format Cells on its Border tab (HBM).
     DialogWith(&'static str, &'static str),
     /// The target command does not exist yet: the sequence is reserved, its badge shows, and
-    /// invoking it is a silent no-op until the command lands (see keytips.json `pending`).
+    /// invoking it shows an unsupported-command notice until the command lands (see keytips.json `pending`).
     Pending(&'static str),
     /// Route the keytip to the matching ribbon control: open its dropdown or run its click
     /// handler (which carries the right params), instead of firing the engine command with

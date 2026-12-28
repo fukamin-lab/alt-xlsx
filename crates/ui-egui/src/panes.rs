@@ -271,7 +271,7 @@ fn format_chart(app: &mut SheetApp, ui: &mut Ui) {
     ui.collapsing(crate::i18n::current(ui.ctx()).tr("Data Table"), |ui| {
         let supported = chart.supports_data_table();
         let mut on = chart.data_table.is_some();
-        if ui.add_enabled(supported, egui::Checkbox::new(&mut on, "Show Data Table")).changed() {
+        if ui.add_enabled(supported, egui::Checkbox::new(&mut on, crate::i18n::current(ui.ctx()).tr("Show Data Table"))).changed() {
             app.run_or_alert("chart.set", json!({"chart": id, "dataTable": on}));
         }
         if !supported {

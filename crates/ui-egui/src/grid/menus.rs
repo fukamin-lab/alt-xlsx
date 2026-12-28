@@ -42,12 +42,12 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
             ui.set_width(230.0);
             let ascending = ui.button(crate::i18n::current(ui.ctx()).tr("↑  Sort Ascending"));
             if ascending.clicked() {
-                let _ = app.run("data.sortAscending", json!({"column": col_to_letters(col)}));
+                app.run_or_alert("data.sortAscending", json!({"column": col_to_letters(col)}));
                 close = true;
             }
             let descending = ui.button(crate::i18n::current(ui.ctx()).tr("↓  Sort Descending"));
             if descending.clicked() {
-                let _ = app.run("data.sortDescending", json!({"column": col_to_letters(col)}));
+                app.run_or_alert("data.sortDescending", json!({"column": col_to_letters(col)}));
                 close = true;
             }
             ui.separator();
@@ -55,17 +55,59 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
             let mut checks = app.grid.filter_checks.clone().unwrap_or_else(|| alt_xlsx_engine::cmd::data::filter_choices(&wb, si, col));
             // A search narrows the list; Select All and Apply then only cover the matches.
             let mut search = app.grid.filter_search.clone();
-            let field =
-                ui.add(egui::TextEdit::singleline(&mut search).hint_text(crate::i18n::current(ui.ctx()).tr("Search")).desired_width(f32::INFINITY));
-            if !was_open {
+            let lang = app.ui.language;
+            let labels = ["Search", ">", "≥", "<", "≤", "=", "≠", "Top 10", "Bottom 10", "Above Average", "Below Average"];
+            let mode = &mut app.grid.filter_condition;
+            let old = *mode;
+            egui::ComboBox::from_id_salt("filter_condition").selected_text(lang.tr(labels[*mode])).show_ui(ui, |ui| {
+                for (i, label) in labels.iter().enumerate() {
+                    ui.selectable_value(mode, i, lang.tr(label));
+                }
+            });
+            let mode = *mode;
+            if old != mode {
+                search.clear();
+            }
+            let field = ui.add_enabled(
+                mode < 7,
+                egui::TextEdit::singleline(&mut search)
+                    .hint_text(lang.tr(if mode == 0 { "Search" } else { "Comparison value" }))
+                    .desired_width(f32::INFINITY),
+            );
+            if (!was_open || old != mode) && mode < 7 {
                 field.request_focus();
+            }
+            if mode != 0 {
+                app.grid.filter_search.clone_from(&search);
+                let ready = mode >= 7 || !search.trim().is_empty();
+                let clear = ui.button(lang.tr("Clear Filter"));
+                let apply = ui.add_enabled(ready, egui::Button::new(lang.tr("Apply")));
+                app.grid.filter_buttons = vec![ascending.id, descending.id, clear.id, apply.id];
+                if clear.clicked() || (ready && (apply.clicked() || enter)) {
+                    let mut params = if clear.clicked() {
+                        json!({"clear":true})
+                    } else {
+                        match mode {
+                            7 | 8 => json!({"top":{"count":10,"bottom":mode == 8}}),
+                            9 | 10 => json!({"aboveAverage": mode == 9}),
+                            _ => {
+                                let op = ["", ">", ">=", "<", "<=", "=", "<>"][mode];
+                                json!({"custom":{"op":op,"value":search.trim()}})
+                            }
+                        }
+                    };
+                    params["column"] = json!(col_to_letters(col));
+                    app.run_or_alert("data.filterBy", params);
+                    close = true;
+                }
+                return;
             }
             let needle = search.trim().to_lowercase();
             let matches = |v: &str| needle.is_empty() || v.to_lowercase().contains(&needle);
             let all = checks.iter().filter(|c| matches(&c.label)).all(|c| c.checked);
             let mut all_new = all;
             let label = if needle.is_empty() { "(Select All)" } else { "(Select All Search Results)" };
-            if ui.checkbox(&mut all_new, label).changed() {
+            if ui.checkbox(&mut all_new, crate::i18n::current(ui.ctx()).tr(label)).changed() {
                 for c in checks.iter_mut().filter(|c| matches(&c.label)) {
                     c.checked = all_new;
                 }
@@ -91,7 +133,7 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
             ui.horizontal(|ui| {
                 let clear = ui.button(crate::i18n::current(ui.ctx()).tr("Clear Filter"));
                 if clear.clicked() {
-                    let _ = app.run("data.filterBy", json!({"column": col_to_letters(col), "clear": true}));
+                    app.run_or_alert("data.filterBy", json!({"column": col_to_letters(col), "clear": true}));
                     close = true;
                 }
                 // Nothing checked would hide every row, so Enter (unlike a click on Apply) does nothing then.
@@ -105,7 +147,7 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
                     }
                     let active_checks: Vec<_> = merged.iter().map(|c| (c, c.checked)).collect();
                     let p = alt_xlsx_engine::cmd::data::filter_choices_params(&col_to_letters(col), &active_checks);
-                    let _ = app.run("data.filterBy", p);
+                    app.run_or_alert("data.filterBy", p);
                     close = true;
                 }
             });
@@ -114,6 +156,7 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
     if close || popup_dismissed(&response.response, was_open) {
         app.grid.filter_checks = None;
         app.grid.filter_search.clear();
+        app.grid.filter_condition = 0;
         app.grid.filter_buttons.clear();
         app.grid.filter_menu = None;
     }

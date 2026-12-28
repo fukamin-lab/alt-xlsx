@@ -205,7 +205,7 @@ fn parse_and_probe(source: &str) -> Result<(Vec<Entry>, Probe), String> {
         .into_iter()
         .collect();
     // Pending targets that already exist fire live at runtime (T6); their tests
-    // must assert the live behaviour, not the silent one. Nudge the maintainer.
+    // must assert the live behaviour, not the pending one. Nudge the maintainer.
     let landed: std::collections::BTreeSet<String> = entries
         .iter()
         .filter(|e| e.pending && alt_xlsx_engine::find_command(&e.target).is_some())
@@ -299,7 +299,7 @@ fn render_tests(entries: &[Entry], probe: &Probe) -> String {
                 tab = e.target,
             ),
             "command" if e.pending && !probe.contains_key(&e.target) => format!(
-                "sequence(&mut h, {seq:?}, false);\n    assert!(h.state().dialog.is_none(), \"{seq} must not open a dialog\");\n    assert!(h.state().message.is_none(), \"{seq} must not open a message box\");\n    assert!(h.state().toast.is_none(), \"{seq} must not raise a toast\");\n    assert!(h.state().session.journal.is_empty(), \"{seq} must not journal\");",
+                "sequence(&mut h, {seq:?}, false);\n    assert!(h.state().dialog.is_none(), \"{seq} must not open a dialog\");\n    assert!(h.state().message.is_none(), \"{seq} must not open a message box\");\n    assert!(h.state().toast.is_some(), \"{seq} must explain the unsupported command\");\n    assert!(h.state().session.journal.is_empty(), \"{seq} must not journal\");",
                 seq = e.seq,
             ),
             "command" if UI_DIALOG_COMMANDS.iter().any(|(c, _)| *c == e.target) => {
@@ -369,7 +369,7 @@ const HEADER: &str = r#"//! GENERATED from keytips.json by `cargo xtask keytips`
 //! Assertions are generated from a probe of the live engine catalog (blank
 //! workbook, empty params), so each test proves exactly what its command does
 //! today: journaled, ran clean, surfaced a missing-params error, opened a
-//! dialog, switched tabs, waited for more input, or stayed silent (pending).
+//! dialog, switched tabs, waited for more input, or explained an unsupported command (pending).
 
 use egui::{Event, Key, Modifiers};
 use egui::os::OperatingSystem;

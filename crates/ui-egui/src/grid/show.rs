@@ -384,6 +384,7 @@ fn show_grid_interactions(app: &mut SheetApp, ui: &mut egui::Ui, resp: &egui::Re
     if previous_popups.0 != app.grid.filter_menu && previous_popups.0.is_some() {
         app.grid.filter_checks = None;
         app.grid.filter_search.clear();
+        app.grid.filter_condition = 0;
         app.grid.filter_buttons.clear();
     }
     update_cursor(app, ui, resp, geo, sh);

@@ -4,7 +4,7 @@
 //! Assertions are generated from a probe of the live engine catalog (blank
 //! workbook, empty params), so each test proves exactly what its command does
 //! today: journaled, ran clean, surfaced a missing-params error, opened a
-//! dialog, switched tabs, waited for more input, or stayed silent (pending).
+//! dialog, switched tabs, waited for more input, or explained an unsupported command (pending).
 
 use alt_xlsx_engine::Session;
 use alt_xlsx_ui_egui::SheetApp;
@@ -310,7 +310,7 @@ fn keytip_hbe_() {
     sequence(&mut h, "HBE", false);
     assert!(h.state().dialog.is_none(), "HBE must not open a dialog");
     assert!(h.state().message.is_none(), "HBE must not open a message box");
-    assert!(h.state().toast.is_none(), "HBE must not raise a toast");
+    assert!(h.state().toast.is_some(), "HBE must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "HBE must not journal");
 }
 
@@ -334,7 +334,7 @@ fn keytip_hbi_() {
     sequence(&mut h, "HBI", false);
     assert!(h.state().dialog.is_none(), "HBI must not open a dialog");
     assert!(h.state().message.is_none(), "HBI must not open a message box");
-    assert!(h.state().toast.is_none(), "HBI must not raise a toast");
+    assert!(h.state().toast.is_some(), "HBI must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "HBI must not journal");
 }
 
@@ -421,7 +421,7 @@ fn keytip_hby_() {
     sequence(&mut h, "HBY", false);
     assert!(h.state().dialog.is_none(), "HBY must not open a dialog");
     assert!(h.state().message.is_none(), "HBY must not open a message box");
-    assert!(h.state().toast.is_none(), "HBY must not raise a toast");
+    assert!(h.state().toast.is_some(), "HBY must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "HBY must not journal");
 }
 
@@ -537,7 +537,7 @@ fn keytip_hfdo_() {
     sequence(&mut h, "HFDO", false);
     assert!(h.state().dialog.is_none(), "HFDO must not open a dialog");
     assert!(h.state().message.is_none(), "HFDO must not open a message box");
-    assert!(h.state().toast.is_none(), "HFDO must not raise a toast");
+    assert!(h.state().toast.is_some(), "HFDO must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "HFDO must not journal");
 }
 
@@ -590,7 +590,7 @@ fn keytip_hfia_() {
     sequence(&mut h, "HFIA", false);
     assert!(h.state().dialog.is_none(), "HFIA must not open a dialog");
     assert!(h.state().message.is_none(), "HFIA must not open a message box");
-    assert!(h.state().toast.is_none(), "HFIA must not raise a toast");
+    assert!(h.state().toast.is_some(), "HFIA must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "HFIA must not journal");
 }
 
@@ -1216,7 +1216,7 @@ fn keytip_nj_() {
     sequence(&mut h, "NJ", false);
     assert!(h.state().dialog.is_none(), "NJ must not open a dialog");
     assert!(h.state().message.is_none(), "NJ must not open a message box");
-    assert!(h.state().toast.is_none(), "NJ must not raise a toast");
+    assert!(h.state().toast.is_some(), "NJ must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "NJ must not journal");
 }
 
@@ -1326,7 +1326,7 @@ fn keytip_nsc_() {
     sequence(&mut h, "NSC", false);
     assert!(h.state().dialog.is_none(), "NSC must not open a dialog");
     assert!(h.state().message.is_none(), "NSC must not open a message box");
-    assert!(h.state().toast.is_none(), "NSC must not raise a toast");
+    assert!(h.state().toast.is_some(), "NSC must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "NSC must not journal");
 }
 
@@ -1374,7 +1374,7 @@ fn keytip_nst_() {
     sequence(&mut h, "NST", false);
     assert!(h.state().dialog.is_none(), "NST must not open a dialog");
     assert!(h.state().message.is_none(), "NST must not open a message box");
-    assert!(h.state().toast.is_none(), "NST must not raise a toast");
+    assert!(h.state().toast.is_some(), "NST must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "NST must not journal");
 }
 
@@ -1650,7 +1650,7 @@ fn keytip_map_() {
     sequence(&mut h, "MAP", false);
     assert!(h.state().dialog.is_none(), "MAP must not open a dialog");
     assert!(h.state().message.is_none(), "MAP must not open a message box");
-    assert!(h.state().toast.is_none(), "MAP must not raise a toast");
+    assert!(h.state().toast.is_some(), "MAP must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "MAP must not journal");
 }
 
@@ -1962,7 +1962,7 @@ fn keytip_afa_() {
     sequence(&mut h, "AFA", false);
     assert!(h.state().dialog.is_none(), "AFA must not open a dialog");
     assert!(h.state().message.is_none(), "AFA must not open a message box");
-    assert!(h.state().toast.is_none(), "AFA must not raise a toast");
+    assert!(h.state().toast.is_some(), "AFA must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "AFA must not journal");
 }
 
@@ -1979,7 +1979,7 @@ fn keytip_afe_() {
     sequence(&mut h, "AFE", false);
     assert!(h.state().dialog.is_none(), "AFE must not open a dialog");
     assert!(h.state().message.is_none(), "AFE must not open a message box");
-    assert!(h.state().toast.is_none(), "AFE must not raise a toast");
+    assert!(h.state().toast.is_some(), "AFE must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "AFE must not journal");
 }
 
@@ -1996,7 +1996,7 @@ fn keytip_afo_() {
     sequence(&mut h, "AFO", false);
     assert!(h.state().dialog.is_none(), "AFO must not open a dialog");
     assert!(h.state().message.is_none(), "AFO must not open a message box");
-    assert!(h.state().toast.is_none(), "AFO must not raise a toast");
+    assert!(h.state().toast.is_some(), "AFO must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "AFO must not journal");
 }
 
@@ -2006,7 +2006,7 @@ fn keytip_aft_() {
     sequence(&mut h, "AFT", false);
     assert!(h.state().dialog.is_none(), "AFT must not open a dialog");
     assert!(h.state().message.is_none(), "AFT must not open a message box");
-    assert!(h.state().toast.is_none(), "AFT must not raise a toast");
+    assert!(h.state().toast.is_some(), "AFT must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "AFT must not journal");
 }
 
@@ -2016,7 +2016,7 @@ fn keytip_afw_() {
     sequence(&mut h, "AFW", false);
     assert!(h.state().dialog.is_none(), "AFW must not open a dialog");
     assert!(h.state().message.is_none(), "AFW must not open a message box");
-    assert!(h.state().toast.is_none(), "AFW must not raise a toast");
+    assert!(h.state().toast.is_some(), "AFW must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "AFW must not journal");
 }
 
@@ -2033,7 +2033,7 @@ fn keytip_aga_() {
     sequence(&mut h, "AGA", false);
     assert!(h.state().dialog.is_none(), "AGA must not open a dialog");
     assert!(h.state().message.is_none(), "AGA must not open a message box");
-    assert!(h.state().toast.is_none(), "AGA must not raise a toast");
+    assert!(h.state().toast.is_some(), "AGA must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "AGA must not journal");
 }
 
@@ -2109,7 +2109,7 @@ fn keytip_apnd_() {
     sequence(&mut h, "APND", false);
     assert!(h.state().dialog.is_none(), "APND must not open a dialog");
     assert!(h.state().message.is_none(), "APND must not open a message box");
-    assert!(h.state().toast.is_none(), "APND must not raise a toast");
+    assert!(h.state().toast.is_some(), "APND must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "APND must not journal");
 }
 
@@ -2119,7 +2119,7 @@ fn keytip_apne_() {
     sequence(&mut h, "APNE", false);
     assert!(h.state().dialog.is_none(), "APNE must not open a dialog");
     assert!(h.state().message.is_none(), "APNE must not open a message box");
-    assert!(h.state().toast.is_none(), "APNE must not raise a toast");
+    assert!(h.state().toast.is_some(), "APNE must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "APNE must not journal");
 }
 
@@ -2136,7 +2136,7 @@ fn keytip_apnh_() {
     sequence(&mut h, "APNH", false);
     assert!(h.state().dialog.is_none(), "APNH must not open a dialog");
     assert!(h.state().message.is_none(), "APNH must not open a message box");
-    assert!(h.state().toast.is_none(), "APNH must not raise a toast");
+    assert!(h.state().toast.is_some(), "APNH must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "APNH must not journal");
 }
 
@@ -2146,7 +2146,7 @@ fn keytip_apnl_() {
     sequence(&mut h, "APNL", false);
     assert!(h.state().dialog.is_none(), "APNL must not open a dialog");
     assert!(h.state().message.is_none(), "APNL must not open a message box");
-    assert!(h.state().toast.is_none(), "APNL must not raise a toast");
+    assert!(h.state().toast.is_some(), "APNL must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "APNL must not journal");
 }
 
@@ -2156,7 +2156,7 @@ fn keytip_apns_() {
     sequence(&mut h, "APNS", false);
     assert!(h.state().dialog.is_none(), "APNS must not open a dialog");
     assert!(h.state().message.is_none(), "APNS must not open a message box");
-    assert!(h.state().toast.is_none(), "APNS must not raise a toast");
+    assert!(h.state().toast.is_some(), "APNS must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "APNS must not journal");
 }
 
@@ -2166,7 +2166,7 @@ fn keytip_apnt_() {
     sequence(&mut h, "APNT", false);
     assert!(h.state().dialog.is_none(), "APNT must not open a dialog");
     assert!(h.state().message.is_none(), "APNT must not open a message box");
-    assert!(h.state().toast.is_none(), "APNT must not raise a toast");
+    assert!(h.state().toast.is_some(), "APNT must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "APNT must not journal");
 }
 
@@ -2176,7 +2176,7 @@ fn keytip_apr_() {
     sequence(&mut h, "APR", false);
     assert!(h.state().dialog.is_none(), "APR must not open a dialog");
     assert!(h.state().message.is_none(), "APR must not open a message box");
-    assert!(h.state().toast.is_none(), "APR must not raise a toast");
+    assert!(h.state().toast.is_some(), "APR must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "APR must not journal");
 }
 
@@ -2193,7 +2193,7 @@ fn keytip_apt_() {
     sequence(&mut h, "APT", false);
     assert!(h.state().dialog.is_none(), "APT must not open a dialog");
     assert!(h.state().message.is_none(), "APT must not open a message box");
-    assert!(h.state().toast.is_none(), "APT must not raise a toast");
+    assert!(h.state().toast.is_some(), "APT must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "APT must not journal");
 }
 
@@ -2224,7 +2224,7 @@ fn keytip_arc_() {
     sequence(&mut h, "ARC", false);
     assert!(h.state().dialog.is_none(), "ARC must not open a dialog");
     assert!(h.state().message.is_none(), "ARC must not open a message box");
-    assert!(h.state().toast.is_none(), "ARC must not raise a toast");
+    assert!(h.state().toast.is_some(), "ARC must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "ARC must not journal");
 }
 
@@ -2234,7 +2234,7 @@ fn keytip_aro_() {
     sequence(&mut h, "ARO", false);
     assert!(h.state().dialog.is_none(), "ARO must not open a dialog");
     assert!(h.state().message.is_none(), "ARO must not open a message box");
-    assert!(h.state().toast.is_none(), "ARO must not raise a toast");
+    assert!(h.state().toast.is_some(), "ARO must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "ARO must not journal");
 }
 
@@ -2251,7 +2251,7 @@ fn keytip_ars_() {
     sequence(&mut h, "ARS", false);
     assert!(h.state().dialog.is_none(), "ARS must not open a dialog");
     assert!(h.state().message.is_none(), "ARS must not open a message box");
-    assert!(h.state().toast.is_none(), "ARS must not raise a toast");
+    assert!(h.state().toast.is_some(), "ARS must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "ARS must not journal");
 }
 
@@ -2296,7 +2296,7 @@ fn keytip_auc_() {
     sequence(&mut h, "AUC", false);
     assert!(h.state().dialog.is_none(), "AUC must not open a dialog");
     assert!(h.state().message.is_none(), "AUC must not open a message box");
-    assert!(h.state().toast.is_none(), "AUC must not raise a toast");
+    assert!(h.state().toast.is_some(), "AUC must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "AUC must not journal");
 }
 
@@ -2327,7 +2327,7 @@ fn keytip_avr_() {
     sequence(&mut h, "AVR", false);
     assert!(h.state().dialog.is_none(), "AVR must not open a dialog");
     assert!(h.state().message.is_none(), "AVR must not open a message box");
-    assert!(h.state().toast.is_none(), "AVR must not raise a toast");
+    assert!(h.state().toast.is_some(), "AVR must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "AVR must not journal");
 }
 
@@ -2372,7 +2372,7 @@ fn keytip_ax_() {
     sequence(&mut h, "AX", false);
     assert!(h.state().dialog.is_none(), "AX must not open a dialog");
     assert!(h.state().message.is_none(), "AX must not open a message box");
-    assert!(h.state().toast.is_none(), "AX must not raise a toast");
+    assert!(h.state().toast.is_some(), "AX must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "AX must not journal");
 }
 
@@ -2417,7 +2417,7 @@ fn keytip_rg_() {
     sequence(&mut h, "RG", false);
     assert!(h.state().dialog.is_none(), "RG must not open a dialog");
     assert!(h.state().message.is_none(), "RG must not open a message box");
-    assert!(h.state().toast.is_none(), "RG must not raise a toast");
+    assert!(h.state().toast.is_some(), "RG must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "RG must not journal");
 }
 
@@ -2427,7 +2427,7 @@ fn keytip_rl_() {
     sequence(&mut h, "RL", false);
     assert!(h.state().dialog.is_none(), "RL must not open a dialog");
     assert!(h.state().message.is_none(), "RL must not open a message box");
-    assert!(h.state().toast.is_none(), "RL must not raise a toast");
+    assert!(h.state().toast.is_some(), "RL must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "RL must not journal");
 }
 
@@ -2465,7 +2465,7 @@ fn keytip_rrs_() {
     sequence(&mut h, "RRS", false);
     assert!(h.state().dialog.is_none(), "RRS must not open a dialog");
     assert!(h.state().message.is_none(), "RRS must not open a message box");
-    assert!(h.state().toast.is_none(), "RRS must not raise a toast");
+    assert!(h.state().toast.is_some(), "RRS must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "RRS must not journal");
 }
 
@@ -2630,7 +2630,7 @@ fn keytip_wt_() {
     sequence(&mut h, "WT", false);
     assert!(h.state().dialog.is_none(), "WT must not open a dialog");
     assert!(h.state().message.is_none(), "WT must not open a message box");
-    assert!(h.state().toast.is_none(), "WT must not raise a toast");
+    assert!(h.state().toast.is_some(), "WT must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "WT must not journal");
 }
 
@@ -2647,7 +2647,7 @@ fn keytip_wvc_() {
     sequence(&mut h, "WVC", false);
     assert!(h.state().dialog.is_none(), "WVC must not open a dialog");
     assert!(h.state().message.is_none(), "WVC must not open a message box");
-    assert!(h.state().toast.is_none(), "WVC must not raise a toast");
+    assert!(h.state().toast.is_some(), "WVC must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "WVC must not journal");
 }
 
@@ -2672,7 +2672,7 @@ fn keytip_wvn_() {
     sequence(&mut h, "WVN", false);
     assert!(h.state().dialog.is_none(), "WVN must not open a dialog");
     assert!(h.state().message.is_none(), "WVN must not open a message box");
-    assert!(h.state().toast.is_none(), "WVN must not raise a toast");
+    assert!(h.state().toast.is_some(), "WVN must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "WVN must not journal");
 }
 
@@ -3090,7 +3090,7 @@ fn keytip_q_() {
     sequence(&mut h, "Q", false);
     assert!(h.state().dialog.is_none(), "Q must not open a dialog");
     assert!(h.state().message.is_none(), "Q must not open a message box");
-    assert!(h.state().toast.is_none(), "Q must not raise a toast");
+    assert!(h.state().toast.is_some(), "Q must explain the unsupported command");
     assert!(h.state().session.journal.is_empty(), "Q must not journal");
 }
 

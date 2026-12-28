@@ -4,6 +4,19 @@ use crate::function_library;
 use crate::icons::FnGlyph;
 use crate::widgets::small_button_accent;
 
+fn show_trace(app: &mut SheetApp, command: &str) {
+    match app.run(command, json!({})) {
+        Err(error) => app.alert(error),
+        Ok(result) => {
+            if result.get("arrows").unwrap_or(&result).as_array().is_none_or(Vec::is_empty) {
+                app.toast = Some((app.ui.language.tr("No references to trace for the selected cell.").to_string(), crate::now_ms()));
+            } else {
+                app.grid.trace = crate::grid::Trace::new(app, result);
+            }
+        }
+    }
+}
+
 /// How many cells Formulas › Error Checking › Circular References lists.
 const CIRCULAR_MENU_LIMIT: usize = 100;
 
@@ -158,15 +171,11 @@ pub(super) fn formulas(app: &mut SheetApp, ui: &mut Ui) {
     });
     groups.next(ui, "Defined Names");
     ui.vertical(|ui| {
-        if small_button(ui, Icon::Trace, "Trace Precedents", "Trace Precedents", false).clicked()
-            && let Ok(r) = app.run("formulas.tracePrecedents", json!({}))
-        {
-            app.grid.trace = crate::grid::Trace::new(app, r);
+        if small_button(ui, Icon::Trace, "Trace Precedents", "Trace Precedents", false).clicked() {
+            show_trace(app, "formulas.tracePrecedents");
         }
-        if small_button(ui, Icon::Trace, "Trace Dependents", "Trace Dependents", false).clicked()
-            && let Ok(r) = app.run("formulas.traceDependents", json!({}))
-        {
-            app.grid.trace = crate::grid::Trace::new(app, r);
+        if small_button(ui, Icon::Trace, "Trace Dependents", "Trace Dependents", false).clicked() {
+            show_trace(app, "formulas.traceDependents");
         }
         if small_button(ui, Icon::Close, "Remove Arrows", "Remove Arrows", false).clicked() {
             app.grid.trace = None;
@@ -190,11 +199,8 @@ pub(super) fn formulas(app: &mut SheetApp, ui: &mut Ui) {
             }
             // A cell without an error, or one its error starts in without references, has no
             // arrows: the ones shown stay.
-            if ui.button(lang.tr("Trace Error")).clicked()
-                && let Ok(r) = app.run("formulas.traceError", json!({}))
-                && r["arrows"].as_array().is_some_and(|a| !a.is_empty())
-            {
-                app.grid.trace = crate::grid::Trace::new(app, r);
+            if ui.button(lang.tr("Trace Error")).clicked() {
+                show_trace(app, "formulas.traceError");
             }
             let circular = circular_references(app);
             ui.add_enabled_ui(!circular.is_empty(), |ui| {

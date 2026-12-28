@@ -319,7 +319,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
             "recommendedCharts" => recommended_charts(app, ui, &mut d, &mut confirm, &mut open),
             "selectData" => select_data(app, ui, &mut d, &mut confirm, &mut open),
             "commandSearch" => command_search(app, ui, &mut d, &mut confirm),
-            "scenarioManager" => scenario_manager(ui, &mut d, &mut confirm, &mut open),
+            "scenarioManager" => scenario_manager(app, ui, &mut d, &mut confirm, &mut open),
             "goalSeek" => goal_seek(app, ui, &mut d, &mut confirm, &mut open),
             "equation" => crate::equation::editor(app, ui, &mut d, &mut confirm, &mut open),
             "pasteSpecial" => paste_special(app, ui, &mut d, &mut confirm, &mut open),
@@ -899,7 +899,7 @@ fn page_order_preview(ui: &mut egui::Ui, order: PageOrder) {
     p.add(egui::Shape::convex_polygon(vec![to, to - d * 6.0 + n * 3.5, to - d * 6.0 - n * 3.5], t.accent, egui::Stroke::NONE));
 }
 
-fn scenario_manager(ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool, open: &mut bool) {
+fn scenario_manager(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool, open: &mut bool) {
     let lang = crate::i18n::current(ui.ctx());
     egui::ScrollArea::vertical().max_height(140.0).show(ui, |ui| {
         let mut selected = None;
@@ -910,22 +910,49 @@ fn scenario_manager(ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool, open:
             }
         }
         if let Some(item) = selected {
-            for key in ["name", "changing", "comment"] {
+            for key in ["name", "changing", "comment", "values"] {
                 d.values.insert(key.into(), item[key].clone());
             }
         }
     });
-    for (key, label) in [
-        ("name", "Scenario name"),
-        ("changing", "Changing cells (save current values)"),
-        ("comment", "Scenario comment"),
-        ("resultCells", "Summary result cells"),
-    ] {
+    for (key, label) in
+        [("name", "Scenario name"), ("changing", "Changing Cells:"), ("comment", "Scenario comment"), ("resultCells", "Summary result cells")]
+    {
         ui.label(lang.tr(label));
         let mut text = d.values.get(key).and_then(Json::as_str).unwrap_or_default().to_owned();
         if ui.text_edit_singleline(&mut text).changed() {
             d.values.insert(key.into(), json!(text));
+            if key == "changing" {
+                d.values.remove("values");
+            }
         }
+    }
+    if ui.button(lang.tr("Edit individual values")).clicked() {
+        match app.run("data.scenarioManager", json!({"previewChanging":d.values.get("changing")})) {
+            Ok(preview) => {
+                d.values.insert("changing".into(), preview["changing"].clone());
+                d.values.insert("values".into(), preview["values"].clone());
+            }
+            Err(e) => app.alert(e),
+        }
+    }
+    let addresses = d.values.get("changing").and_then(Json::as_str).unwrap_or_default().to_owned();
+    if let Some(values) = d.values.get_mut("values").and_then(Json::as_array_mut) {
+        egui::ScrollArea::vertical().id_salt("scenario_inputs").max_height(180.0).show(ui, |ui| {
+            for (addr, value) in addresses.split(',').zip(values) {
+                ui.horizontal(|ui| {
+                    ui.label(addr);
+                    let mut text = match &*value {
+                        Json::Null => String::new(),
+                        Json::String(s) => s.clone(),
+                        v => v.to_string(),
+                    };
+                    if ui.text_edit_singleline(&mut text).changed() {
+                        *value = json!(text);
+                    }
+                });
+            }
+        });
     }
     ui.horizontal(|ui| {
         for (label, cmd) in [

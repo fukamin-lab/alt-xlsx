@@ -130,6 +130,14 @@ impl SheetApp {
                     .collect();
             } else if switches_window || id.starts_with("sheet.") || id.starts_with("file.") || id == "data.validation" {
                 self.invalid_marks.clear();
+            } else if !self.invalid_marks.is_empty()
+                && let Some(doc) = self.session.active()
+                && let Some(sheet) = doc.wb.active()
+            {
+                self.invalid_marks.retain(|&cell| {
+                    let input = sheet.input_text(cell);
+                    !input.is_empty() && alt_xlsx_engine::cmd::data::check_validation(&doc.wb, doc.wb.active_sheet(), cell, &input).is_some()
+                });
             }
         }
         // The scan stopped at its cell allowance: say that some cells were not checked.

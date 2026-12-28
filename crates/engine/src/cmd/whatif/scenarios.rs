@@ -128,6 +128,13 @@ fn scenario_json(sc: &Scenario) -> Json {
 
 pub(super) fn scenario_list(s: &mut Session, p: &Json) -> Result<Json> {
     let d = s.doc()?;
+    if let Some(changing) = str_param(p, "previewChanging") {
+        let (si, cells) = cell_list(&d.wb, changing, "data.scenarioManager", MAX_SCENARIO_CELLS)?;
+        let sh = d.wb.sheet(si).ok_or(EngineError::NoDocument)?;
+        let addresses: Vec<_> = cells.iter().map(|c| c.a1()).collect();
+        let values: Vec<_> = cells.iter().map(|c| value_json(&sh.value(*c))).collect();
+        return Ok(json!({"changing":addresses.join(","),"values":values}));
+    }
     let sheet = str_param(p, "sheet").map(str::to_string).unwrap_or_else(|| d.wb.active().map(|s| s.name.clone()).unwrap_or_default());
     let list: Vec<Json> =
         load_scenarios(&d.wb).iter().filter(|sc| sheet == "*" || sc.sheet.eq_ignore_ascii_case(&sheet)).map(scenario_json).collect();

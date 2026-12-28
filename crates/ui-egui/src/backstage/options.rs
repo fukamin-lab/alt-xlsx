@@ -190,8 +190,13 @@ fn calc_options(app: &mut SheetApp, ui: &mut Ui, lang: Language, calc: &alt_xlsx
     }
     // Maximum Iterations and Maximum Change apply only while iteration is on, as in Excel.
     iteration_options(app, ui, lang, calc, iterative);
-    // TODO: add "Set precision as displayed" here once `formulas.calculationOptions` takes
-    // `precisionAsDisplayed` (PR #1366); the model already stores it.
+    ui.collapsing(lang.tr("Set precision as displayed"), |ui| {
+        ui.label(lang.tr("Enabling this permanently rounds stored numbers. Turning it off will not restore them."));
+        let mut enabled = calc.precision_as_displayed;
+        if ui.checkbox(&mut enabled, lang.tr("Set precision as displayed")).changed() {
+            app.run_or_alert("formulas.calculationOptions", json!({"precisionAsDisplayed": enabled}));
+        }
+    });
 }
 
 /// Maximum Iterations and Maximum Change, live only while iterative calculation is on.

@@ -123,8 +123,18 @@ pub(super) fn text_to_columns(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(o) = str_param(p, "other").and_then(|o| o.chars().next()) {
         delims.push(o);
     }
-    let fixed: Option<Vec<usize>> =
-        p.get("fixedWidths").and_then(Json::as_array).map(|a| a.iter().filter_map(|x| x.as_u64().map(|v| v as usize)).collect());
+    let fixed: Option<Vec<usize>> = if let Some(text) = str_param(p, "fixedBreaks").filter(|s| !s.trim().is_empty()) {
+        let mut cuts = Vec::new();
+        for part in text.split([',', '、', '，']) {
+            let Some(cut) = part.trim().parse::<usize>().ok().filter(|n| *n > cuts.last().copied().unwrap_or(0)) else {
+                return Err(bad("data.textToColumns", "Enter increasing positive cut positions separated by commas (e.g. 3,7)."));
+            };
+            cuts.push(cut);
+        }
+        Some(cuts)
+    } else {
+        p.get("fixedWidths").and_then(Json::as_array).map(|a| a.iter().filter_map(|x| x.as_u64().map(|v| v as usize)).collect())
+    };
     let consecutive = bool_param(p, "treatConsecutive").unwrap_or(false);
     let quote = str_param(p, "textQualifier").and_then(|q| q.chars().next()).unwrap_or('"');
     let dest = cell_param_on(s, p, "destination", sheet)?.unwrap_or(r.start);

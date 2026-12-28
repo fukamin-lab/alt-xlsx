@@ -481,7 +481,7 @@ impl Dialog {
                         },
                         Text { key: "title", label: "Title:" },
                         Text { key: "range", label: "Refers to cells:" },
-                        Text { key: "password", label: "Range password:" },
+                        Password { key: "password", label: "Range password:" },
                         Text { key: "newTitle", label: "New title (Modify):" },
                         Check { key: "removePassword", label: "Remove the password (Modify)" },
                     ],
@@ -788,6 +788,7 @@ impl Dialog {
                 "Convert Text to Columns",
                 "data.textToColumns",
                 vec![
+                    Text { key: "fixedBreaks", label: "Fixed cuts (e.g. 3,7; overrides delimiters):" },
                     Check { key: "tab", label: "Tab" },
                     Check { key: "semicolon", label: "Semicolon" },
                     Check { key: "comma", label: "Text to Columns|Comma" },
@@ -1301,6 +1302,44 @@ mod tests {
     use super::*;
 
     #[test]
+    fn fixed_breaks_use_character_offsets_and_reject_reversed_cuts() {
+        let mut session = alt_xlsx_engine::Session::default();
+        session.new_workbook();
+        let mut app = SheetApp::new(session, Default::default());
+        app.run("cell.set", json!({"cell":"A1","input":"東京AB末"})).unwrap();
+        let mut dialog = Dialog::open(&mut app, "textToColumns", json!({})).unwrap();
+        dialog.values.insert("fixedBreaks".into(), json!("4,2"));
+        assert!(app.run("data.textToColumns", build_params(&dialog)).is_err());
+        dialog.values.insert("fixedBreaks".into(), json!("2,4"));
+        app.run("data.textToColumns", build_params(&dialog)).unwrap();
+        let sheet = app.session.active().unwrap().wb.active().unwrap();
+        assert_eq!(sheet.input_text(CellRef::new(0, 0)), "東京");
+        assert_eq!(sheet.input_text(CellRef::new(0, 1)), "AB");
+        assert_eq!(sheet.input_text(CellRef::new(0, 2)), "末");
+    }
+
+    #[test]
+    fn scenario_preview_and_individual_inputs_follow_the_same_cell_order() {
+        let mut session = alt_xlsx_engine::Session::default();
+        session.new_workbook();
+        let mut app = SheetApp::new(session, Default::default());
+        app.run("cell.set", json!({"cell":"A1","input":"first"})).unwrap();
+        app.run("cell.set", json!({"cell":"B1","input":"second"})).unwrap();
+        let preview = app.run("data.scenarioManager", json!({"previewChanging":"A1:B1"})).unwrap();
+        assert_eq!(preview["changing"], "A1,B1");
+        assert_eq!(preview["values"], json!(["first", "second"]));
+        let mut dialog = Dialog::open(&mut app, "scenarioManager", json!({})).unwrap();
+        dialog.values.insert("name".into(), json!("test"));
+        dialog.values.insert("changing".into(), preview["changing"].clone());
+        dialog.values.insert("values".into(), json!(["left", "right"]));
+        app.run("data.scenarioAdd", build_params(&dialog)).unwrap();
+        app.run("data.scenarioShow", json!({"name":"test"})).unwrap();
+        let sheet = app.session.active().unwrap().wb.active().unwrap();
+        assert_eq!(sheet.input_text(CellRef::new(0, 0)), "left");
+        assert_eq!(sheet.input_text(CellRef::new(0, 1)), "right");
+    }
+
+    #[test]
     fn print_titles_and_validation_roundtrip() {
         let mut session = alt_xlsx_engine::Session::default();
         session.new_workbook();
@@ -1322,6 +1361,8 @@ mod tests {
         assert_eq!(reopened.values["titleCols"], "A:AA");
         app.run("data.circleInvalid", json!({})).unwrap();
         assert_eq!(app.invalid_marks, vec![CellRef::new(2, 1)]);
+        app.run("cell.set", json!({"cell":"B3","input":"5"})).unwrap();
+        assert!(app.invalid_marks.is_empty());
     }
     /// The text of the dialog's note.
     fn note(d: &Dialog) -> String {

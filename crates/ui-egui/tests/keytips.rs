@@ -492,13 +492,13 @@ fn vertical_alignment_keytips_run_their_commands() {
 }
 
 #[test]
-fn pending_sequences_are_silent_no_ops() {
+fn pending_sequences_explain_the_missing_command_without_editing() {
     let mut h = harness(blank());
     let journal = h.state().session.journal.len();
     sequence(&mut h, &[Key::N, Key::S, Key::C], false); // NSC -> insert.screenshot (missing)
     assert!(h.state().dialog.is_none(), "no dialog for a pending sequence");
     assert!(h.state().message.is_none(), "no message box for a pending sequence");
-    assert!(h.state().toast.is_none(), "no toast for a pending sequence");
+    assert!(h.state().toast.as_ref().is_some_and(|(text, _)| text.contains("insert.screenshot")));
     assert_eq!(h.state().session.journal.len(), journal, "no journal entry for a pending sequence");
     assert_eq!(h.state().keytips.prefix(), None, "the finished sequence clears the prefix");
 }

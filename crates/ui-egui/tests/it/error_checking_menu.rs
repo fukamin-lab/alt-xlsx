@@ -271,6 +271,7 @@ fn trace_error_on_a_cell_without_arrows_keeps_the_ones_shown() {
         h.run_steps(4);
         assert_eq!(traced(&h), [link("A1", "B1", true), link("B1", "C1", true)], "{cell}");
         assert!(h.state().message.is_none(), "{cell}");
+        assert!(h.state().toast.as_ref().is_some_and(|(text, _)| text.contains("No references to trace")));
     }
 }
 

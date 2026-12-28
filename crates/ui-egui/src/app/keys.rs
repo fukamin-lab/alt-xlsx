@@ -49,11 +49,12 @@ impl SheetApp {
                 }
                 keytips::Action::Dialog(name) => self.open_dialog(name, json!({})),
                 keytips::Action::DialogWith(name, params) => self.open_dialog(name, serde_json::from_str(params).unwrap_or_else(|_| json!({}))),
-                // Reserved sequence: fires silently while its command is missing. When the
-                // command lands in the catalog it goes live with no table edit.
+                // Reserved sequences become live once their commands enter the catalog.
                 keytips::Action::Pending(id) => {
                     if alt_xlsx_engine::find_command(id).is_some() {
                         self.run_or_alert(id, json!({}));
+                    } else {
+                        self.toast = Some((self.ui.language.tr_fill("Unsupported command: {id}", &[("id", id)]), crate::now_ms()));
                     }
                 }
                 // Route to the ribbon control that owns this keytip: it opens its dropdown or
