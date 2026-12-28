@@ -203,6 +203,10 @@ impl Language {
         self.translated(text).unwrap_or_else(|| text.rsplit_once('|').map_or(text, |(_, label)| label))
     }
 
+    pub(crate) fn save_prompt_label(self, label: &str) -> &str {
+        if label == "Save" { self.translated("SaveChanges|Save").unwrap_or_else(|| self.tr(label)) } else { self.tr(label) }
+    }
+
     /// A ribbon tab's name. Where a language names the tab differently from a command with the
     /// same English label (Russian: the Insert tab is «Вставка», the Insert button «Вставить»), its
     /// catalog keys the tab `Tab|name`; every other language falls back to the plain label.

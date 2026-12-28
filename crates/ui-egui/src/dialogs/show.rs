@@ -197,6 +197,25 @@ fn finish_format_cells(app: &mut SheetApp, dialog: &mut Dialog) -> bool {
     }
 }
 
+fn show_frame(
+    ctx: &egui::Context,
+    window: egui::Window<'_>,
+    id: egui::Id,
+    prompt: Option<String>,
+    body: impl FnOnce(&mut egui::Ui),
+) -> Option<egui::Rect> {
+    let Some(title) = prompt else {
+        return window.show(ctx, body).map(|r| r.response.rect);
+    };
+    let modal = egui::Modal::new(id).show(ctx, |ui| {
+        ui.set_width((ctx.content_rect().width() - 48.0).clamp(120.0, 350.0));
+        ui.heading(title);
+        ui.add_space(10.0);
+        body(ui);
+    });
+    Some(modal.response.rect)
+}
+
 /// Takes and draws the active dialog, dispatches its body by name, consumes picture-inbox results, runs OK/confirm commands, handles Esc/close and restores the back-dialog stack.
 pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     let Some(mut d) = app.dialog.take() else { return };
@@ -254,255 +273,270 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     };
     let window = super::sort_dialog::window(window, &d.name, ctx, app.ui.language);
     let (window, collapsed) = place_window(app, ctx, &mut d, window);
-    let shown = window.show(ctx, |ui| {
-            if let Some(key) = &collapsed {
-                let title = d.title.clone();
-                ref_edit(app, ui, &mut d, key, RefLabel::Named(&title), (width - 40.0).min(380.0));
-                return;
+    let save_prompt = d.name == "saveChanges";
+    let title = save_prompt.then(|| app.ui.language.tr(&d.title).to_string());
+    let min_width = if save_prompt { 0.0 } else { width - 20.0 };
+    let rect = show_frame(ctx, window, window_id, title, |ui| {
+        if let Some(key) = &collapsed {
+            let title = d.title.clone();
+            ref_edit(app, ui, &mut d, key, RefLabel::Named(&title), (width - 40.0).min(380.0));
+            return;
+        }
+        ui.set_min_width(min_width);
+        match d.name.as_str() {
+            "formatCells" => format_cells(app, ui, &mut d, &mut confirm, &mut open),
+            "dataValidation" => data_validation_form(app, ui, &mut d, &mut confirm, &mut open),
+            "advancedFilter" => advanced_filter_form(app, ui, &mut d, &mut confirm, &mut open),
+            "insertFunction" => insert_function(app, ui, &mut d, &mut confirm),
+            "functionArguments" => function_arguments(app, ui, &mut d, &mut confirm, &mut open),
+            "find" => find(app, ui, &mut d),
+            "goTo" => go_to(app, ui, &mut d, &mut confirm),
+            "zoom" => zoom(ui, &mut d, &mut confirm, &mut open),
+            "sort" => sort(app, ui, &mut d, &mut confirm),
+            "nameManager" => name_manager(app, ui, &mut d, &mut open),
+            "pasteName" => paste_name(app, ui, &mut d, &mut confirm, &mut open),
+            "manageRules" => manage_rules(app, ui),
+            "newFormattingRule" => super::cond_format_rules::new_formatting_rule(ui, &mut d, &mut confirm, &mut open),
+            "recommendedPivotTables" => {
+                let lang = crate::i18n::current(ui.ctx());
+                let suggestions = d.result.as_ref().and_then(|result| result["suggestions"].as_array());
+                if let Some(suggestions) = suggestions.filter(|suggestions| !suggestions.is_empty()) {
+                    for suggestion in suggestions {
+                        if let (Some(index), Some(title)) = (suggestion["index"].as_u64(), suggestion["title"].as_str()) {
+                            let selected = d.values.get("apply").and_then(Json::as_u64) == Some(index);
+                            let label =
+                                if lang == crate::i18n::Language::Ja { pivot_recommendation_label(lang, suggestion) } else { title.to_owned() };
+                            if ui.radio(selected, label).clicked() {
+                                d.values.insert("apply".into(), json!(index));
+                            }
+                        }
+                    }
+                } else {
+                    ui.label(lang.tr("No PivotTable recommendations for this data."));
+                }
+                ok_cancel_enabled(ui, &mut confirm, &mut open, d.values.contains_key("apply"));
             }
-            ui.set_min_width(width - 20.0);
-            match d.name.as_str() {
-                "formatCells" => format_cells(app, ui, &mut d, &mut confirm, &mut open),
-                "dataValidation" => data_validation_form(app, ui, &mut d, &mut confirm, &mut open),
-                "advancedFilter" => advanced_filter_form(app, ui, &mut d, &mut confirm, &mut open),
-                "insertFunction" => insert_function(app, ui, &mut d, &mut confirm),
-                "functionArguments" => function_arguments(app, ui, &mut d, &mut confirm, &mut open),
-                "find" => find(app, ui, &mut d),
-                "goTo" => go_to(app, ui, &mut d, &mut confirm),
-                "zoom" => zoom(ui, &mut d, &mut confirm, &mut open),
-                "sort" => sort(app, ui, &mut d, &mut confirm),
-                "nameManager" => name_manager(app, ui, &mut d, &mut open),
-                "pasteName" => paste_name(app, ui, &mut d, &mut confirm, &mut open),
-                "manageRules" => manage_rules(app, ui),
-                "newFormattingRule" => super::cond_format_rules::new_formatting_rule(ui, &mut d, &mut confirm, &mut open),
-                "recommendedPivotTables" => {
-                    let lang = crate::i18n::current(ui.ctx());
-                    let suggestions = d.result.as_ref().and_then(|result| result["suggestions"].as_array());
-                    if let Some(suggestions) = suggestions.filter(|suggestions| !suggestions.is_empty()) {
-                        for suggestion in suggestions {
-                            if let (Some(index), Some(title)) = (suggestion["index"].as_u64(), suggestion["title"].as_str()) {
-                                let selected = d.values.get("apply").and_then(Json::as_u64) == Some(index);
-                                let label = if lang == crate::i18n::Language::Ja {
-                                    pivot_recommendation_label(lang, suggestion)
-                                } else {
-                                    title.to_owned()
-                                };
-                                if ui.radio(selected, label).clicked() {
-                                    d.values.insert("apply".into(), json!(index));
-                                }
-                            }
-                        }
-                    } else {
-                        ui.label(lang.tr("No PivotTable recommendations for this data."));
+            "recommendedCharts" => recommended_charts(app, ui, &mut d, &mut confirm, &mut open),
+            "selectData" => select_data(app, ui, &mut d, &mut confirm, &mut open),
+            "commandSearch" => command_search(app, ui, &mut d, &mut confirm),
+            "goalSeek" => goal_seek(app, ui, &mut d, &mut confirm, &mut open),
+            "equation" => crate::equation::editor(app, ui, &mut d, &mut confirm, &mut open),
+            "pasteSpecial" => paste_special(app, ui, &mut d, &mut confirm, &mut open),
+            "analysisToolPak" => analysis_toolpak(app, ui, &mut d, &mut confirm, &mut open),
+            "solver" => solver(app, ui, &mut d, &mut confirm, &mut open),
+            "solverResults" => solver_results(app, ui, &mut d, &mut open),
+            "spelling" => spelling(app, ui, &mut d, &mut open),
+            "assignAction" => crate::control_ui::assign_dialog(app, ui, &mut d, &mut open),
+            "formatControl" => crate::control_ui::format_dialog(app, ui, &mut d, &mut open),
+            "controlQuestion" => crate::control_ui::question_dialog(app, ui, &mut d, &mut open),
+            "agents" => {
+                ui.label(
+                    crate::i18n::current(ui.ctx()).tr("Alt-Xlsx is fully drivable by agents. Every menu item, button and gesture is a command:"),
+                );
+                ui.add_space(4.0);
+                ui.monospace("alt-xlsx --control 7979        # JSON-lines control channel\nalt-xlsx-cli mcp --connect 7979   # MCP bridged to this window\nalt-xlsx-cli mcp                   # headless MCP server");
+                ui.add_space(4.0);
+                ui.label(crate::i18n::current(ui.ctx()).tr_fill(
+                    "{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md.",
+                    &[("count", &(alt_xlsx_engine::command_specs().len()).to_string())],
+                ));
+            }
+            "about" => about(ui, &mut d),
+            "journal" => {
+                egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
+                    for (id, p) in app.session.journal.iter().rev().take(500) {
+                        ui.monospace(format!("{id} {p}"));
                     }
-                    ok_cancel_enabled(ui, &mut confirm, &mut open, d.values.contains_key("apply"));
-                }
-                "recommendedCharts" => recommended_charts(app, ui, &mut d, &mut confirm, &mut open),
-                "selectData" => select_data(app, ui, &mut d, &mut confirm, &mut open),
-                "commandSearch" => command_search(app, ui, &mut d, &mut confirm),
-                "goalSeek" => goal_seek(app, ui, &mut d, &mut confirm, &mut open),
-                "equation" => crate::equation::editor(app, ui, &mut d, &mut confirm, &mut open),
-                "pasteSpecial" => paste_special(app, ui, &mut d, &mut confirm, &mut open),
-                "analysisToolPak" => analysis_toolpak(app, ui, &mut d, &mut confirm, &mut open),
-                "solver" => solver(app, ui, &mut d, &mut confirm, &mut open),
-                "solverResults" => solver_results(app, ui, &mut d, &mut open),
-                "spelling" => spelling(app, ui, &mut d, &mut open),
-                "assignAction" => crate::control_ui::assign_dialog(app, ui, &mut d, &mut open),
-                "formatControl" => crate::control_ui::format_dialog(app, ui, &mut d, &mut open),
-                "controlQuestion" => crate::control_ui::question_dialog(app, ui, &mut d, &mut open),
-                "agents" => {
-                    ui.label(crate::i18n::current(ui.ctx()).tr("Alt-Xlsx is fully drivable by agents. Every menu item, button and gesture is a command:"));
-                    ui.add_space(4.0);
-                    ui.monospace("alt-xlsx --control 7979        # JSON-lines control channel\nalt-xlsx-cli mcp --connect 7979   # MCP bridged to this window\nalt-xlsx-cli mcp                   # headless MCP server");
-                    ui.add_space(4.0);
-                    ui.label(crate::i18n::current(ui.ctx()).tr_fill("{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md.", &[("count", &(alt_xlsx_engine::command_specs().len()).to_string())]));
-                }
-                "about" => about(ui, &mut d),
-                "journal" => {
-                    egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
-                        for (id, p) in app.session.journal.iter().rev().take(500) {
-                            ui.monospace(format!("{id} {p}"));
-                        }
-                    });
-                }
-                "macros" => crate::macro_ui::macros_dialog(app, ui, &mut d, &mut open),
-                "recordMacro" => crate::macro_ui::record_dialog(app, ui, &mut d, &mut open),
-                "statistics" | "accessibility" | "errorChecking" | "evaluateFormula" | "comments" => {
-                    let r = if d.name == "comments" {
-                        app.session.active().and_then(|doc| doc.wb.active().map(|s| json!(s.comments.iter().map(|(c, m)| json!({"cell": c.a1(), "author": m.author, "text": m.text})).collect::<Vec<_>>())))
-                    } else {
-                        d.result.clone()
-                    };
-                    egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
-                        ui.monospace(serde_json::to_string_pretty(&r.unwrap_or(Json::Null)).unwrap_or_default());
-                    });
-                }
-                "insertPicture" => {
-                    let lang = app.ui.language;
-                    // A private inbox dies with this dialog; late browser results
-                    // cannot affect a later picture choice or another workbook.
-                    let arrived = d.picture_inbox.as_ref().and_then(|inbox| {
-                        inbox.lock().unwrap_or_else(std::sync::PoisonError::into_inner).pop()
-                    });
-                    if let Some((name, bytes)) = arrived {
-                        d.picture_inbox = None;
-                        if bytes.len() > 16 * 1024 * 1024 {
-                            app.message = Some((d.title.clone(), lang.tr("Choose a PNG or JPEG no larger than 16 MB.").into()));
-                        } else {
-                            d.values.remove("path");
-                            d.values.insert("alt".into(), json!(name));
-                            d.values.insert("base64".into(), json!(alt_xlsx_engine::io::base64_encode(&bytes)));
-                        }
-                    }
-                    if app.services.pick_picture_async.is_some() {
-                        let name = d.values.get("alt").and_then(Json::as_str).unwrap_or(lang.tr("No picture selected"));
-                        ui.label(name);
-                    } else {
-                        ui.label(lang.tr("Picture file path (PNG or JPEG):"));
-                        let mut path = d.values.get("path").and_then(Json::as_str).unwrap_or("").to_string();
-                        if ui.text_edit_singleline(&mut path).changed() {
-                            d.values.remove("base64");
-                            d.values.insert("path".into(), json!(path));
-                        }
-                    }
-                    if (app.services.pick_picture.is_some() || app.services.pick_picture_async.is_some()) && ui.button(lang.tr("Browse…")).clicked() {
-                        if let Some(start) = &app.services.pick_picture_async {
-                            let inbox = crate::Inbox::default();
-                            start(inbox.clone());
-                            d.picture_inbox = Some(inbox);
-                        } else if let Some(pick) = &app.services.pick_picture
-                            && let Some(path) = pick()
-                        {
-                            d.values.remove("base64");
-                            let alt = std::path::Path::new(&path).file_name().and_then(std::ffi::OsStr::to_str).unwrap_or("");
-                            d.values.insert("alt".into(), json!(alt));
-                            d.values.insert("path".into(), json!(path));
-                        }
-                    }
-                    ui.label(lang.tr("Description (optional):"));
-                    let mut alt = d.values.get("alt").and_then(Json::as_str).unwrap_or("").to_string();
-                    if ui.text_edit_singleline(&mut alt).changed() {
-                        d.values.insert("alt".into(), json!(alt));
-                    }
-                    if d.values.get("placement").and_then(Json::as_str) == Some("cell") {
-                        ui.label(egui::RichText::new(lang.tr("Fits inside the selected cell and moves with its content.")).small());
-                    }
-                    ok_cancel(ui, &mut confirm, &mut open);
-                }
-                "pickList" => {
-                    let items: Vec<String> = app
-                        .session
-                        .active()
-                        .and_then(|doc| {
-                            let sh = doc.wb.active()?;
-                            let a = doc.selection.active;
-                            let mut seen = std::collections::BTreeSet::new();
-                            let mut r = a.row;
-                            while r > 0 && !sh.value(alt_xlsx_engine::core::CellRef::new(r - 1, a.col)).is_empty() {
-                                r -= 1;
-                                seen.insert(sh.value(alt_xlsx_engine::core::CellRef::new(r, a.col)).display());
-                            }
-                            Some(seen.into_iter().collect())
+                });
+            }
+            "macros" => crate::macro_ui::macros_dialog(app, ui, &mut d, &mut open),
+            "recordMacro" => crate::macro_ui::record_dialog(app, ui, &mut d, &mut open),
+            "statistics" | "accessibility" | "errorChecking" | "evaluateFormula" | "comments" => {
+                let r = if d.name == "comments" {
+                    app.session.active().and_then(|doc| {
+                        doc.wb.active().map(|s| {
+                            json!(s.comments.iter().map(|(c, m)| json!({"cell": c.a1(), "author": m.author, "text": m.text})).collect::<Vec<_>>())
                         })
-                        .unwrap_or_default();
-                    for it in items {
-                        if ui.button(&it).clicked() {
-                            app.run_or_alert("cell.set", json!({"input": it}));
-                            open = false;
-                        }
+                    })
+                } else {
+                    d.result.clone()
+                };
+                egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
+                    ui.monospace(serde_json::to_string_pretty(&r.unwrap_or(Json::Null)).unwrap_or_default());
+                });
+            }
+            "insertPicture" => {
+                let lang = app.ui.language;
+                // A private inbox dies with this dialog; late browser results
+                // cannot affect a later picture choice or another workbook.
+                let arrived = d.picture_inbox.as_ref().and_then(|inbox| inbox.lock().unwrap_or_else(std::sync::PoisonError::into_inner).pop());
+                if let Some((name, bytes)) = arrived {
+                    d.picture_inbox = None;
+                    if bytes.len() > 16 * 1024 * 1024 {
+                        app.message = Some((d.title.clone(), lang.tr("Choose a PNG or JPEG no larger than 16 MB.").into()));
+                    } else {
+                        d.values.remove("path");
+                        d.values.insert("alt".into(), json!(name));
+                        d.values.insert("base64".into(), json!(alt_xlsx_engine::io::base64_encode(&bytes)));
                     }
                 }
-                "saveCopy" => {
-                    let fmt = d.values.get("format").and_then(Json::as_str).unwrap_or("xlsx").to_string();
-                    ui.label(crate::i18n::current(ui.ctx()).tr_fill("Save a copy as .{fmt}", &[("fmt", &(fmt).to_string())]));
+                if app.services.pick_picture_async.is_some() {
+                    let name = d.values.get("alt").and_then(Json::as_str).unwrap_or(lang.tr("No picture selected"));
+                    ui.label(name);
+                } else {
+                    ui.label(lang.tr("Picture file path (PNG or JPEG):"));
                     let mut path = d.values.get("path").and_then(Json::as_str).unwrap_or("").to_string();
-                    ui.text_edit_singleline(&mut path);
-                    d.values.insert("path".into(), json!(path.clone()));
-                    ok_cancel(ui, &mut confirm, &mut open);
-                    if confirm {
-                        // A bare name has no folder: written as typed it would land in the
-                        // process's working directory (`/` from the Finder, the install folder on
-                        // Windows), never where the user looks. The picker chooses the folder.
-                        let pick = app.services.pick_save.as_ref();
-                        let target = if path.is_empty() {
-                            pick.and_then(|f| f(&format!("Copy.{fmt}")))
-                        } else if let Some(f) = pick.filter(|_| std::path::Path::new(&path).is_relative()) {
-                            f(&if path.ends_with(&format!(".{fmt}")) { path } else { format!("{path}.{fmt}") })
-                        } else {
-                            Some(path)
-                        };
-                        if let Some(t) = target {
-                            let id = match fmt.as_str() {
-                                "csv" => "file.exportCsv",
-                                "html" => "file.exportHtml",
-                                _ => "file.saveAs",
-                            };
-                            app.run_or_alert(id, json!({"path": t}));
-                        }
+                    if ui.text_edit_singleline(&mut path).changed() {
+                        d.values.remove("base64");
+                        d.values.insert("path".into(), json!(path));
                     }
                 }
-                "saveChanges" => {
-                    ui.label(crate::i18n::current(ui.ctx()).tr_fill("Do you want to save the changes you made to {title}?", &[("title", d.values.get("title").and_then(Json::as_str).unwrap_or(app.ui.language.tr("this workbook")))]));
-                    let quitting = d.values.get("quit").and_then(Json::as_bool) == Some(true);
-                    ui.horizontal(|ui| {
-                        for (label, answer) in
-                            [("Don't Save", crate::SaveAnswer::DontSave), ("Cancel", crate::SaveAnswer::Cancel), ("Save", crate::SaveAnswer::Save)]
-                        {
-                            if ui.button(label).clicked() && app.answer_save_changes(answer, quitting, ui.ctx()) {
-                                open = false;
-                            }
-                        }
-                    });
-                }
-                "saveLoss" => {
-                    let lang = app.ui.language;
-                    let pending = d.pending_save();
-                    for loss in pending.iter().flat_map(|p| p.losses.messages()) {
-                        ui.add(egui::Label::new(lang.notice_line(&loss)).wrap());
+                if (app.services.pick_picture.is_some() || app.services.pick_picture_async.is_some()) && ui.button(lang.tr("Browse…")).clicked() {
+                    if let Some(start) = &app.services.pick_picture_async {
+                        let inbox = crate::Inbox::default();
+                        start(inbox.clone());
+                        d.picture_inbox = Some(inbox);
+                    } else if let Some(pick) = &app.services.pick_picture
+                        && let Some(path) = pick()
+                    {
+                        d.values.remove("base64");
+                        let alt = std::path::Path::new(&path).file_name().and_then(std::ffi::OsStr::to_str).unwrap_or("");
+                        d.values.insert("alt".into(), json!(alt));
+                        d.values.insert("path".into(), json!(path));
                     }
-                    ui.horizontal(|ui| {
-                        for (label, answer) in [
-                            ("Cancel", crate::SaveLossAnswer::Cancel),
-                            ("Save Anyway", crate::SaveLossAnswer::Anyway),
-                            ("Save as Alt-Xlsx Workbook…", crate::SaveLossAnswer::Json),
-                        ] {
-                            if ui.button(lang.tr(label)).clicked() && pending.clone().is_none_or(|p| app.answer_save_loss(answer, p, ui.ctx())) {
-                                open = false;
-                            }
-                        }
-                    });
                 }
-                "start" => {
-                    ui.heading(crate::i18n::current(ui.ctx()).tr("Start a new workbook"));
-                    ui.horizontal_wrapped(|ui| {
-                        if ui.button(crate::i18n::current(ui.ctx()).tr("Blank workbook")).clicked() {
-                            app.run_or_alert("file.new", json!({}));
-                            open = false;
+                ui.label(lang.tr("Description (optional):"));
+                let mut alt = d.values.get("alt").and_then(Json::as_str).unwrap_or("").to_string();
+                if ui.text_edit_singleline(&mut alt).changed() {
+                    d.values.insert("alt".into(), json!(alt));
+                }
+                if d.values.get("placement").and_then(Json::as_str) == Some("cell") {
+                    ui.label(egui::RichText::new(lang.tr("Fits inside the selected cell and moves with its content.")).small());
+                }
+                ok_cancel(ui, &mut confirm, &mut open);
+            }
+            "pickList" => {
+                let items: Vec<String> = app
+                    .session
+                    .active()
+                    .and_then(|doc| {
+                        let sh = doc.wb.active()?;
+                        let a = doc.selection.active;
+                        let mut seen = std::collections::BTreeSet::new();
+                        let mut r = a.row;
+                        while r > 0 && !sh.value(alt_xlsx_engine::core::CellRef::new(r - 1, a.col)).is_empty() {
+                            r -= 1;
+                            seen.insert(sh.value(alt_xlsx_engine::core::CellRef::new(r, a.col)).display());
                         }
-                        for (n, t) in alt_xlsx_engine::sample::SAMPLES {
-                            if ui.button(*t).clicked() {
-                                app.run_or_alert("file.new", json!({"sample": n}));
-                                open = false;
-                            }
-                        }
-                    });
-                    ui.separator();
-                    ui.label(egui::RichText::new(crate::i18n::current(ui.ctx()).tr("Recent")).strong());
-                    for path in app.ui.recent.clone() {
-                        if ui.link(&path).clicked() {
-                            app.open_path(&path);
-                            open = false;
-                        }
-                    }
-                    if ui.button(crate::i18n::current(ui.ctx()).tr("Open…")).clicked() {
-                        app.open_dialog("open", json!({}));
+                        Some(seen.into_iter().collect())
+                    })
+                    .unwrap_or_default();
+                for it in items {
+                    if ui.button(&it).clicked() {
+                        app.run_or_alert("cell.set", json!({"input": it}));
                         open = false;
                     }
                 }
-                _ => form(app, ui, &mut d, &mut confirm, &mut open),
             }
-        });
-    window_shown(ctx, &mut d, collapsed.is_some(), shown.map(|r| r.response.rect));
+            "saveCopy" => {
+                let fmt = d.values.get("format").and_then(Json::as_str).unwrap_or("xlsx").to_string();
+                ui.label(crate::i18n::current(ui.ctx()).tr_fill("Save a copy as .{fmt}", &[("fmt", &(fmt).to_string())]));
+                let mut path = d.values.get("path").and_then(Json::as_str).unwrap_or("").to_string();
+                ui.text_edit_singleline(&mut path);
+                d.values.insert("path".into(), json!(path.clone()));
+                ok_cancel(ui, &mut confirm, &mut open);
+                if confirm {
+                    // A bare name has no folder: written as typed it would land in the
+                    // process's working directory (`/` from the Finder, the install folder on
+                    // Windows), never where the user looks. The picker chooses the folder.
+                    let pick = app.services.pick_save.as_ref();
+                    let target = if path.is_empty() {
+                        pick.and_then(|f| f(&format!("Copy.{fmt}")))
+                    } else if let Some(f) = pick.filter(|_| std::path::Path::new(&path).is_relative()) {
+                        f(&if path.ends_with(&format!(".{fmt}")) { path } else { format!("{path}.{fmt}") })
+                    } else {
+                        Some(path)
+                    };
+                    if let Some(t) = target {
+                        let id = match fmt.as_str() {
+                            "csv" => "file.exportCsv",
+                            "html" => "file.exportHtml",
+                            _ => "file.saveAs",
+                        };
+                        app.run_or_alert(id, json!({"path": t}));
+                    }
+                }
+            }
+            "saveChanges" => {
+                ui.label(crate::i18n::current(ui.ctx()).tr_fill(
+                    "Do you want to save the changes you made to {title}?",
+                    &[("title", d.values.get("title").and_then(Json::as_str).unwrap_or(app.ui.language.tr("this workbook")))],
+                ));
+                let quitting = d.values.get("quit").and_then(Json::as_bool) == Some(true);
+                ui.add_space(16.0);
+                ui.separator();
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    for (label, answer) in
+                        [("Don't Save", crate::SaveAnswer::DontSave), ("Cancel", crate::SaveAnswer::Cancel), ("Save", crate::SaveAnswer::Save)]
+                    {
+                        if ui.add_sized([110.0, 32.0], egui::Button::new(app.ui.language.save_prompt_label(label))).clicked()
+                            && app.answer_save_changes(answer, quitting, ui.ctx())
+                        {
+                            open = false;
+                        }
+                    }
+                });
+            }
+            "saveLoss" => {
+                let lang = app.ui.language;
+                let pending = d.pending_save();
+                for loss in pending.iter().flat_map(|p| p.losses.messages()) {
+                    ui.add(egui::Label::new(lang.notice_line(&loss)).wrap());
+                }
+                ui.horizontal(|ui| {
+                    for (label, answer) in [
+                        ("Cancel", crate::SaveLossAnswer::Cancel),
+                        ("Save Anyway", crate::SaveLossAnswer::Anyway),
+                        ("Save as Alt-Xlsx Workbook…", crate::SaveLossAnswer::Json),
+                    ] {
+                        if ui.button(lang.tr(label)).clicked() && pending.clone().is_none_or(|p| app.answer_save_loss(answer, p, ui.ctx())) {
+                            open = false;
+                        }
+                    }
+                });
+            }
+            "start" => {
+                ui.heading(crate::i18n::current(ui.ctx()).tr("Start a new workbook"));
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(crate::i18n::current(ui.ctx()).tr("Blank workbook")).clicked() {
+                        app.run_or_alert("file.new", json!({}));
+                        open = false;
+                    }
+                    for (n, t) in alt_xlsx_engine::sample::SAMPLES {
+                        if ui.button(*t).clicked() {
+                            app.run_or_alert("file.new", json!({"sample": n}));
+                            open = false;
+                        }
+                    }
+                });
+                ui.separator();
+                ui.label(egui::RichText::new(crate::i18n::current(ui.ctx()).tr("Recent")).strong());
+                for path in app.ui.recent.clone() {
+                    if ui.link(&path).clicked() {
+                        app.open_path(&path);
+                        open = false;
+                    }
+                }
+                if ui.button(crate::i18n::current(ui.ctx()).tr("Open…")).clicked() {
+                    app.open_dialog("open", json!({}));
+                    open = false;
+                }
+            }
+            _ => form(app, ui, &mut d, &mut confirm, &mut open),
+        }
+    });
+    window_shown(ctx, &mut d, collapsed.is_some(), rect);
     // Hyperlinks inside dialogs (About ▸ Contributors) open through the host's `open_url`, since
     // the native shell has no browser integration of its own.
     if let Some(open_url) = &app.services.open_url {
