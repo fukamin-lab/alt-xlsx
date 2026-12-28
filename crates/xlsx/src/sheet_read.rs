@@ -230,6 +230,34 @@ pub fn read_sheet(cx: &mut Ctx<'_>, part: &str, name: &str) -> Result<(Sheet, cr
         return Err(IoError::Format(format!("missing part {part}")));
     }
     let rels = cx.pkg.rels(part)?;
+    if let Some(bytes) = cx.pkg.read(part)? {
+        let mut reader = quick_xml::Reader::from_reader(bytes.as_slice());
+        let mut inline = false;
+        loop {
+            use quick_xml::events::Event;
+            match reader.read_event() {
+                Ok(Event::Start(e) | Event::Empty(e)) => {
+                    let feature = match e.local_name().as_ref() {
+                        "is" => {
+                            inline = true;
+                            continue;
+                        }
+                        "r" if inline => "セル内の部分書式（太字・文字色など）",
+                        "scenarios" => "シナリオと入力値",
+                        "customSheetViews" => "ユーザー設定のシートビュー",
+                        "ignoredErrors" => "エラーを無視する設定",
+                        "slicerList" => "Excel のスライサーとフィルターの接続",
+                        "timelineRefs" => "Excel のタイムラインと期間の選択",
+                        _ => continue,
+                    };
+                    cx.losses.insert(feature.into());
+                }
+                Ok(Event::End(e)) if e.local_name().as_ref() == "is" => inline = false,
+                Ok(Event::Eof) | Err(_) => break,
+                _ => {}
+            }
+        }
+    }
     let mut sheet = Sheet::new(name);
     let mut st = RowState::default();
     let entry = CraftSheetEntry {
@@ -1275,6 +1303,7 @@ mod tests {
     fn ctx(pkg: crate::package::Package<'_>) -> Ctx<'_> {
         Ctx {
             pkg,
+            losses: Default::default(),
             report: Default::default(),
             sst: vec![],
             long_strings: Default::default(),

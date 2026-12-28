@@ -52,6 +52,21 @@ pub use csv::{MAX_CSV_BYTES, decode_text, read_csv, read_csv_with_report, write_
 pub use ods::read_ods;
 pub use package::MAX_PART;
 pub use passthrough::rebase_links;
+
+/// Source charts whose original XML the writer cannot reuse.
+pub fn rebuilt_charts(wb: &alt_xlsx_model::Workbook) -> Vec<(u64, u64)> {
+    let mut out = passthrough::KeptOut::default();
+    let mut result = Vec::new();
+    for (si, sheet) in wb.sheets.iter().enumerate() {
+        let Some(source) = sheet.preserved.as_deref() else { continue };
+        for chart in &sheet.charts {
+            if source.charts.iter().any(|c| c.id == chart.id) && passthrough::kept_chart(wb, si, sheet, chart, &mut out).is_none() {
+                result.push((sheet.uid.get(), chart.id as u64));
+            }
+        }
+    }
+    result
+}
 pub use xls::{read_xls, read_xls_with};
 pub use xlsb::read_xlsb;
 

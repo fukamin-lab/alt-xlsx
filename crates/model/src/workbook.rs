@@ -321,6 +321,9 @@ pub struct Workbook {
     /// them fills them.
     #[serde(default, skip_serializing_if = "TextDefaults::is_empty")]
     pub text_defaults: TextDefaults,
+    /// Losses detected before unsupported source objects were discarded.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub xlsx_losses: std::collections::BTreeSet<String>,
     /// Unmodelled file content kept for saving (package root and workbook level). Not in JSON.
     #[serde(skip)]
     pub preserved: Option<Arc<crate::preserved::Preserved>>,
@@ -658,6 +661,7 @@ impl Workbook {
             macros_read: vec![],
             macros_unread: Arc::default(),
             text_defaults: TextDefaults::default(),
+            xlsx_losses: Default::default(),
             preserved: None,
             source_dir: None,
             region: alt_xlsx_core::region::default_region(),

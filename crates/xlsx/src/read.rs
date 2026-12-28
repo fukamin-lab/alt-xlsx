@@ -16,6 +16,7 @@ use crate::{IoError, ReadReport};
 /// State shared while reading one package.
 pub struct Ctx<'a> {
     pub pkg: Package<'a>,
+    pub losses: std::collections::BTreeSet<String>,
     pub report: ReadReport,
     /// The shared strings by index, `None` for a string that lost all its text at the element cap:
     /// a cell using it reads as one naming a string the table doesn't hold.
@@ -116,6 +117,25 @@ impl SheetNames {
     }
 }
 
+fn collect_losses(cx: &mut Ctx<'_>, wb: &mut Workbook, wb_xml: &El) {
+    for part in cx.pkg.names() {
+        let path = part.to_ascii_lowercase();
+        if path.contains("/slicer") {
+            cx.losses.insert("Excel のスライサーとフィルターの接続".into());
+        }
+        if path.contains("/timeline") {
+            cx.losses.insert("Excel のタイムラインと期間の選択".into());
+        }
+    }
+    if wb_xml.child("customWorkbookViews").is_some() {
+        cx.losses.insert("ユーザー設定のブックビュー".into());
+    }
+    wb.xlsx_losses = std::mem::take(&mut cx.losses);
+    for loss in &wb.xlsx_losses {
+        cx.warn(format!("読み込み時に再現できず、保存すると失われます。{loss}"));
+    }
+}
+
 impl Ctx<'_> {
     pub fn warn(&mut self, m: impl Into<String>) {
         self.report.warn(m);
@@ -205,6 +225,9 @@ fn read_shared_strings(cx: &mut Ctx<'_>, wb_rels: &[Rel]) -> Result<(), IoError>
                 let res = xml::parse_streaming(&b, xml::Streaming { split: &["si"], children: STRING_CHILDREN }, &mut |si| {
                     if sst.len() >= MAX_STRINGS {
                         return Err(IoError::TooLarge(format!("the workbook has more than {MAX_STRINGS} shared strings")));
+                    }
+                    if si.child("r").is_some() {
+                        cx.losses.insert("セル内の部分書式（太字・文字色など）".into());
                     }
                     let text = xml::rich_text(&si);
                     // A string that lost a `t` or a run at the element cap lost text.
@@ -412,6 +435,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
     let pkg = Package::open(bytes)?;
     let mut cx = Ctx {
         pkg,
+        losses: Default::default(),
         report: ReadReport::default(),
         sst: vec![],
         long_strings: Default::default(),
@@ -661,6 +685,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
     wb.apply_name_call_case();
     // Legacy formulas read as dynamic-array formulas with Excel's implicit `@`.
     crate::array_formula::apply_legacy(&mut wb, legacy_formulas, functions);
+    collect_losses(&mut cx, &mut wb, &wb_xml);
     wb.styles = cx.styles;
     wb.phonetics = cx.phonetics;
     Ok((wb, cx.report))

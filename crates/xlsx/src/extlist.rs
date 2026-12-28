@@ -148,6 +148,20 @@ fn calc_features(ext: &El) -> Option<String> {
     Some(x)
 }
 
+fn loss_name<'a>(cx: &mut Ctx<'_>, ext: &'a El) -> &'a str {
+    let mut label = uri(ext);
+    for child in &ext.children {
+        let name = match child.name.as_str() {
+            "slicerCaches" | "slicerList" | "slicerCacheIds" => "Excel のスライサーとフィルターの接続",
+            "timelineCacheRefs" | "timelineRefs" | "timelineCaches" => "Excel のタイムラインと期間の選択",
+            _ => continue,
+        };
+        cx.losses.insert(name.into());
+        label = name;
+    }
+    label
+}
+
 /// Adds `uri` to the dropped list once.
 fn dropped(list: &mut Vec<String>, uri: &str) {
     let u = if uri.is_empty() { "(no URI)".to_string() } else { uri.to_string() };
@@ -203,7 +217,7 @@ pub(crate) fn keep_workbook(cx: &mut Ctx<'_>, ext_lst: Option<&El>, libreoffice_
                 kept.push(u.to_string());
                 p.elements.push(PreservedXml { slot: "ext".into(), xml: x });
             }
-            None => dropped(&mut lost, u),
+            None => dropped(&mut lost, loss_name(cx, ext)),
         }
     }
     warn_dropped(cx, "the workbook", &lost);
@@ -221,12 +235,13 @@ pub(crate) fn read_sheet_ext(cx: &mut Ctx<'_>, ext: &El) {
         return;
     }
     let u = uri(ext);
+    let label = loss_name(cx, ext);
     if cx.sheet_exts.iter().any(|(k, _)| k.eq_ignore_ascii_case(u)) {
         return;
     }
     match rebuild(ext, SHEET) {
         Some(x) => cx.sheet_exts.push((u.to_string(), x)),
-        None => dropped(&mut cx.sheet_exts_dropped, u),
+        None => dropped(&mut cx.sheet_exts_dropped, label),
     }
 }
 

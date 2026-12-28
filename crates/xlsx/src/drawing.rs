@@ -244,16 +244,28 @@ pub fn read_drawing(cx: &mut Ctx<'_>, part: &str, sheet: &mut Sheet) -> Result<(
                     } else if uri.contains("chartex") || uri.contains("chartEx") {
                         cx.warn(format!("a histogram, waterfall, treemap… chart without its chart part was skipped ({part}, object {n})"));
                     } else {
+                        cx.losses.insert("SmartArt などの埋め込みオブジェクト".into());
                         cx.warn(format!("an embedded object (SmartArt, OLE…) was skipped ({part}, object {n})"));
                     }
                 }
                 "sp" | "cxnSp" => {
+                    if let Some(sp) = obj.child("spPr") {
+                        let preset = sp.child("prstGeom").and_then(|g| g.attr("prst")).unwrap_or("rect");
+                        if sp.child("custGeom").is_some()
+                            || !matches!(preset, "rect" | "roundRect" | "ellipse" | "triangle" | "line" | "straightConnector1" | "rightArrow")
+                        {
+                            cx.losses.insert("未対応の図形の輪郭（四角形に変換）".into());
+                        }
+                    }
                     if let Some(s) = read_shape(obj, anchor) {
                         let id = cx.next_object_id();
                         sheet.shapes.push(Shape { id, ..s });
                     }
                 }
-                "grpSp" => cx.warn(format!("grouped shapes are not supported and were skipped ({part}, object {n})")),
+                "grpSp" => {
+                    cx.losses.insert("グループ化された図形".into());
+                    cx.warn(format!("grouped shapes are not supported and were skipped ({part}, object {n})"));
+                }
                 _ => {}
             }
         }
