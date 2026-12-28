@@ -1515,7 +1515,7 @@ fn keytip_pgb_() {
 fn keytip_pi_() {
     let mut h = harness(blank());
     sequence(&mut h, "PI", false);
-    assert!(h.state().session.journal.iter().any(|(id, _)| id == "pageLayout.printTitles"), "PI must journal pageLayout.printTitles");
+    assert!(h.state().dialog.is_some(), "PI must open the pageSetup dialog");
 }
 
 #[test]
@@ -2356,14 +2356,14 @@ fn keytip_awg_() {
 fn keytip_aws_() {
     let mut h = harness(blank());
     sequence(&mut h, "AWS", false);
-    assert!(h.state().message.is_none() && h.state().toast.is_none(), "AWS must run data.scenarioManager cleanly");
+    assert!(h.state().dialog.is_some(), "AWS must open the scenarioManager dialog");
 }
 
 #[test]
 fn keytip_awt_() {
     let mut h = harness(blank());
     sequence(&mut h, "AWT", false);
-    assert!(h.state().message.is_some() || h.state().toast.is_some(), "AWT must invoke data.dataTable and surface its missing-params error");
+    assert!(h.state().dialog.is_some(), "AWT must open the dataTable dialog");
 }
 
 #[test]
@@ -3025,7 +3025,7 @@ fn keytip_dl_() {
 fn keytip_dt_() {
     let mut h = harness(blank());
     sequence(&mut h, "DT", false);
-    assert!(h.state().message.is_some() || h.state().toast.is_some(), "DT must invoke data.dataTable and surface its missing-params error");
+    assert!(h.state().dialog.is_some(), "DT must open the dataTable dialog");
 }
 
 #[test]

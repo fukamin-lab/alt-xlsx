@@ -744,6 +744,15 @@ impl Dialog {
             "pageSetup" => {
                 // Opens on the active sheet's saved margins and page order, so OK without edits
                 // rewrites them unchanged. One `pageLayout.pageSetup` sets them all: one undo step.
+                let print = &app.session.active()?.wb.active()?.print;
+                let rows = print.title_rows.map(|(a, b)| format!("{}:{}", a + 1, b + 1)).unwrap_or_default();
+                let cols = print
+                    .title_cols
+                    .map(|(a, b)| {
+                        use alt_xlsx_engine::core::col_to_letters;
+                        format!("{}:{}", col_to_letters(a), col_to_letters(b))
+                    })
+                    .unwrap_or_default();
                 let (margins, order) = app
                     .session
                     .active()
@@ -757,6 +766,8 @@ impl Dialog {
                     "Page Setup",
                     "pageLayout.pageSetup",
                     vec![
+                        Text { key: "titleRows", label: "Rows to repeat at top (1:2)" },
+                        Text { key: "titleCols", label: "Columns to repeat at left (A:B)" },
                         Number { key: "left", label: "Left margin (in):" },
                         Number { key: "right", label: "Right margin (in):" },
                         Number { key: "top", label: "Top margin (in):" },
@@ -769,7 +780,7 @@ impl Dialog {
                             options: vec![("downThenOver", "Down, then over"), ("overThenDown", "Over, then down")],
                         },
                     ],
-                    json!({"left": left, "right": right, "top": top, "bottom": bottom, "header": header, "footer": footer, "pageOrder": order.id()}),
+                    json!({"left": left, "right": right, "top": top, "bottom": bottom, "header": header, "footer": footer, "pageOrder": order.id(), "titleRows":rows, "titleCols":cols}),
                 )
             }
             "textToColumns" => Dialog::form(
@@ -820,6 +831,21 @@ impl Dialog {
                 d
             }
             "equation" => return crate::equation::open_editor(app, &params),
+            "scenarioManager" => {
+                let list = app.run("data.scenarioManager", json!({})).ok()?;
+                Dialog::custom("scenarioManager", "Scenario Manager…", json!({"items":list["scenarios"],"changing":sel}))
+            }
+            "dataTable" => Dialog::form(
+                "dataTable",
+                "Data Table…",
+                "data.dataTable",
+                vec![
+                    Text { key: "range", label: "Data table range" },
+                    Text { key: "rowInput", label: "Row input cell" },
+                    Text { key: "columnInput", label: "Column input cell" },
+                ],
+                json!({"range":sel,"rowInput":"","columnInput":""}),
+            ),
             "goalSeek" => Dialog::custom("goalSeek", "Goal Seek", json!({"set": active, "to": "0", "changing": ""})),
             "forecastSheet" => Dialog::form(
                 "forecastSheet",
@@ -1274,6 +1300,29 @@ impl Dialog {
 mod tests {
     use super::*;
 
+    #[test]
+    fn print_titles_and_validation_roundtrip() {
+        let mut session = alt_xlsx_engine::Session::default();
+        session.new_workbook();
+        let mut app = SheetApp::new(session, Default::default());
+        let mut dialog = Dialog::open(&mut app, "pageSetup", json!({})).unwrap();
+        dialog.values.insert("titleRows".into(), json!("1:2"));
+        dialog.values.insert("titleCols".into(), json!("A:AA"));
+        app.run(dialog.command.unwrap(), build_params(&dialog)).unwrap();
+        app.run("cell.set", json!({"cell":"B3","input":"20"})).unwrap();
+        app.run("data.validation", json!({"range":"B3","type":"whole","operator":"between","formula1":"1","formula2":"9"})).unwrap();
+        app.run("data.circleInvalid", json!({})).unwrap();
+        assert_eq!(app.invalid_marks, vec![CellRef::new(2, 1)]);
+        app.run("ui.clearInvalidMarks", json!({})).unwrap();
+        assert!(app.invalid_marks.is_empty());
+        let bytes = app.run("file.saveBytes", json!({"format":"xlsx"})).unwrap();
+        app.run("file.open", json!({"name":"titles.xlsx","base64":bytes["base64"]})).unwrap();
+        let reopened = Dialog::open(&mut app, "pageSetup", json!({})).unwrap();
+        assert_eq!(reopened.values["titleRows"], "1:2");
+        assert_eq!(reopened.values["titleCols"], "A:AA");
+        app.run("data.circleInvalid", json!({})).unwrap();
+        assert_eq!(app.invalid_marks, vec![CellRef::new(2, 1)]);
+    }
     /// The text of the dialog's note.
     fn note(d: &Dialog) -> String {
         d.fields.iter().find_map(|f| if let Field::Note(text) = f { Some(text.clone()) } else { None }).unwrap_or_default()

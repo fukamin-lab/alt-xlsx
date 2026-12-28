@@ -117,6 +117,7 @@ fn scenarios() {
     let l = s.execute("data.scenarioManager", json!({})).unwrap();
     assert_eq!(l["scenarios"].as_array().unwrap().len(), 3, "{l}");
     assert_eq!(l["scenarios"][2]["comment"].as_str().unwrap().len(), 600);
+    assert_eq!(s.doc().unwrap().wb.active().unwrap().scenarios.len(), 3);
     s.execute("data.scenarioDelete", json!({"name": "Long"})).unwrap();
     let r = s.execute("data.scenarioSummary", json!({"resultCells": "B10"})).unwrap();
     assert_eq!(r["sheet"], "Scenario Summary");
@@ -163,6 +164,16 @@ fn data_tables() {
     assert_eq!(r["mode"], "twoVariable");
     assert_eq!(n(&s, "M2"), 15.0);
     assert_eq!(n(&s, "N3"), 40.0);
+    let before = s.doc().unwrap().wb.active().unwrap().what_if_tables.clone();
+    assert_eq!(before.len(), 3);
+    let bytes = s.execute("file.saveBytes", json!({"format":"xlsx"})).unwrap();
+    s.execute("file.open", json!({"name":"tables.xlsx","base64":bytes["base64"]})).unwrap();
+    let after = &s.doc().unwrap().wb.active().unwrap().what_if_tables;
+    assert_eq!(after.len(), 3);
+    assert!(before.iter().all(|table| after.contains(table)));
+    assert_eq!(n(&s, "N3"), 40.0);
+    s.execute("cell.set", json!({"cell":"L3","input":"30"})).unwrap();
+    assert_eq!(n(&s, "N3"), 60.0);
     assert!(s.execute("data.dataTable", json!({"range": "L1:N3"})).is_err());
     assert!(s.execute("data.dataTable", json!({"range": "A1:XFD100000", "columnInput": "B2"})).is_err());
     assert!(s.execute("data.dataTable", json!({"range": "L1:N3", "columnInput": "M2"})).is_err());

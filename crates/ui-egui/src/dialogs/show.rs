@@ -319,6 +319,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
             "recommendedCharts" => recommended_charts(app, ui, &mut d, &mut confirm, &mut open),
             "selectData" => select_data(app, ui, &mut d, &mut confirm, &mut open),
             "commandSearch" => command_search(app, ui, &mut d, &mut confirm),
+            "scenarioManager" => scenario_manager(ui, &mut d, &mut confirm, &mut open),
             "goalSeek" => goal_seek(app, ui, &mut d, &mut confirm, &mut open),
             "equation" => crate::equation::editor(app, ui, &mut d, &mut confirm, &mut open),
             "pasteSpecial" => paste_special(app, ui, &mut d, &mut confirm, &mut open),
@@ -896,4 +897,52 @@ fn page_order_preview(ui: &mut egui::Ui, order: PageOrder) {
     let d = (to - from).normalized();
     let n = vec2(-d.y, d.x);
     p.add(egui::Shape::convex_polygon(vec![to, to - d * 6.0 + n * 3.5, to - d * 6.0 - n * 3.5], t.accent, egui::Stroke::NONE));
+}
+
+fn scenario_manager(ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool, open: &mut bool) {
+    let lang = crate::i18n::current(ui.ctx());
+    egui::ScrollArea::vertical().max_height(140.0).show(ui, |ui| {
+        let mut selected = None;
+        for item in d.values.get("items").and_then(Json::as_array).into_iter().flatten() {
+            let name = item["name"].as_str().unwrap_or_default();
+            if ui.selectable_label(d.values.get("name") == Some(&item["name"]), name).clicked() {
+                selected = Some(item.clone());
+            }
+        }
+        if let Some(item) = selected {
+            for key in ["name", "changing", "comment"] {
+                d.values.insert(key.into(), item[key].clone());
+            }
+        }
+    });
+    for (key, label) in [
+        ("name", "Scenario name"),
+        ("changing", "Changing cells (save current values)"),
+        ("comment", "Scenario comment"),
+        ("resultCells", "Summary result cells"),
+    ] {
+        ui.label(lang.tr(label));
+        let mut text = d.values.get(key).and_then(Json::as_str).unwrap_or_default().to_owned();
+        if ui.text_edit_singleline(&mut text).changed() {
+            d.values.insert(key.into(), json!(text));
+        }
+    }
+    ui.horizontal(|ui| {
+        for (label, cmd) in [
+            ("Scenario|Add", "data.scenarioAdd"),
+            ("Scenario|Update", "data.scenarioAdd"),
+            ("Scenario|Show", "data.scenarioShow"),
+            ("Scenario|Delete", "data.scenarioDelete"),
+            ("Scenario|Summary", "data.scenarioSummary"),
+        ] {
+            if ui.button(lang.tr(label)).clicked() {
+                d.values.insert("replace".into(), json!(label == "Scenario|Update"));
+                d.command = Some(cmd);
+                *confirm = true;
+            }
+        }
+        if ui.button(lang.tr("Close")).clicked() {
+            *open = false;
+        }
+    });
 }

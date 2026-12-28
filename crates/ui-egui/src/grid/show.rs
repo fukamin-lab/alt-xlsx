@@ -469,6 +469,14 @@ fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache) -> Vec<PaneQuad> {
             tokens: t,
             active_row,
         });
+        for &cell in &app.invalid_marks {
+            if (rows.0..=rows.1).contains(&cell.row) && (cols.0..=cols.1).contains(&cell.col) {
+                let rect = geo.cell_rect(sh, cell);
+                if rect.is_positive() {
+                    p.add(egui::epaint::EllipseShape::stroke(rect.center(), rect.size() * 0.5, egui::Stroke::new(2.0, egui::Color32::RED)));
+                }
+            }
+        }
         paint_selection(SelectionPaintInput { painter: &p, geo, sheet: sh, selection: sel, outline, tokens: t, app, rows: *rows, cols: *cols });
     }
     // Freeze lines.

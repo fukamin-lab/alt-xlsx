@@ -145,6 +145,10 @@ pub struct Sheet {
     pub zoom: u16,
     pub cond_formats: Vec<CondFormat>,
     pub validations: Vec<Validation>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenarios: Vec<SheetScenario>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub what_if_tables: Vec<WhatIfTable>,
     pub tables: Vec<Table>,
     pub autofilter: Option<AutoFilter>,
     #[serde(with = "crate::cellmap")]
@@ -228,6 +232,8 @@ impl Sheet {
             zoom: 100,
             cond_formats: vec![],
             validations: vec![],
+            scenarios: vec![],
+            what_if_tables: vec![],
             tables: vec![],
             autofilter: None,
             comments: BTreeMap::new(),
@@ -693,6 +699,13 @@ fn line_at(pos: f64, default: f64, custom: &BTreeMap<u32, LineInfo>, max: u32) -
     if r >= max as f64 { max - 1 } else { r as u32 }
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WhatIfTable {
+    pub body: alt_xlsx_core::RangeRef,
+    pub row_input: Option<alt_xlsx_core::CellRef>,
+    pub column_input: Option<alt_xlsx_core::CellRef>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1039,4 +1052,11 @@ mod picture_map {
     pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<BTreeMap<CellRef, Arc<CellPicture>>, D::Error> {
         Ok(Vec::<(CellRef, Arc<CellPicture>)>::deserialize(deserializer)?.into_iter().collect())
     }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SheetScenario {
+    pub name: String,
+    pub comment: String,
+    pub inputs: Vec<(alt_xlsx_core::CellRef, String)>,
 }

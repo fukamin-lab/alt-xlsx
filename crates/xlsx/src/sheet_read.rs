@@ -380,6 +380,7 @@ fn apply_craft_sheet_part(
     for node in &sp.root.children {
         let craft_xml::Node::El(child) = node else { continue };
         match child.name.as_str() {
+            "scenarios" => read_scenarios(child, sheet),
             "sheetPr" => {
                 let e = from_craft_el(child);
                 if let Some(t) = e.child("tabColor") {
@@ -965,6 +966,28 @@ fn read_craft_cell(cx: &mut Ctx<'_>, sheet: &mut Sheet, st: &mut RowState, c: &c
         sheet.set_style(pos, style);
         return;
     }
+    if let Some(f) = &c.formula
+        && matches!(f.kind, CraftFormulaKind::DataTable)
+        && let Some(range) = f.range
+    {
+        let attr = |key: &str| f.attrs.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str());
+        let flag = |key: &str| matches!(attr(key), Some("1" | "true"));
+        let first = attr("r1").and_then(CellRef::parse);
+        let second = attr("r2").and_then(CellRef::parse);
+        let body = to_range_ref(range);
+        if first.is_some() && body.start == pos && (!flag("dt2D") || second.is_some()) {
+            let (row_input, column_input) = if flag("dt2D") {
+                (first, second)
+            } else if flag("dtr") {
+                (first, None)
+            } else {
+                (None, first)
+            };
+            sheet.what_if_tables.push(alt_xlsx_model::sheet::WhatIfTable { body, row_input, column_input });
+        } else {
+            cx.warn("Invalid data table input references; kept cached values");
+        }
+    }
     let dynamic = c.cell_metadata.is_some();
     st.shared_copy_refused = false;
     let formula = c.formula.as_ref().and_then(|f| read_craft_formula(cx, st, f, pos, dynamic));
@@ -1105,7 +1128,7 @@ fn read_craft_formula_text(
             Some(fm)
         }
         CraftFormulaKind::DataTable => {
-            cx.warn("what-if data tables are not supported; kept their values");
+            // The input references and cached values were read with the cell.
             None
         }
         CraftFormulaKind::Normal => {
@@ -1229,6 +1252,25 @@ fn read_ext(cx: &mut Ctx<'_>, e: &El, sheet: &mut Sheet, cf_kept_cells: &mut u64
                 "conditionalFormattings" => read_x14_cf(cx, c, sheet, cf_kept_cells),
                 _ => {}
             }
+        }
+    }
+}
+
+fn read_scenarios(child: &craft_xml::El, sheet: &mut Sheet) {
+    let root = from_craft_el(child);
+    for sc in root.kids("scenario").take(1000) {
+        let Some(name) = sc.attr("name") else { continue };
+        let inputs = sc
+            .kids("inputCells")
+            .take(32)
+            .filter_map(|input| Some((CellRef::parse(input.attr("r")?)?, input.attr("val")?.to_owned())))
+            .collect::<Vec<_>>();
+        if !inputs.is_empty() {
+            sheet.scenarios.push(alt_xlsx_model::sheet::SheetScenario {
+                name: name.to_owned(),
+                comment: sc.attr("comment").unwrap_or_default().to_owned(),
+                inputs,
+            });
         }
     }
 }

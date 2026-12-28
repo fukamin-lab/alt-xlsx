@@ -1428,8 +1428,8 @@
   },
   {
    "seq": "PI",
-   "kind": "command",
-   "target": "pageLayout.printTitles",
+   "kind": "dialog",
+   "target": "pageSetup",
    "excel": "Print Titles",
    "note": ""
   },
@@ -2198,15 +2198,15 @@
   },
   {
    "seq": "AWS",
-   "kind": "command",
-   "target": "data.scenarioManager",
+   "kind": "dialog",
+   "target": "scenarioManager",
    "excel": "Scenario Manager",
    "note": ""
   },
   {
    "seq": "AWT",
-   "kind": "command",
-   "target": "data.dataTable",
+   "kind": "dialog",
+   "target": "dataTable",
    "excel": "Data Table",
    "note": ""
   },
@@ -2848,8 +2848,8 @@
   },
   {
    "seq": "DT",
-   "kind": "command",
-   "target": "data.dataTable",
+   "kind": "dialog",
+   "target": "dataTable",
    "excel": "Data > Table (what-if data table)",
    "note": "Legacy Excel 2003 menu path (#941)."
   },

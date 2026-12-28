@@ -73,7 +73,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Data Table…",
             ["Data", "Forecast", "What-If Analysis"],
             None,
-            "{range: \"D2:E10\", rowInput?: \"B1\", columnInput?: \"B2\"} one-variable (values down the first column with columnInput, or across the top row with rowInput; formulas in the other edge) or two-variable (formula in the top-left corner). Computes every result by substitution and writes static values (a snapshot, not a live {=TABLE()}); ≤100,000 cells.",
+            "{range: \"D2:E10\", rowInput?: \"B1\", columnInput?: \"B2\"} one-variable (values down the first column with columnInput, or across the top row with rowInput; formulas in the other edge) or two-variable (formula in the top-left corner). Computes every result by substitution and updates the linked result range; ≤100,000 cells.",
             has_doc,
             data_table
         ),
@@ -355,31 +355,18 @@ fn goal_seek(s: &mut Session, p: &Json) -> Result<Json> {
 
 const MAX_TABLE_CELLS: u64 = 100_000;
 
-fn data_table(s: &mut Session, p: &Json) -> Result<Json> {
-    const CMD: &str = "data.dataTable";
-    let (si, r) = range_arg(s, p, "range", CMD)?;
-    let row_in = if p.get("rowInput").and_then(Json::as_str).is_some_and(|t| !t.is_empty()) { Some(cell_arg(s, p, "rowInput", CMD)?) } else { None };
-    let col_in =
-        if p.get("columnInput").and_then(Json::as_str).is_some_and(|t| !t.is_empty()) { Some(cell_arg(s, p, "columnInput", CMD)?) } else { None };
-    if row_in.is_none() && col_in.is_none() {
-        return Err(bad(CMD, "give `rowInput`, `columnInput` or both"));
-    }
-    if r.height() < 2 || r.width() < 2 {
-        return Err(bad(CMD, "the table needs at least two rows and two columns"));
-    }
-    let body = RangeRef::new(CellRef::new(r.start.row + 1, r.start.col + 1), r.end);
-    if body.count() > MAX_TABLE_CELLS {
-        return Err(bad(CMD, format!("the table body is too large ({MAX_TABLE_CELLS} cells max)")));
-    }
-    for input in [row_in, col_in].into_iter().flatten() {
-        if input.0 == si && r.contains(input.1) {
-            return Err(EngineError::Other("Input cell reference is not valid.".into()));
-        }
-    }
-    let d = s.doc()?;
-    let sh = d.wb.sheet(si).ok_or(EngineError::NoDocument)?;
+type TableInput = Option<(usize, CellRef)>;
+fn evaluate_table(
+    trial: &mut Trial,
+    si: usize,
+    sh: &Sheet,
+    body: RangeRef,
+    row_in: TableInput,
+    col_in: TableInput,
+) -> (&'static str, Vec<(CellRef, Value)>) {
+    let r = RangeRef::new(CellRef::new(body.start.row - 1, body.start.col - 1), body.end);
     let (r0, c0) = (r.start.row, r.start.col);
-    let mut trial = Trial::new(d);
+
     let mut out: Vec<(CellRef, Value)> = Vec::with_capacity(body.count() as usize);
     let mode = match (row_in, col_in) {
         (None, Some((isi, ic))) => {
@@ -416,10 +403,78 @@ fn data_table(s: &mut Session, p: &Json) -> Result<Json> {
             }
             "twoVariable"
         }
-        (None, None) => return Err(bad(CMD, "give `rowInput`, `columnInput` or both")),
+        (None, None) => return ("invalid", Vec::new()),
     };
+    (mode, out)
+}
+
+pub(super) fn refresh_tables(wb: &mut Workbook, calc: &mut Calc) {
+    let mut budget = MAX_TABLE_CELLS;
+    for si in 0..wb.sheets.len() {
+        let Some(sheet) = wb.sheet(si) else { continue };
+        if sheet.what_if_tables.is_empty() {
+            continue;
+        }
+        for table in sheet.what_if_tables.clone() {
+            let body = table.body;
+            if body.start.row == 0 || body.start.col == 0 || body.count() > budget {
+                continue;
+            }
+            budget -= body.count();
+            let Some(sh) = wb.sheet(si) else { continue };
+            let mut trial = Trial { base: wb.clone(), calc: calc.clone() };
+            trial.base.calc.mode = CalcMode::Automatic;
+            let (_, results) = evaluate_table(&mut trial, si, sh, body, table.row_input.map(|c| (si, c)), table.column_input.map(|c| (si, c)));
+            let mut changed = Vec::new();
+            if let Some(sheet) = wb.sheet_mut(si) {
+                for (c, value) in results {
+                    if sheet.value(c) != value {
+                        let style = sheet.style_id(c);
+                        sheet.set_cell(c, Cell { value, formula: None, style, py: None });
+                        changed.push((si, c));
+                    }
+                }
+            }
+            if !changed.is_empty() {
+                calc.cells_changed(wb, &changed);
+            }
+        }
+    }
+}
+
+fn data_table(s: &mut Session, p: &Json) -> Result<Json> {
+    const CMD: &str = "data.dataTable";
+    let (si, r) = range_arg(s, p, "range", CMD)?;
+    let row_in = if p.get("rowInput").and_then(Json::as_str).is_some_and(|t| !t.is_empty()) { Some(cell_arg(s, p, "rowInput", CMD)?) } else { None };
+    let col_in =
+        if p.get("columnInput").and_then(Json::as_str).is_some_and(|t| !t.is_empty()) { Some(cell_arg(s, p, "columnInput", CMD)?) } else { None };
+    if row_in.is_none() && col_in.is_none() {
+        return Err(bad(CMD, "give `rowInput`, `columnInput` or both"));
+    }
+    if r.height() < 2 || r.width() < 2 {
+        return Err(bad(CMD, "the table needs at least two rows and two columns"));
+    }
+    let body = RangeRef::new(CellRef::new(r.start.row + 1, r.start.col + 1), r.end);
+    if body.count() > MAX_TABLE_CELLS {
+        return Err(bad(CMD, format!("the table body is too large ({MAX_TABLE_CELLS} cells max)")));
+    }
+    for input in [row_in, col_in].into_iter().flatten() {
+        if input.0 != si || r.contains(input.1) {
+            return Err(EngineError::Other("Input cell reference is not valid.".into()));
+        }
+    }
+    let d = s.doc()?;
+    let sh = d.wb.sheet(si).ok_or(EngineError::NoDocument)?;
+    let (mode, out) = evaluate_table(&mut Trial::new(d), si, sh, body, row_in, col_in);
     let n = out.len();
     edit(s, |cx| {
+        let sheet = cx.sheet_mut(si)?;
+        sheet.what_if_tables.retain(|table| table.body.intersection(&body).is_none());
+        sheet.what_if_tables.push(alt_xlsx_model::sheet::WhatIfTable {
+            body,
+            row_input: row_in.map(|(_, c)| c),
+            column_input: col_in.map(|(_, c)| c),
+        });
         for (c, v) in out {
             let sh = cx.sheet_mut(si)?;
             let style = sh.style_id(c);
@@ -428,7 +483,7 @@ fn data_table(s: &mut Session, p: &Json) -> Result<Json> {
         }
         Ok(())
     })?;
-    Ok(json!({"range": body.a1(), "cells": n, "mode": mode, "static": true}))
+    Ok(json!({"range": body.a1(), "cells": n, "mode": mode, "static": false}))
 }
 
 #[cfg(test)]

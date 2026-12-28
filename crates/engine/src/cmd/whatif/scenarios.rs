@@ -23,8 +23,38 @@ pub(crate) struct Scenario {
 }
 
 pub(crate) fn load_scenarios(wb: &Workbook) -> Vec<Scenario> {
-    let Some(n) = wb.names.iter().find(|n| n.scope.is_none() && n.name.eq_ignore_ascii_case(SCENARIO_NAME)) else { return vec![] };
-    serde_json::from_str(&string_literals(&n.formula)).unwrap_or_default()
+    let mut native = Vec::new();
+    for sh in &wb.sheets {
+        for sc in &sh.scenarios {
+            native.push(Scenario {
+                name: sc.name.clone(),
+                sheet: sh.name.clone(),
+                comment: sc.comment.clone(),
+                changing: sc.inputs.iter().map(|(c, _)| c.a1()).collect::<Vec<_>>().join(","),
+                values: sc
+                    .inputs
+                    .iter()
+                    .map(|(_, v)| v.parse::<f64>().ok().filter(|x| x.is_finite()).map_or_else(|| json!(v), |x| json!(x)))
+                    .collect(),
+            });
+        }
+    }
+    let Some(n) = wb.names.iter().find(|n| n.scope.is_none() && n.name.eq_ignore_ascii_case(SCENARIO_NAME)) else { return native };
+    let legacy: Vec<Scenario> = serde_json::from_str(&string_literals(&n.formula)).unwrap_or_default();
+    if native.is_empty() {
+        return legacy;
+    }
+    for sc in &mut native {
+        if let Some(old) = legacy.iter().find(|old| {
+            old.name == sc.name
+                && old.sheet == sc.sheet
+                && old.changing == sc.changing
+                && old.values.iter().map(input_string).eq(sc.values.iter().map(input_string))
+        }) {
+            sc.values.clone_from(&old.values);
+        }
+    }
+    native
 }
 
 /// Concatenates the string literals of a `"a"&"b""c"` formula.
@@ -53,7 +83,24 @@ fn string_literals(f: &str) -> String {
     out
 }
 
+fn input_string(v: &Json) -> String {
+    v.as_str().map(str::to_owned).unwrap_or_else(|| if v.is_null() { String::new() } else { v.to_string() })
+}
 fn store_scenarios(wb: &mut Workbook, list: &[Scenario]) {
+    for sheet in &mut wb.sheets {
+        let items = list
+            .iter()
+            .filter(|sc| sc.sheet == sheet.name)
+            .map(|sc| alt_xlsx_model::sheet::SheetScenario {
+                name: sc.name.clone(),
+                comment: sc.comment.clone(),
+                inputs: sc.changing.split(',').filter_map(CellRef::parse).zip(sc.values.iter().map(input_string)).collect(),
+            })
+            .collect::<Vec<_>>();
+        if sheet.scenarios != items {
+            std::sync::Arc::make_mut(sheet).scenarios = items;
+        }
+    }
     wb.names.retain(|n| !(n.scope.is_none() && n.name.eq_ignore_ascii_case(SCENARIO_NAME)));
     if list.is_empty() {
         return;

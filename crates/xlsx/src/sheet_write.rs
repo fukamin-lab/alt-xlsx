@@ -226,6 +226,31 @@ pub fn write_sheet(wb: &Workbook, si: usize, selected: bool, out: &mut Out) -> (
     push_fragment_kids(&mut part.root, &ext_xml);
 
     let mut xml = String::from_utf8(part.to_xml(&rows)).unwrap_or_default();
+    if !sheet.scenarios.is_empty() {
+        let mut fragment = String::from("<scenarios>");
+        for sc in &sheet.scenarios {
+            let _ = write!(fragment, r#"<scenario name="{}" count="{}" comment="{}">"#, esc(&sc.name), sc.inputs.len(), esc(&sc.comment));
+            for (cell, value) in &sc.inputs {
+                let _ = write!(fragment, r#"<inputCells r="{}" val="{}"/>"#, cell.a1(), esc(value));
+            }
+            fragment.push_str("</scenario>");
+        }
+        fragment.push_str("</scenarios>");
+        let start = xml.find("</sheetData>").map(|p| p + 12).or_else(|| xml.find("<sheetData/>").map(|p| p + 12)).unwrap_or(0);
+        let mut pos = start;
+        for tag in ["sheetCalcPr", "sheetProtection", "protectedRanges"] {
+            if let Some(p) = xml[pos..].find(&format!("<{tag}")) {
+                let tail = &xml[pos + p..];
+                if let Some(end) = tail.find('>') {
+                    let close = format!("</{tag}>");
+                    pos += p + if tail[..end].ends_with('/') { end + 1 } else { tail.find(&close).map_or(end + 1, |i| i + close.len()) };
+                }
+            }
+        }
+        if pos > 0 {
+            xml.insert_str(pos, &fragment);
+        }
+    }
     if !notes_frag.is_empty() {
         let after_data = xml
             .find("</sheetData>")
@@ -735,7 +760,7 @@ fn build_craft_rows(data: SheetCellData<'_>, sid: &dyn Fn(alt_xlsx_model::StyleI
             if legacy_cell.is_some() {
                 cell = legacy_cell.as_ref();
             }
-            craft_cells.push(build_craft_cell(
+            let mut rendered = build_craft_cell(
                 CellWriteInput {
                     reference: cell_ref,
                     cell,
@@ -746,7 +771,29 @@ fn build_craft_rows(data: SheetCellData<'_>, sid: &dyn Fn(alt_xlsx_model::StyleI
                 },
                 sid,
                 out,
-            ));
+            );
+            if rendered.formula.is_none()
+                && let Some(table) = sheet.what_if_tables.iter().find(|t| t.body.start == cell_ref)
+            {
+                let mut attrs = Vec::new();
+                if let Some(first) = table.row_input.or(table.column_input) {
+                    attrs.push(("r1".into(), first.a1()));
+                    if let (Some(_), Some(second)) = (table.row_input, table.column_input) {
+                        attrs.push(("dt2D".into(), "1".into()));
+                        attrs.push(("r2".into(), second.a1()));
+                    } else if table.row_input.is_some() {
+                        attrs.push(("dtr".into(), "1".into()));
+                    }
+                    rendered.formula = Some(CraftFormula {
+                        kind: CraftFormulaKind::DataTable,
+                        text: String::new(),
+                        range: Some(to_craft_range(table.body)),
+                        shared_index: None,
+                        attrs,
+                    });
+                }
+            }
+            craft_cells.push(rendered);
         }
         rows.push(CraftRow {
             index: row,

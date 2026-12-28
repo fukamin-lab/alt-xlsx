@@ -17,6 +17,10 @@ impl SheetApp {
     }
 
     pub(super) fn run_command(&mut self, id: &str, params: Json) -> Result<Json, String> {
+        if id == "ui.clearInvalidMarks" {
+            self.invalid_marks.clear();
+            return Ok(Json::Null);
+        }
         let switches_window = id.starts_with("window.")
             || matches!(id, "view.newWindow" | "view.hideWindow" | "view.unhideWindow")
             || (id == "view.switchWindows" && ["window", "doc"].iter().any(|k| params.get(*k).is_some_and(|d| !d.is_null())));
@@ -114,6 +118,19 @@ impl SheetApp {
             && let Ok(r) = &r
         {
             self.deliver_pdf(r);
+        }
+        if let Ok(result) = &r {
+            if id == "data.circleInvalid" {
+                self.invalid_marks = result["invalid"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|v| alt_xlsx_engine::core::CellRef::parse(v.as_str()?))
+                    .take(255)
+                    .collect();
+            } else if switches_window || id.starts_with("sheet.") || id.starts_with("file.") || id == "data.validation" {
+                self.invalid_marks.clear();
+            }
         }
         // The scan stopped at its cell allowance: say that some cells were not checked.
         if id == "data.circleInvalid"

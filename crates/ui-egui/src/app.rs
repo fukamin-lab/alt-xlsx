@@ -38,6 +38,7 @@ impl SheetApp {
             message: None,
             toast: None,
             notice: None,
+            invalid_marks: Vec::new(),
             services,
             printing: Default::default(),
             print_feedback_seen: None,

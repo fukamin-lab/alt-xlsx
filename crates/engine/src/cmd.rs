@@ -474,6 +474,9 @@ pub(crate) fn commit<R>(d: &mut DocState, f: impl FnOnce(&mut Ctx) -> Result<R>)
     } else if !changed.is_empty() {
         d.calc.cells_changed(&mut wb, &changed);
     }
+    if recalc_all || (wb.calc.mode == alt_xlsx_model::CalcMode::Automatic && (structural || !changed.is_empty())) {
+        whatif::refresh_tables(&mut wb, &mut d.calc);
+    }
     controls::sync_linked_values(&mut wb);
     if let Some(t0) = t0 {
         eprintln!("commit: + recalc {:?}", since(t0));
