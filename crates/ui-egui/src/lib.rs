@@ -122,7 +122,7 @@ pub struct UiState {
     /// Expanding it again (the chevron, Ctrl+Shift+U) returns to that height.
     pub formula_bar_lines: usize,
     pub status_bar: bool,
-    /// Motion in the UI: the selection outline glides to a new selection (View ▸ Animations).
+    /// Motion in the UI: the selection outline glides to a new selection (File ▸ Options ▸ Animations).
     pub animations: bool,
     /// Enable AutoComplete for cell values (File ▸ Options ▸ Editing): typed text is completed
     /// from the one matching entry in the same column.

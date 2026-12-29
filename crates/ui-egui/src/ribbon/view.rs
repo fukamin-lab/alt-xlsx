@@ -1,12 +1,9 @@
 use super::controls::{RibbonGroups, act, checkbox_on, control_keytip, invoke, keytip, menu_items, popup_command};
-use super::{Icon, Rect, SheetApp, Tokens, Ui, big_button, json, keytip_table, pos2, theme, vec2};
-use crate::widgets::RIBBON_LABEL_SIZE;
+use super::{Icon, Rect, SheetApp, Ui, big_button, json, keytip_table, pos2, theme, vec2};
 
-/// Draws the View tab: view modes, ruler/gridlines/formula-bar/headings toggles, zoom, freeze panes, theme, animations, interface size and language.
+/// Draws the View tab: view modes, ruler/gridlines/formula-bar/headings toggles, zoom, freeze panes and window controls.
 pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     let mut groups = RibbonGroups::new(ui);
-    let t = Tokens::get(ui.ctx());
-    let _ = t;
     for (icon, label, cmd) in [
         (Icon::Normal, "Normal", "view.normal"),
         (Icon::PageBreak, "Page Break\nPreview", "view.pageBreakPreview"),
@@ -105,69 +102,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
         );
     });
     switch_windows(app, ui);
-    groups.next(ui, "Window");
-    ui.vertical(|ui| {
-        let label_response = ui.label(egui::RichText::new(lang.tr("Display theme")).font(theme::ui_font(RIBBON_LABEL_SIZE)).color(t.text_dim));
-        let mode = app.ui.theme_mode();
-        let label = match mode {
-            "system" => "System",
-            "dark" => "Dark",
-            _ => "Light",
-        };
-        egui::ComboBox::from_id_salt("display_theme")
-            .selected_text(egui::RichText::new(lang.tr(label)).font(theme::ui_font(RIBBON_LABEL_SIZE)))
-            .width(88.0)
-            .show_ui(ui, |ui| {
-                for (value, label) in [("system", "System"), ("light", "Light"), ("dark", "Dark")] {
-                    if ui.selectable_label(mode == value, lang.tr(label)).clicked() {
-                        act(app, "view.theme", json!({"mode": value}));
-                    }
-                }
-            })
-            .response
-            .labelled_by(label_response.id);
-        let mut animations = app.ui.animations;
-        let hint = lang.tr("Glide the selection outline to the cell you move to instead of jumping there");
-        if ui.checkbox(&mut animations, lang.tr("Animations")).on_hover_text(hint).changed() {
-            act(app, "view.animations", json!({"on": animations}));
-        }
-    });
-    // Interface size (issue #230): scales the whole window on top of the desktop's scale.
-    ui.vertical(|ui| {
-        let label = ui.label(egui::RichText::new(lang.tr("Interface size")).font(theme::ui_font(RIBBON_LABEL_SIZE)).color(t.text_dim));
-        let current = app.ui.interface_scale;
-        let text = |v: u16| if v == 100 { lang.tr("Auto").to_string() } else { format!("{v}%") };
-        egui::ComboBox::from_id_salt("ui_interface_size")
-            .width(120.0)
-            .selected_text(egui::RichText::new(text(current)).font(theme::ui_font(RIBBON_LABEL_SIZE)))
-            .show_ui(ui, |ui| {
-                for v in [100, 75, 90, 110, 125, 150, 175, 200] {
-                    if ui.selectable_label(v == current, text(v)).clicked() {
-                        act(app, "view.interfaceScale", json!({"percent": v}));
-                    }
-                }
-            })
-            .response
-            .labelled_by(label.id);
-    });
-    // Interface language: settings live in the View tab, like Excel's Options. The label follows
-    // the current language so it stays readable; the choices are always shown in their own script.
-    ui.vertical(|ui| {
-        let label = ui.label(egui::RichText::new(lang.tr("Interface language")).font(theme::ui_font(RIBBON_LABEL_SIZE)).color(t.text_dim));
-        egui::ComboBox::from_id_salt("ui_language")
-            .width(120.0)
-            .selected_text(egui::RichText::new(lang.name()).font(theme::ui_font(RIBBON_LABEL_SIZE)))
-            .show_ui(ui, |ui| {
-                for l in crate::i18n::Language::ALL {
-                    if ui.selectable_label(l == lang, l.name()).clicked() {
-                        act(app, "app.language.set", json!({"language": l.code()}));
-                    }
-                }
-            })
-            .response
-            .labelled_by(label.id);
-    });
-    groups.finish(ui, "Settings");
+    groups.finish(ui, "Window");
 }
 
 /// View › Switch Windows: the open workbooks, the active one checked and unsaved ones marked;

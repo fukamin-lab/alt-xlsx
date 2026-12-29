@@ -111,9 +111,10 @@ fn localized_autocomplete_is_rendered_and_inserts_the_selected_name() {
     if let Ok(path) = std::env::var("ALT_XLSX_LOCALE_SCREENSHOT") {
         h.render().unwrap().save(std::path::Path::new(&path).with_file_name("spanish-hints.png")).unwrap();
         h.state_mut().cancel_edit();
-        h.state_mut().ui.ribbon_tab = "View".into();
+        h.state_mut().run("ui.backstage", json!({"page":"options"})).unwrap();
         h.run_steps(4);
         h.render().unwrap().save(std::path::Path::new(&path).with_file_name("spanish-setting.png")).unwrap();
+        h.state_mut().run("ui.backstage", json!({"page":"close"})).unwrap();
     }
     h.state_mut().cancel_edit();
     h.state_mut().run("app.language.set", json!({"language":"en"})).unwrap();

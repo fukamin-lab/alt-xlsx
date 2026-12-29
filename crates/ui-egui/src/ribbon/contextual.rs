@@ -186,13 +186,14 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         app.open_dialog("chartTitle", json!({"chart": id}));
     }
+    groups.next(ui, "Format");
     let __k = big_button(ui, Icon::Delete, "Delete\nChart", "Delete chart", false);
     control_keytip(app, ui, &__k, "chart.delete");
     if __k.clicked() {
         act(app, "chart.delete", json!({"chart": id}));
         app.selected_object = None;
     }
-    groups.finish(ui, "Format");
+    groups.finish(ui, "Chart Management");
 }
 
 /// Actions available when the selected cell belongs to a PivotTable.

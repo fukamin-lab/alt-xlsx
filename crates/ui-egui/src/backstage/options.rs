@@ -10,6 +10,14 @@ pub(super) fn options(app: &mut SheetApp, ui: &mut Ui) {
     let lang = app.ui.language;
     section(ui, lang, "Options|General");
     general_options(app, ui, lang);
+    let mut animations = app.ui.animations;
+    if ui
+        .checkbox(&mut animations, lang.tr("Animations"))
+        .on_hover_text(lang.tr("Glide the selection outline to the cell you move to instead of jumping there"))
+        .changed()
+    {
+        app.run_or_alert("view.animations", json!({"on": animations}));
+    }
     ui.add_space(6.0);
     let mut formula_bar = app.session.prefs.formula_bar;
     if ui.checkbox(&mut formula_bar, lang.tr("Show formula bar")).changed() {
@@ -113,6 +121,22 @@ fn general_options(app: &mut SheetApp, ui: &mut Ui, lang: Language) {
                 for (value, label) in [("system", "System"), ("light", "Light"), ("dark", "Dark")] {
                     if ui.selectable_label(mode == value, lang.tr(label)).clicked() {
                         app.run_or_alert("view.theme", json!({"mode": value}));
+                    }
+                }
+            })
+            .response
+            .labelled_by(label.id);
+        ui.end_row();
+        let label = ui.label(lang.tr("Interface size"));
+        let current = app.ui.interface_scale;
+        let text = |v: u16| if v == 100 { lang.tr("Auto").to_string() } else { format!("{v}%") };
+        egui::ComboBox::from_id_salt("backstage_interface_size")
+            .width(160.0)
+            .selected_text(text(current))
+            .show_ui(ui, |ui| {
+                for v in [100, 75, 90, 110, 125, 150, 175, 200] {
+                    if ui.selectable_label(v == current, text(v)).clicked() {
+                        app.run_or_alert("view.interfaceScale", json!({"percent":v}));
                     }
                 }
             })

@@ -1,4 +1,4 @@
-//! The selection outline glides to a new selection, and View ▸ Animations turns that off.
+//! The selection outline glides to a new selection, and File ▸ Options ▸ Animations turns that off.
 
 use alt_xlsx_engine::Session;
 use alt_xlsx_engine::core::CellRef;
@@ -118,12 +118,17 @@ fn with_eguis_animations_off_the_outline_is_always_on_its_cells() {
 }
 
 #[test]
-fn the_view_tab_checkbox_turns_the_glide_off_and_on() {
+fn the_options_checkbox_turns_the_glide_off_and_on() {
     let mut h = animated();
     h.state_mut().ui.ribbon_tab = "View".into();
     h.run_steps(2);
+    assert!(h.query_by_label("Animations").is_none());
+    h.state_mut().run("ui.backstage", json!({"page":"options"})).unwrap();
+    h.run_steps(4);
     h.get_by_label("Animations").click();
     h.run_steps(2);
+    h.state_mut().run("ui.backstage", json!({"page":"close"})).unwrap();
+    h.run_steps(4);
     assert!(!h.state().ui.animations, "the checkbox turns the setting off");
     select(&mut h, "E9");
     let e9 = cell_rect(&h, "E9");
@@ -132,8 +137,13 @@ fn the_view_tab_checkbox_turns_the_glide_off_and_on() {
         assert_eq!(outline(&h), e9, "no animations: the outline is on its cells at once");
         assert!(!gliding(&h));
     }
+    assert!(h.query_by_label("Animations").is_none());
+    h.state_mut().run("ui.backstage", json!({"page":"options"})).unwrap();
+    h.run_steps(4);
     h.get_by_label("Animations").click();
     h.run_steps(2);
+    h.state_mut().run("ui.backstage", json!({"page":"close"})).unwrap();
+    h.run_steps(4);
     assert!(h.state().ui.animations, "and on again");
     select(&mut h, "B1");
     steps(&mut h, 2);

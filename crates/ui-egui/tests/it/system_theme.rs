@@ -43,8 +43,8 @@ fn set_mode(h: &mut egui_kittest::Harness<'static, SheetApp>, mode: &str) {
     h.run_steps(2);
 }
 
-fn select_ribbon_theme(h: &mut egui_kittest::Harness<'static, SheetApp>, label: &str) {
-    // The View tab's first combo box is the display theme (the interface language follows it).
+fn select_options_theme(h: &mut egui_kittest::Harness<'static, SheetApp>, label: &str) {
+    // Display theme is the first combo box in General options.
     h.get_all_by_role(egui::accesskit::Role::ComboBox).next().expect("display theme combo").click();
     h.run_steps(2);
     h.get_by_role_and_label(egui::accesskit::Role::Button, label).click();
@@ -104,18 +104,18 @@ fn system_tracks_live_os_changes_with_both_alt_xlsx_palettes_and_light_fallback(
 }
 
 #[test]
-fn ribbon_selects_system_and_fixed_modes_ignore_subsequent_os_changes() {
+fn options_selects_system_and_fixed_modes_ignore_subsequent_os_changes() {
     let mut h = harness(UiState::default());
     system_theme(&mut h, Some(Theme::Dark));
     assert_appearance(&h, false);
-    h.state_mut().run("ui.ribbonTab", json!({"tab": "View"})).unwrap();
+    h.state_mut().run("ui.backstage", json!({"page": "options"})).unwrap();
     h.run_steps(2);
-    select_ribbon_theme(&mut h, "System");
+    select_options_theme(&mut h, "System");
     assert_eq!(preferences(&h)["systemTheme"], true);
     assert_eq!(h.ctx.theme(), Theme::Dark);
     assert_appearance(&h, true);
     for (label, dark, preference) in [("Dark", true, ThemePreference::Dark), ("Light", false, ThemePreference::Light)] {
-        select_ribbon_theme(&mut h, label);
+        select_options_theme(&mut h, label);
         assert_eq!(preferences(&h)["systemTheme"], false);
         assert_eq!(h.ctx.options(|o| o.theme_preference), preference);
         for os in [Some(Theme::Dark), Some(Theme::Light), None] {

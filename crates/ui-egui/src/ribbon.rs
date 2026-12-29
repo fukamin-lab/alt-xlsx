@@ -278,7 +278,7 @@ fn file_menu(app: &mut SheetApp, ui: &mut Ui) {
     }
 }
 
-/// System / Light / Dark, as in the View tab's Display theme box (`view.theme`).
+/// System / Light / Dark, as in the Display theme box in File Options (`view.theme`).
 fn theme_choices(app: &mut SheetApp, ui: &mut Ui) {
     let lang = app.ui.language;
     let mode = app.ui.theme_mode();

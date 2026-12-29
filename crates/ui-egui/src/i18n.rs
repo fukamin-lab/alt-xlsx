@@ -2,7 +2,7 @@
 //! translated. Untranslated labels fall back to English, so coverage can grow incrementally.
 //!
 //! The interface language is a preference ([`crate::UiState::language`]): the desktop app starts in Japanese
-//! when there is no saved language. File Options and the View tab let users switch languages.
+//! when there is no saved language. File Options lets users switch languages.
 //!
 //! CJK fonts stay system-provided: [`crate::theme`] appends available CJK faces to every family so
 //! Japanese, Chinese and Korean labels and workbook text can render without bundling font files.

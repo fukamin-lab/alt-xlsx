@@ -1,6 +1,6 @@
 //! The selection outline glides to a new selection instead of jumping there, like Excel's cell
 //! cursor: press an arrow key or click a cell and the border slides over in about a tenth of a
-//! second; extend the selection and it grows edge by edge. View ▸ Animations turns it off.
+//! second; extend the selection and it grows edge by edge. File ▸ Options ▸ Animations turns it off.
 //!
 //! The behaviour comes from using Excel as a user; the duration and the easing curve are an
 //! estimate ([`GLIDE_SECS`]), not yet measured against Excel.
