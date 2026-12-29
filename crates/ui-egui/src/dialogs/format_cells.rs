@@ -552,7 +552,7 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
         }
         "Font" => {
             use alt_xlsx_engine::model::{Underline, VertAlign};
-            ui.columns(2, |cols| {
+            ui.columns(3, |cols| {
                 let ui = &mut cols[0];
                 let path = "/font/name";
                 let title = ui.label(label!(path, "Font"));
@@ -586,6 +586,7 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                         state.edited.extend(fields.keys().map(|key| format!("/font/{key}")));
                     }
                 }
+                let ui = &mut cols[1];
                 let mut style = (st.font.bold, st.font.italic);
                 if choose(
                     ui,
@@ -602,6 +603,7 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                     check(ui, state, "/font/bold", &mut st.font.bold, lang.tr("Bold"));
                     check(ui, state, "/font/italic", &mut st.font.italic, lang.tr("Italic"));
                 });
+                let ui = &mut cols[2];
                 integer(ui, state, "/font/size", "Size", &mut st.font.size, 6.0..=72.0);
                 egui::ComboBox::from_id_salt("font_sizes").selected_text(lang.tr("Size list")).show_ui(ui, |ui| {
                     for size in [8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0, 18.0, 20.0, 24.0, 28.0, 36.0, 48.0, 72.0] {
@@ -611,7 +613,12 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                         }
                     }
                 });
-                let ui = &mut cols[1];
+            });
+            ui.add_space(10.0);
+            ui.separator();
+            ui.add_space(8.0);
+            ui.columns(2, |cols| {
+                let ui = &mut cols[0];
                 choose(
                     ui,
                     state,
@@ -631,6 +638,7 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                     st.font.color = color;
                     state.edited.insert("/font/color".into());
                 }
+                let ui = &mut cols[1];
                 ui.group(|ui| {
                     ui.strong(lang.tr("Effects"));
                     check(ui, state, "/font/strike", &mut st.font.strike, lang.tr("Strikethrough"));
@@ -642,8 +650,9 @@ fn body(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                         }
                     }
                 });
-                font_sample(ui, &st.font, &workbook_theme);
             });
+            ui.add_space(8.0);
+            font_sample(ui, &st.font, &doc.map(|doc| doc.wb.theme.clone()).unwrap_or_default());
         }
         "Border" => {
             border_tab(ui, state, &doc.map(|doc| doc.wb.theme.clone()).unwrap_or_default());

@@ -53,7 +53,11 @@ fn dialogs_keep_the_same_top_edge_when_dragged_or_reopened() {
         h.state_mut().open_dialog(name, json!({}));
         h.run_steps(6);
         let before = dialog_rect(&h, name);
-        assert_eq!(before.top(), expected_top, "{name} top");
+        if name == "formatCells" {
+            assert!((before.center() - h.ctx.content_rect().center()).length() <= 4.0, "format editor must open centered");
+        } else {
+            assert_eq!(before.top(), expected_top, "{name} top");
+        }
 
         drag_title_bar(&mut h, name, vec2(120.0, 80.0));
         h.run_steps(6);

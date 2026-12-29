@@ -192,8 +192,11 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
     let t = Tokens::get(&ctx);
     let lang = app.ui.language;
     let mut out = Outcome::default();
-    let (nav_bg, nav_text, nav_sel) =
-        if t.dark { (t.accent_soft, t.text, Color32::from_white_alpha(30)) } else { (t.accent, Color32::WHITE, Color32::from_black_alpha(46)) };
+    let (nav_bg, nav_text, nav_sel) = if t.dark {
+        (t.accent_soft, t.text, Color32::from_white_alpha(30))
+    } else {
+        (Color32::from_rgb(15, 39, 61), Color32::WHITE, Color32::from_rgb(27, 81, 100))
+    };
     egui::Panel::left("backstage_nav")
         .exact_size(NAV_W)
         .resizable(false)
@@ -294,12 +297,17 @@ fn nav_item(ui: &mut Ui, icon: Icon, label: &str, selected: bool, text: Color32,
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, selected, label));
     let p = ui.painter();
     if selected {
-        p.rect_filled(rect, 0.0, sel);
-        p.rect_filled(Rect::from_min_size(rect.min, vec2(4.0, rect.height())), 0.0, text);
+        p.rect_filled(rect.shrink2(vec2(8.0, 2.0)), 5.0, sel);
+        p.rect_filled(Rect::from_min_size(rect.min + vec2(8.0, 7.0), vec2(3.0, rect.height() - 14.0)), 2.0, Color32::from_rgb(243, 203, 121));
     } else if resp.hovered() {
-        p.rect_filled(rect, 0.0, sel.gamma_multiply(0.55));
+        p.rect_filled(rect.shrink2(vec2(8.0, 2.0)), 5.0, Color32::from_white_alpha(24));
     }
-    icons::paint(p, Rect::from_center_size(pos2(rect.left() + 30.0, rect.center().y), vec2(17.0, 17.0)), icon, text);
+    icons::paint(
+        p,
+        Rect::from_center_size(pos2(rect.left() + 30.0, rect.center().y), vec2(17.0, 17.0)),
+        icon,
+        if selected { Color32::from_rgb(145, 233, 225) } else { text },
+    );
     p.text(pos2(rect.left() + 50.0, rect.center().y), Align2::LEFT_CENTER, label, theme::ui_font(14.0), text);
     resp
 }
@@ -327,25 +335,31 @@ fn dim(ui: &mut Ui, text: &str) {
 /// A new-workbook tile: a small sheet drawn in code over its name.
 fn tile(ui: &mut Ui, label: &str, sample: Option<usize>) -> egui::Response {
     let t = Tokens::get(ui.ctx());
-    let (rect, resp) = ui.allocate_exact_size(vec2(150.0, 140.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(172.0, 152.0), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     let p = ui.painter();
     let thumb = Rect::from_min_size(rect.min, vec2(rect.width(), 104.0));
     p.rect_filled(thumb, 4.0, t.grid_bg);
     let edge = if resp.hovered() { Stroke::new(2.0, t.accent) } else { Stroke::new(1.0, t.ribbon_border) };
-    let inner = thumb.shrink(10.0);
+    let inner = thumb.shrink(12.0);
+    let ink = match sample {
+        Some(0) => Color32::from_rgb(18, 140, 139),
+        Some(1) => Color32::from_rgb(45, 93, 140),
+        Some(_) => Color32::from_rgb(187, 134, 49),
+        None => t.accent,
+    };
     let (rows, cols) = (7, 4);
     let (rh, cw) = (inner.height() / rows as f32, inner.width() / cols as f32);
     if let Some(i) = sample {
         // A header band and a few "values" so each sample reads differently from a blank book.
-        p.rect_filled(Rect::from_min_size(inner.min, vec2(inner.width(), rh)), 0.0, t.accent_soft);
+        p.rect_filled(Rect::from_min_size(inner.min, vec2(inner.width(), rh)), 1.0, ink);
         for r in 1..rows {
             let len = ((r * (i + 2) * 7 + i * 3) % 10) as f32 / 10.0;
             let bar = Rect::from_min_size(
                 pos2(inner.left() + cw + 3.0, inner.top() + r as f32 * rh + 3.0),
                 vec2((cw * 3.0 - 6.0) * (0.25 + 0.75 * len), rh - 6.0),
             );
-            p.rect_filled(bar, 1.0, t.accent.gamma_multiply(0.75));
+            p.rect_filled(bar, 1.5, ink.gamma_multiply(0.80));
         }
     }
     for r in 0..=rows {
@@ -357,7 +371,7 @@ fn tile(ui: &mut Ui, label: &str, sample: Option<usize>) -> egui::Response {
         p.line_segment([pos2(x, inner.top()), pos2(x, inner.bottom())], Stroke::new(1.0, t.gridline));
     }
     p.rect_stroke(thumb, 4.0, edge, StrokeKind::Inside);
-    let galley = p.layout(label.to_string(), theme::ui_font(12.5), t.text, rect.width());
+    let galley = p.layout(label.to_string(), theme::ui_bold(13.0), t.text, rect.width());
     p.galley(pos2(rect.left(), thumb.bottom() + 6.0), galley, t.text);
     resp
 }

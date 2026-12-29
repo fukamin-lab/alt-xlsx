@@ -262,11 +262,17 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
         .collapsible(false)
         .resizable(false)
         .default_width(width)
-        // Center horizontally and keep the title bar independent of the dialog's height.
+        // Keep range pickers clear of the sheet while centering the format editor.
         .pivot(egui::Align2::CENTER_TOP)
         .fixed_pos(egui::pos2(screen.center().x, screen.top() + 20.0))
         .open(&mut win_open);
     let window = match d.name.as_str() {
+        // Anchor from the top so the first layout pass cannot shift click targets.
+        "formatCells" => {
+            let body = (screen.height() - 160.0).clamp(48.0, 360.0);
+            let top = (screen.center().y - (body + 130.0) * 0.5).max(screen.top() + 8.0);
+            window.fixed_pos(egui::pos2(screen.center().x, top))
+        }
         "insertPicture" => window.default_height(240.0),
         "advancedFilter" => window.default_height(0.0),
         _ => window,
