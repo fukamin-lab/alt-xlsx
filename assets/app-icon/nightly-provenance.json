@@ -1,0 +1,62 @@
+{
+  "title": "Alt-Xlsx nightly deep-background icons",
+  "upstream_artwork_author": "@skylartaylor",
+  "license": "MIT OR Apache-2.0",
+  "inputs": [
+    {
+      "path": "assets/app-icon/alt-xlsx-nightly.svg",
+      "sha256": "d9804f523c89cecab2d8ae4ac463045f13fa2ad1c9b22298038c64d490dceb9c",
+      "purpose": "vector master for every frame"
+    },
+    {
+      "path": "assets/app-icon/alt-xlsx.svg",
+      "sha256": "9737ab056baa9c5488384c130b48180459b56b679bd3c51bdbf7b36136b33e0b",
+      "purpose": "stable artwork this is derived from"
+    }
+  ],
+  "method": {
+    "kind": "vector render of the Alt-Xlsx table icon with a deeper green field",
+    "stable_field": [
+      "#259D65",
+      "#116344"
+    ],
+    "nightly_field": [
+      "#176851",
+      "#0B4237"
+    ],
+    "unchanged": "table colours, every path, stroke width and the 824/1024 Mac padding",
+    "sizes": "each frame rendered at its own size, never upscaled",
+    "renderer": "sharp 0.35.5 / librsvg 2.63.2",
+    "generator": "packaging/nightly-icons.py"
+  },
+  "outputs": {
+    "alt-xlsx-nightly.png": "db00b3b444b2d05b2612b055829f7be79267f76e62f9f968001e18a3fd0dd37a",
+    "alt-xlsx-nightly-1024.png": "5e61bd7b64aebfaf8cc8a2c3db550c15993e83595eb74e5b2d353bf5046d8a0f",
+    "alt-xlsx-nightly.ico": "6d5dd1a96f05f846a5d98991e745c5944cc7b35f9c9f8762d6f7de45218f1a33",
+    "alt-xlsx-nightly.icns": "86a1eb7697081fb4fd4f671be8d0f00499867c231d9741c393f1d59a9fd1f0b9"
+  },
+  "ico_frame_sizes": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    128,
+    256
+  ],
+  "icns_png_slots": {
+    "icp4": 16,
+    "icp5": 32,
+    "ic11": 32,
+    "icp6": 64,
+    "ic12": 64,
+    "ic07": 128,
+    "ic08": 256,
+    "ic13": 256,
+    "ic09": 512,
+    "ic14": 512,
+    "ic10": 1024
+  }
+}

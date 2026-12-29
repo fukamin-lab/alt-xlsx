@@ -1,0 +1,20 @@
+name: Dispatch release-ref nightly
+
+# Keep the original event visible while the dispatch job is disabled in this build.
+on:
+  workflow_run:
+    workflows: [Alt-Xlsx unsigned nightly]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    if: >-
+      false &&
+      github.repository == 'storytold/gridcraft' &&
+      github.event_name == 'workflow_run'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Nightly dispatch is disabled in this build."

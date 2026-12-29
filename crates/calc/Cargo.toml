@@ -1,0 +1,17 @@
+[package]
+name = "alt-xlsx-calc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Alt-Xlsx calculation engine: dependency graph, recalculation, evaluator, dynamic arrays"
+
+[lints]
+workspace = true
+
+[dependencies]
+alt-xlsx-core = { workspace = true }
+alt-xlsx-formula = { workspace = true }
+alt-xlsx-functions = { workspace = true }
+alt-xlsx-numfmt = { workspace = true }
+alt-xlsx-model = { workspace = true }
+log = { workspace = true }

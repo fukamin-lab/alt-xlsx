@@ -1,0 +1,24 @@
+[package]
+name = "alt-xlsx-model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Alt-Xlsx document model: workbooks, sheets, cells, styles, tables, charts"
+
+[lints]
+workspace = true
+
+[features]
+# Counts work for other crates' growth tests (a dev-dependency feature; never enabled in a
+# shipped build).
+test-support = []
+
+[dependencies]
+alt-xlsx-core = { workspace = true }
+sha1 = { workspace = true }
+sha2 = { workspace = true }
+alt-xlsx-formula = { workspace = true }
+alt-xlsx-math = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

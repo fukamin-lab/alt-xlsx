@@ -1,0 +1,12 @@
+[package]
+name = "alt-xlsx-numfmt"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Alt-Xlsx number formats: Excel format codes, General display, TEXT()"
+
+[lints]
+workspace = true
+
+[dependencies]
+alt-xlsx-core = { workspace = true }

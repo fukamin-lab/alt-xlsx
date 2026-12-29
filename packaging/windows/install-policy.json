@@ -1,0 +1,150 @@
+{
+  "id": "alt-xlsx",
+  "name": "Alt-Xlsx",
+  "upgradeCode": "4A39FB50-D19F-4856-AC71-BD9F96751CCA",
+  "sources": [
+    "alt-xlsx.wxs"
+  ],
+  "icon": "assets/app-icon/alt-xlsx.ico",
+  "localization": [],
+  "extensions": [],
+  "payloads": [
+    "alt-xlsx-cli.exe",
+    "alt-xlsx.exe"
+  ],
+  "registry": [
+    [
+      "-1",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\alt-xlsx.exe",
+      "",
+      "[#AltXlsxExe]"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\AltXlsx.Workbook",
+      "",
+      "Alt-Xlsx Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\AltXlsx.Workbook\\DefaultIcon",
+      "",
+      "\"[#AltXlsxExe]\",0"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\AltXlsx.Workbook\\shell\\open\\command",
+      "",
+      "\"[#AltXlsxExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\AltXlsx.TextData",
+      "",
+      "Alt-Xlsx Text Data"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\AltXlsx.TextData\\DefaultIcon",
+      "",
+      "\"[#AltXlsxExe]\",0"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\AltXlsx.TextData\\shell\\open\\command",
+      "",
+      "\"[#AltXlsxExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.xlsx\\OpenWithProgids",
+      "AltXlsx.Workbook",
+      "AltXlsx.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.xlsm\\OpenWithProgids",
+      "AltXlsx.Workbook",
+      "AltXlsx.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.xlsb\\OpenWithProgids",
+      "AltXlsx.Workbook",
+      "AltXlsx.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.ods\\OpenWithProgids",
+      "AltXlsx.Workbook",
+      "AltXlsx.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.csv\\OpenWithProgids",
+      "AltXlsx.TextData",
+      "AltXlsx.TextData"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.tsv\\OpenWithProgids",
+      "AltXlsx.TextData",
+      "AltXlsx.TextData"
+    ],
+    [
+      "-1",
+      "Software\\Alt-Xlsx\\Capabilities",
+      "ApplicationName",
+      "Alt-Xlsx"
+    ],
+    [
+      "-1",
+      "Software\\Alt-Xlsx\\Capabilities",
+      "ApplicationDescription",
+      "Open-source spreadsheet for .xlsx, CSV and TSV files"
+    ],
+    [
+      "-1",
+      "Software\\Alt-Xlsx\\Capabilities\\FileAssociations",
+      ".xlsx",
+      "AltXlsx.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Alt-Xlsx\\Capabilities\\FileAssociations",
+      ".xlsm",
+      "AltXlsx.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Alt-Xlsx\\Capabilities\\FileAssociations",
+      ".csv",
+      "AltXlsx.TextData"
+    ],
+    [
+      "-1",
+      "Software\\Alt-Xlsx\\Capabilities\\FileAssociations",
+      ".tsv",
+      "AltXlsx.TextData"
+    ],
+    [
+      "-1",
+      "Software\\RegisteredApplications",
+      "Alt-Xlsx",
+      "Software\\Alt-Xlsx\\Capabilities"
+    ],
+    [
+      "-1",
+      "Software\\Alt-Xlsx\\Installer",
+      "DesktopShortcut",
+      "[DESKTOPSHORTCUT]"
+    ],
+    [
+      "-1",
+      "Software\\Alt-Xlsx\\Installer",
+      "DesktopShortcutComponent",
+      "#1"
+    ]
+  ],
+  "mode": "dualScope"
+}
