@@ -505,6 +505,13 @@ impl Dialog {
                 vec![Password { key: "password", label: "Password:" }],
                 json!({"on": false}),
             ),
+            "setOpenPassword" => Dialog::form(
+                "setOpenPassword",
+                "Encrypt with Password",
+                "file.setOpenPassword",
+                vec![Password { key: "password", label: "Password:" }, Password { key: "confirmPassword", label: "Confirm password:" }],
+                json!({}),
+            ),
             "openPassword" => {
                 // The file rides along in the values (`path` on the desktop, `name` and `base64`
                 // on the web) and goes back to `file.open` with the password.

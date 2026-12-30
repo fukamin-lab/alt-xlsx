@@ -9140,3 +9140,17 @@ fn a_refused_cut_paste_leaves_the_cut_to_paste_plainly() {
     s.execute("edit.paste", json!({})).unwrap();
     assert_eq!((v(&s, "E1"), v(&s, "C3"), v(&s, "D3")), (Value::Empty, Value::Number(1.0), Value::Number(2.0)));
 }
+
+#[test]
+fn new_open_password_requires_confirmation_and_survives_save() {
+    let mut s = s();
+    let pw = format!("test-{}", unique_nonce());
+    assert!(s.execute("file.setOpenPassword", json!({"password":pw,"confirmPassword":"wrong"})).is_err());
+    assert!(s.doc().unwrap().open_password.is_none());
+    s.execute("file.setOpenPassword", json!({"password":pw,"confirmPassword":pw})).unwrap();
+    assert!(s.doc().unwrap().is_dirty());
+    assert!(!serde_json::to_string(&s.journal).unwrap().contains(&pw));
+    let out = s.execute("file.saveBytes", json!({"format":"xlsx"})).unwrap();
+    assert!(s.execute("file.open", json!({"name":"check.xlsx","base64":out["base64"]})).is_err());
+    s.execute("file.open", json!({"name":"check.xlsx","base64":out["base64"],"password":pw})).unwrap();
+}

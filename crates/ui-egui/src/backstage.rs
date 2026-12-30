@@ -679,6 +679,11 @@ fn info(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage) {
         });
     });
     ui.add_space(22.0);
+    if ui.button(lang.tr("Encrypt with Password")).clicked() {
+        app.open_dialog("setOpenPassword", json!({}));
+    }
+    dim(ui, lang.tr("Save as .xlsx to apply the opening password."));
+    ui.add_space(18.0);
     section(ui, lang, "Properties");
     egui::Grid::new("backstage_props").num_columns(2).spacing(vec2(18.0, 8.0)).show(ui, |ui| {
         ui.label(RichText::new(lang.tr("Location")).color(t.text_dim));

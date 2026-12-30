@@ -235,6 +235,7 @@ pub struct DocState {
     /// Save never writes over it, so the reservation holds; Save As to another file still works.
     pub read_only_source: Option<String>,
     open_password: Option<OpenPassword>,
+    password_changed: bool,
     /// Whether the scripts stored in this workbook may run (`automate.runScript`). A workbook
     /// that arrives already carrying scripts (opened from a file) starts untrusted until the
     /// user trusts it in this session (`automate.trustScripts`); one with no scripts starts
@@ -395,6 +396,7 @@ impl DocState {
             content_kind: None,
             read_only_source: None,
             open_password: None,
+            password_changed: false,
             scripts_trusted,
             trust,
             touched: None,
@@ -404,7 +406,7 @@ impl DocState {
         }
     }
     pub fn is_dirty(&self) -> bool {
-        !Arc::ptr_eq(&self.wb, &self.saved)
+        self.password_changed || !Arc::ptr_eq(&self.wb, &self.saved)
     }
     pub fn sheet_index(&self) -> usize {
         self.wb.active_sheet()

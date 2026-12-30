@@ -12,6 +12,7 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![
         cmd!(noundo "file.new", "New Workbook", ["File"], Some("Cmd+N"), "{sample?: \"budget\"|\"sales\"|\"grades\"}", always, new_workbook),
         cmd!(noundo "file.open", "Open…", ["File"], Some("Cmd+O"), "{path} | {name, base64}, plus {password} for a password-protected workbook, {modifyPassword} for one with a password to modify (or {readOnly: true} to open it without; Save then asks for a new file), and {csvAsText?: bool} to keep every csv/tsv/txt field as text, with no number or date conversion (xlsx, xlsm, xls import, xlsb and ods data import, csv, tsv, txt, json)", always, open),
+        cmd!(noundo "file.setOpenPassword", "Encrypt with Password", ["File", "Info"], None, "{password, confirmPassword} Set the opening password for the next .xlsx save", has_doc, set_open_password),
         cmd!(noundo "file.save", "Save", ["File"], Some("Cmd+S"), "{path?} (xlsx by default; .csv/.tsv/.json/.html/.pdf by extension) → {path, bytes, warnings?: what the format could not keep}", has_doc, |s, p| losses::reported(s, "file.save", p, save)),
         cmd!(noundo "file.saveAs", "Save As…", ["File"], Some("Cmd+Shift+S"), "{path} (.xlsx, .csv, .tsv, .json, .html, or .pdf: a PDF of the active sheet) → {path, bytes, warnings?: what the format could not keep}", has_doc, |s, p| losses::reported(s, "file.saveAs", p, save_as)),
         cmd!(query "file.saveBytes", "Encode Workbook", [], None, "{format?: xlsx|csv|tsv|json|html} → {base64, warnings?: what the format could not keep}", has_doc, |s, p| losses::reported_bytes(s, p, save_bytes)),
@@ -140,6 +141,20 @@ fn same_file(a: &str, b: &str) -> bool {
     }
 }
 
+fn set_open_password(s: &mut Session, p: &Json) -> Result<Json> {
+    let password = str_param(p, "password").unwrap_or_default();
+    if password.is_empty() || password.encode_utf16().count() > 255 || password.contains('\0') {
+        return Err(bad("file.setOpenPassword", "Enter a password of 1 to 255 characters."));
+    }
+    if Some(password) != str_param(p, "confirmPassword") {
+        return Err(bad("file.setOpenPassword", "Passwords do not match."));
+    }
+    let d = s.doc_mut()?;
+    d.open_password = Some(crate::OpenPassword::new(password));
+    d.password_changed = true;
+    ok()
+}
+
 fn save(s: &mut Session, p: &Json) -> Result<Json> {
     let path = match str_param(p, "path").map(str::to_string).or_else(|| s.active().and_then(|d| d.path.clone())) {
         Some(p) => p,
@@ -184,6 +199,7 @@ fn save(s: &mut Session, p: &Json) -> Result<Json> {
             std::sync::Arc::make_mut(&mut d.wb).source_path = file;
         }
         d.saved = d.wb.clone();
+        d.password_changed = false;
         d.path = Some(path.clone());
     }
     if distinct_notice {

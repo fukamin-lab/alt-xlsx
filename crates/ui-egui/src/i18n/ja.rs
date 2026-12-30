@@ -487,6 +487,11 @@ pub(super) const CORE: &[(&str, &str)] = &[
     ("Not saved yet", "まだ保存されていません"),
     ("Location", "場所"),
     ("Sheets", "シート"),
+    ("Encrypt with Password", "パスワードを設定して暗号化"),
+    ("Confirm password:", "パスワードの確認:"),
+    ("Save as .xlsx to apply the opening password.", "設定後、.xlsx 形式で保存すると、次回開くときにパスワードが必要になります。"),
+    ("Passwords do not match.", "パスワードが一致しません。"),
+    ("Enter a password of 1 to 255 characters.", "パスワードは1～255文字で入力してください。"),
     ("Protect Workbook", "ブックの保護"),
     (
         "Sheet structure is locked: sheets can't be added, moved, renamed or deleted.",
