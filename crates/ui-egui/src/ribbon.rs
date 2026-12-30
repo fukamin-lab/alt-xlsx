@@ -121,9 +121,20 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
         .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin::symmetric(8, 0)))
         .show(ui, |ui| {
             soft_band(ui, ui.max_rect().expand2(vec2(8., 0.)), false);
-            tab_strip(app, ui);
+            let mut tabs = ui.max_rect();
+            if app.chrome.title_bar {
+                let mut actions = ui
+                    .new_child(egui::UiBuilder::new().id_salt("tab_actions").max_rect(tabs).layout(egui::Layout::right_to_left(egui::Align::Center)));
+                title_bar::tab_actions(app, &mut actions);
+                tabs.max.x = (actions.min_rect().left() - 8.).max(tabs.min.x);
+            }
+            ui.scope_builder(egui::UiBuilder::new().max_rect(tabs), |ui| {
+                ui.set_clip_rect(ui.clip_rect().intersect(tabs));
+                tab_strip(app, ui);
+            });
         });
     if app.ui.ribbon_collapsed {
+        title_bar::below_and_editor(app, ui);
         return;
     }
     egui::Panel::top("ribbon")
@@ -156,16 +167,22 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                 {
                     area = area.horizontal_scroll_offset(x);
                 }
+                // Measure each expanded tab in its actual language. Retain that width while
+                // compact so a resize can restore labels without oscillating at the boundary.
+                let width_key =
+                    egui::Id::unique(("expanded_ribbon", tab.as_str(), app.ui.language.tr("Share"), ui.ctx().pixels_per_point().to_bits()));
+                let measured = ui.ctx().data(|d| d.get_temp::<f32>(width_key));
+                let expanded = measured.is_none_or(|width| width <= inner.width() + 0.5);
                 let scroll = area.show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing = vec2(2.0, 2.0);
+                        ui.spacing_mut().item_spacing = vec2(if expanded { 4.0 } else { 2.0 }, 2.0);
                         match app.ui.ribbon_tab.as_str() {
-                            "Home" => home(app, ui),
+                            "Home" => home(app, ui, expanded),
                             "Insert" => insert(app, ui),
                             "Draw" => draw(app, ui),
                             "Page Layout" => page_layout(app, ui),
                             "Formulas" => formulas(app, ui),
-                            "Data" => data(app, ui),
+                            "Data" => data(app, ui, expanded),
                             "Review" => review(app, ui),
                             "View" => view(app, ui),
                             "Automate" => automate(app, ui),
@@ -173,13 +190,20 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                             "Chart Design" => chart_design(app, ui),
                             "PivotTable" => pivot_table(app, ui),
                             crate::paper_view::TAB => crate::paper_view::ribbon_tab(app, ui),
-                            _ => home(app, ui),
+                            _ => home(app, ui, expanded),
                         }
                     });
                 });
+                if expanded {
+                    ui.ctx().data_mut(|d| d.insert_temp(width_key, scroll.content_size.x));
+                    if scroll.content_size.x > inner.width() + 0.5 {
+                        ui.ctx().request_discard("compact ribbon");
+                    }
+                }
                 scroll_arrows(ui, &t, tab.as_str(), scroll);
             });
         });
+    title_bar::below_and_editor(app, ui);
 }
 
 /// How much of the active tab's groups the ribbon card shows, recorded each frame for the scroll

@@ -25,7 +25,7 @@ const ACCOUNTING_SYMBOLS: &[(&str, &str)] = &[
 ];
 
 /// Draws the Home tab: clipboard/paste menu, font, alignment, number, style, cell and editing commands with keytips.
-pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
+pub(super) fn home(app: &mut SheetApp, ui: &mut Ui, wide: bool) {
     let mut groups = RibbonGroups::new(ui);
     let t = Tokens::get(ui.ctx());
     let st = active_style(app);
@@ -404,9 +404,11 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     anchor_keytip(app, ui, &cs, &["home.newCellStyle"]);
     egui::Popup::menu(&cs).show(|ui| cell_style_gallery(app, ui));
     groups.next(ui, "Styles");
-    // Cells
-    ui.vertical(|ui| {
-        let ins = small_button(ui, Icon::Insert, "Insert", "Insert", true);
+    // Expand the three Cells commands only when the complete ribbon has room.
+    let layout = if wide { egui::Layout::left_to_right(egui::Align::Center) } else { egui::Layout::top_down(egui::Align::Min) };
+    let cell_button = if wide { big_button } else { small_button };
+    ui.with_layout(layout, |ui| {
+        let ins = cell_button(ui, Icon::Insert, "Insert", "Insert", true);
         for sequence in keytip_table::group_extension(
             app.keytips.prefix().unwrap_or_default(),
             &["dialog:insertCells", "home.insertRows", "home.insertColumns", "home.insertSheet"],
@@ -425,7 +427,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                 ],
             );
         });
-        let del = small_button(ui, Icon::Delete, "Delete", "Delete", true);
+        let del = cell_button(ui, Icon::Delete, "Delete", "Delete", true);
         for sequence in keytip_table::group_extension(
             app.keytips.prefix().unwrap_or_default(),
             &["dialog:deleteCells", "home.deleteRows", "home.deleteColumns", "home.deleteSheet"],
@@ -444,7 +446,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                 ],
             );
         });
-        let fmt = small_button(ui, Icon::Format, "Format", "Format", true);
+        let fmt = cell_button(ui, Icon::Format, "Format", "Format", true);
         for sequence in keytip_table::group_extension(
             app.keytips.prefix().unwrap_or_default(),
             &[
@@ -505,13 +507,13 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     groups.next(ui, "Cells");
     // Editing
     ui.vertical(|ui| {
-        let (s, sa) = small_split_button(ui, Icon::Sum, "", "AutoSum");
+        let (s, sa) = small_split_button(ui, Icon::Sum, if wide { "AutoSum" } else { "" }, "AutoSum");
         control_keytip(app, ui, &sa, "formulas.autoSum");
         if s.clicked() {
             act(app, "formulas.autoSum", json!({}));
         }
         egui::Popup::menu(&sa).show(|ui| crate::function_library::auto_sum_menu(app, ui));
-        let fill = small_button(ui, Icon::FillDown, "", "Fill", true);
+        let fill = small_button(ui, Icon::FillDown, if wide { "Fill" } else { "" }, "Fill", true);
         for sequence in keytip_table::group_extension(
             app.keytips.prefix().unwrap_or_default(),
             &["edit.fillDown", "edit.fillRight", "edit.fillUp", "edit.fillLeft", "dialog:series", "edit.flashFill"],
@@ -532,7 +534,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                 ],
             );
         });
-        let clear = small_button(ui, Icon::Eraser, "", "Clear", true);
+        let clear = small_button(ui, Icon::Eraser, if wide { "Clear" } else { "" }, "Clear", true);
         for sequence in keytip_table::group_extension(
             app.keytips.prefix().unwrap_or_default(),
             &["edit.clearAll", "edit.clearFormats", "edit.clearContents", "edit.clearComments", "edit.clearHyperlinks"],

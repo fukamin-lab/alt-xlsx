@@ -416,7 +416,12 @@ pub fn status_bar(app: &mut SheetApp, ui: &mut Ui) {
             let text = |ui: &mut Ui, rich: egui::RichText| {
                 ui.add(egui::Label::new(rich).selectable(false));
             };
+            let bar = ui.max_rect();
             ui.horizontal_centered(|ui| {
+                let mut left_clip = ui.clip_rect();
+                left_clip.max.x = left_clip.max.x.min(bar.right() - 416.);
+                let full_clip = ui.clip_rect();
+                ui.set_clip_rect(left_clip);
                 let mode = match app.session.mode {
                     alt_xlsx_engine::Mode::Ready => "Ready",
                     alt_xlsx_engine::Mode::Enter => "Enter",
@@ -473,7 +478,12 @@ pub fn status_bar(app: &mut SheetApp, ui: &mut Ui) {
                         );
                     }
                 }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.set_clip_rect(full_clip);
+                let mut right = bar;
+                right.min.x = ui.next_widget_position().x.min(bar.right() - 416.);
+                ui.scope_builder(egui::UiBuilder::new().max_rect(right).layout(egui::Layout::right_to_left(egui::Align::Center)), |ui| {
+                    ui.spacing_mut().item_spacing.x = 3.;
+                    ui.spacing_mut().slider_width = 110.;
                     // Zoom percentage and slider.
                     let zoom = app.session.active().and_then(|d| d.wb.active().map(|s| s.zoom)).unwrap_or(100);
                     let zl = ui.add(
@@ -505,19 +515,40 @@ pub fn status_bar(app: &mut SheetApp, ui: &mut Ui) {
                         (Icon::PageLayout, "Page Layout", "pageLayout", "view.pageLayout"),
                         (Icon::Normal, "Normal", "normal", "view.normal"),
                     ] {
-                        let (r, resp) = ui.allocate_exact_size(vec2(26.0, 20.0), Sense::click());
+                        let (r, resp) = ui.allocate_exact_size(vec2(32.0, 22.0), Sense::click());
                         let cur = app.session.active().and_then(|d| d.wb.active().map(|s| s.view.as_str())).unwrap_or("normal");
                         if cur == mode {
                             ui.painter().rect_filled(r, 3.0, t.pressed);
                         } else if resp.hovered() {
                             ui.painter().rect_filled(r, 3.0, t.hover);
                         }
-                        icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(14.0, 14.0)), icon, t.text_dim);
-                        if resp.on_hover_text(tip).clicked() {
+                        icons::paint(
+                            ui.painter(),
+                            Rect::from_center_size(r.center(), vec2(17.0, 17.0)),
+                            icon,
+                            if cur == mode { t.accent } else { t.text },
+                        );
+                        let label = app.ui.language.tr(tip);
+                        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, cur == mode, label));
+                        if resp.on_hover_text(label).clicked() {
                             app.run_or_alert(cmd, json!({}));
                         }
                     }
                     ui.add_space(16.0);
+                    let lang = app.ui.language;
+                    ui.menu_button(lang.tr("Display Settings"), |ui| {
+                        let (grid, heads) =
+                            app.session.active().and_then(|d| d.wb.active()).map(|s| (s.show_gridlines, s.show_headings)).unwrap_or((true, true));
+                        for (label, cmd, mut on) in [
+                            ("Gridlines", "view.gridlines", grid),
+                            ("Headings", "view.headings", heads),
+                            ("Formula Bar", "view.formulaBar", app.session.prefs.formula_bar),
+                        ] {
+                            if ui.checkbox(&mut on, lang.tr(label)).changed() {
+                                app.run_or_alert(cmd, json!({"on":on}));
+                            }
+                        }
+                    });
                     // The layout runs right to left, so the last statistic is drawn first.
                     // Clicking a statistic copies its value (without the label) to the clipboard.
                     // Only the rightmost statistics that fit are drawn: on a narrow window the rest

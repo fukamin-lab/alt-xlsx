@@ -134,6 +134,11 @@ pub struct UiState {
     /// change. A preference like the rest of this struct — it stays on across restarts (#1901).
     pub autosave: bool,
     pub quick_access: Vec<String>,
+    pub quick_access_below: bool,
+    #[serde(skip)]
+    pub quick_access_editor: bool,
+    #[serde(skip)]
+    pub quick_access_filter: String,
     pub recent: Vec<String>,
     /// One-shot keytip request for a ribbon control: set when a keytip action resolves to
     /// [`keytips::Action::Control`], consumed (and cleared) by the control's render site.
@@ -186,6 +191,9 @@ impl Default for UiState {
             highlight_active_row: false,
             autosave: false,
             quick_access: ribbon::default_quick_access(),
+            quick_access_below: false,
+            quick_access_editor: false,
+            quick_access_filter: String::new(),
             recent: vec![],
             keytip_invoke: None,
             keytip_invoke_next: None,

@@ -80,13 +80,16 @@ fn unified_title_bar_customizes_and_restores_quick_access() {
     let customize = "Quick access settings";
     h.get_by_label(customize).click();
     h.run_steps(4);
-    h.get_by_label("New Workbook").click();
+    h.get_by_role_and_label(egui::Role::CheckBox, "New Workbook").click();
     h.run_steps(4);
-    h.get_by_label("Move Up: New Workbook").click();
-    h.run_steps(4);
+
     h.get_by_role_and_label(egui::Role::CheckBox, "Home").click();
     h.run_steps(4);
 
+    h.get_by_role_and_label(egui::Role::Button, "More commands").click();
+    h.run_steps(4);
+    h.get_by_label("Move Up: New Workbook").click();
+    h.run_steps(4);
     let edited = &h.state().ui;
     let restarted: alt_xlsx_ui_egui::UiState = serde_json::from_value(serde_json::to_value(edited).unwrap()).unwrap();
     let restarted = restarted.at_startup();
@@ -113,4 +116,40 @@ fn empty_title_bar_space_requests_os_drag_at_minimum_width() {
     h.run_steps(1);
     assert!(h.output().viewport_output[&egui::ViewportId::ROOT].commands.contains(&egui::ViewportCommand::StartDrag));
     h.drop_at(to);
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn quick_access_moves_below_the_card_and_back() {
+    let mut h = harness(Chrome::default());
+    h.state_mut().window_controls = true;
+    h.run_steps(4);
+    for (label, below) in [("Show Below the Ribbon", true), ("Show Above the Ribbon", false)] {
+        h.get_by_label("Quick access settings").click();
+        h.run_steps(4);
+        h.get_by_label(label).click();
+        h.run_steps(4);
+        assert_eq!(h.state().ui.quick_access_below, below);
+        assert_eq!(h.get_by_label("Quick access settings").rect().center().y > h.get_by_label("Paste").rect().center().y, below);
+        let saved: alt_xlsx_ui_egui::UiState = serde_json::from_value(serde_json::to_value(&h.state().ui).unwrap()).unwrap();
+        assert_eq!(saved.at_startup().quick_access_below, below);
+    }
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn frame_sends_native_resize_instead_of_dragging_title() {
+    let mut h = harness(Chrome::default());
+    h.state_mut().window_controls = true;
+    h.run_steps(4);
+    let p = egui::pos2(1196., 4.);
+    h.hover_at(p);
+    h.run_steps(2);
+    assert_eq!(h.output().platform_output.cursor_icon, egui::CursorIcon::ResizeNeSw);
+    h.drag_at(p);
+    h.run_steps(1);
+    let commands = &h.output().viewport_output[&egui::ViewportId::ROOT].commands;
+    assert!(commands.contains(&egui::ViewportCommand::BeginResize(egui::ResizeDirection::NorthEast)));
+    assert!(!commands.contains(&egui::ViewportCommand::StartDrag));
+    h.drop_at(p);
 }

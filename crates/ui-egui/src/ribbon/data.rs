@@ -1,7 +1,7 @@
 use super::controls::{RibbonGroups, act, control_keytip, keytip, menu_items, popup_command};
 use super::{Icon, SheetApp, Ui, big_button, big_split_button, json, keytip_table, small_button};
 
-pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
+pub(super) fn data(app: &mut SheetApp, ui: &mut Ui, wide: bool) {
     let mut groups = RibbonGroups::new(ui);
     // The button opens a text or CSV file; its menu can also import the text on the clipboard.
     let (gd, gd_menu) = big_split_button(ui, Icon::Folder, "Get Data\n(Text/CSV)", "Import a text or CSV file");
@@ -28,13 +28,13 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
     groups.next(ui, "Get & Transform Data");
     ui.vertical(|ui| {
         let gap = super::controls::begin_two_rows(ui, 23.0);
-        let __k = small_button(ui, Icon::SortAsc, "", "Sort A to Z", false);
+        let __k = small_button(ui, Icon::SortAsc, if wide { "Sort A to Z" } else { "" }, "Sort A to Z", false);
         control_keytip(app, ui, &__k, "data.sortAscending");
         if __k.clicked() {
             act(app, "data.sortAscending", json!({}));
         }
         ui.add_space(gap);
-        let __k = small_button(ui, Icon::SortDesc, "", "Sort Z to A", false);
+        let __k = small_button(ui, Icon::SortDesc, if wide { "Sort Z to A" } else { "" }, "Sort Z to A", false);
         control_keytip(app, ui, &__k, "data.sortDescending");
         if __k.clicked() {
             act(app, "data.sortDescending", json!({}));

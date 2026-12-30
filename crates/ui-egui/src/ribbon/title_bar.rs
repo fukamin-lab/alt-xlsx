@@ -30,7 +30,7 @@ pub(super) const TITLE_BAR_H: f32 = if MAC { MAC_TITLE_BAR } else { 38.0 };
 /// The tallest title-bar controls, smaller on macOS to keep a margin in the shorter bar.
 pub(super) const TITLE_CONTROL_H: f32 = if MAC { 22.0 } else { 26.0 };
 
-/// Draws the title bar: drag/maximize, AutoSave toggle, Home/Save/Undo/Redo/More, search, share, comments and theme controls, with a truncated title beside Quick Access.
+/// Draws the title bar: drag/maximize, AutoSave toggle, Quick Access, search and theme controls, with a truncated title beside Quick Access.
 pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let ch = TITLE_CONTROL_H;
@@ -38,7 +38,12 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
         let rect = ui.max_rect();
         super::liquid_metal(ui, rect, false);
         // Dragging the empty title area moves the window.
-        let bg = ui.interact(rect, ui.scope_id().with("drag_title"), Sense::click_and_drag());
+        let drag_rect = if app.window_controls && !ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false)) {
+            egui::Rect::from_min_max(rect.min + vec2(RESIZE_BAND, RESIZE_BAND), rect.max - vec2(RESIZE_BAND, 0.0))
+        } else {
+            rect
+        };
+        let bg = ui.interact(drag_rect, ui.scope_id().with("drag_title"), Sense::click_and_drag());
         if bg.drag_started() {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
         }
@@ -61,80 +66,29 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
             }
             ui.add_space(6.0);
             let unified = cfg!(target_os = "windows") && app.window_controls;
-            if unified {
+            if !app.ui.quick_access_below {
                 quick_access(app, ui, &t, rect.right());
-            } else {
-                let __k = icon_button(ui, Icon::Home, t.text_dim, "Home", vec2(26.0, ch));
-                control_keytip(app, ui, &__k, "start");
-                if __k.clicked() {
-                    app.open_dialog("start", json!({}));
-                }
-                if icon_button(ui, Icon::Save, t.text_dim, "Save", vec2(26.0, ch)).clicked()
-                    // File operations must include the cell the user is still editing (as the File > Save menu item already does).
-                    && app.commit_edit(0, 0, false, false)
-                {
-                    app.run_or_alert("file.save", json!({}));
-                }
-                // The commands' own availability: there must be a step, and no undo group may be open on
-                // the document (an action that spans several calls is still running).
-                let can_undo = alt_xlsx_engine::cmd::can_undo(&app.session).is_ok();
-                let can_redo = alt_xlsx_engine::cmd::can_redo(&app.session).is_ok();
-                // Named and marked enabled or not for assistive technology (and the UI tests).
-                let undo = icon_button(ui, Icon::Undo, if can_undo { t.text_dim } else { t.text_disabled }, "Undo", vec2(26.0, ch));
-                undo.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, can_undo, "Undo"));
-                if undo.clicked() && can_undo {
-                    app.run_or_alert("edit.undo", json!({}));
-                }
-                let undo_list = icon_button(ui, Icon::Chevron, t.text_dim, "Undo list", vec2(14.0, ch));
-                egui::Popup::menu(&undo_list).show(|ui| {
-                    undo_history(app, ui);
-                });
-                let redo = icon_button(ui, Icon::Redo, if can_redo { t.text_dim } else { t.text_disabled }, "Redo", vec2(26.0, ch));
-                redo.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, can_redo, "Redo"));
-                if redo.clicked() && can_redo {
-                    app.run_or_alert("edit.redo", json!({}));
-                }
-                let more = icon_button(ui, Icon::More, t.text_dim, "More commands", vec2(26.0, ch));
-                egui::Popup::menu(&more).show(|ui| {
-                    more_commands(app, ui);
-                });
             }
             let left_end = ui.min_rect().right();
-            let show_actions = unified && rect.width() >= 1000.0;
+            let half = (rect.center().x - left_end - 68.).min(rect.width() * 0.5 - 3. * CONTROL_W - 50.);
+            let show_actions = unified && rect.width() >= 1000.0 && half >= 80.;
             let right = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if app.window_controls {
                     ui.add_space(3.0 * CONTROL_W);
                 }
                 ui.add_space(8.0);
-                if unified {
-                    let more = icon_button(ui, Icon::More, t.text_dim, "More commands", vec2(28.0, ch));
-                    egui::Popup::menu(&more).show(|ui| window_menu(app, ui));
-                    if show_actions {
-                        let share = small_button(ui, Icon::Share, "Share", "Share: export or save a copy", true);
-                        egui::Popup::menu(&share).show(|ui| share_choices(app, ui));
-                        let comments = icon_button(ui, Icon::Comment, t.text_dim, "Comments", vec2(28.0, ch));
-                        control_keytip(app, ui, &comments, "comments");
-                        if comments.clicked() {
-                            app.open_dialog("comments", json!({}));
-                        }
-                    }
-                } else {
+                if !show_actions {
                     let __k = icon_button(ui, Icon::Search, t.text_dim, "Search commands", vec2(28.0, ch));
                     control_keytip(app, ui, &__k, "commandSearch");
                     if __k.clicked() {
                         app.open_dialog("commandSearch", json!({}));
                     }
-                    let share = small_button(ui, Icon::Share, "Share", "Share: export or save a copy", true);
-                    egui::Popup::menu(&share).show(|ui| {
-                        share_choices(app, ui);
-                    });
-                    let __k = icon_button(ui, Icon::Comment, t.text_dim, "Comments", vec2(28.0, ch));
-                    control_keytip(app, ui, &__k, "comments");
-                    if __k.clicked() {
-                        app.open_dialog("comments", json!({}));
-                    }
-                    // Quick light/dark switch (#194); right-click offers System as well. The same
-                    // choice lives in File › Display theme and the View tab.
+                }
+                if unified {
+                    let theme = icon_button(ui, Icon::Appearance, t.text_dim, "Display theme", vec2(28., ch));
+                    theme.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, app.ui.language.tr("Display theme")));
+                    egui::Popup::menu(&theme).show(|ui| theme_choices(app, ui));
+                } else {
                     let lang = app.ui.language;
                     let theme = icon_button(ui, Icon::Appearance, t.text_dim, "Dark Mode", vec2(28.0, 26.0));
                     let dark = ui.ctx().theme() == egui::Theme::Dark;
@@ -149,7 +103,7 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
             let mut title_end = right.inner;
             if show_actions {
                 // Wide where the window has room, but the title beside it keeps its share.
-                let half = (rect.center().x - left_end - 160.0).min(right.inner - TITLE_GAP - rect.center().x);
+
                 let search_rect = egui::Rect::from_center_size(rect.center(), vec2((2.0 * half).clamp(160.0, 320.0), ch));
                 if search_rect.left() - left_end >= 56.0 && search_rect.right() + TITLE_GAP <= right.inner {
                     title_end = search_rect.left();
@@ -189,6 +143,21 @@ const QUICK_COMMANDS: &[(&str, &str, Icon)] = &[
     ("data.sortAscending", "Sort A to Z", Icon::SortAsc),
     ("formulas.calculateNow", "Calculate Now", Icon::Calc),
     ("file.print", "Print…", Icon::Print),
+    ("home.bold", "Bold", Icon::Bold),
+    ("home.italic", "Italic", Icon::Italic),
+    ("home.underline", "Underline", Icon::Underline),
+    ("home.wrapText", "Wrap Text", Icon::Wrap),
+    ("home.percent", "Percent Style", Icon::Percent),
+    ("home.comma", "Comma Style", Icon::Comma),
+    ("home.increaseDecimal", "Increase Decimal", Icon::DecInc),
+    ("home.decreaseDecimal", "Decrease Decimal", Icon::DecDec),
+    ("home.increaseFontSize", "Increase Font Size", Icon::Plus),
+    ("home.decreaseFontSize", "Decrease Font Size", Icon::Minus),
+    ("formulas.autoSum", "AutoSum", Icon::Sum),
+    ("data.sortDescending", "Sort Z to A", Icon::SortDesc),
+    ("view.normal", "Normal", Icon::Normal),
+    ("view.pageLayout", "Page Layout", Icon::PageLayout),
+    ("view.pageBreakPreview", "Page Break Preview", Icon::PageBreak),
 ];
 
 pub(crate) fn default_quick_access() -> Vec<String> {
@@ -203,7 +172,7 @@ pub(crate) fn normalize_quick_access(order: &mut Vec<String>) {
 fn run_quick_command(app: &mut SheetApp, id: &str) {
     match id {
         "start" => app.open_dialog("start", json!({})),
-        "file.print" => app.print_now(json!({})),
+        "file.print" => app.open_backstage(crate::backstage::Page::Print),
         "file.save" if !app.commit_edit(0, 0, false, false) => {}
         _ => app.run_or_alert(id, json!({})),
     }
@@ -235,8 +204,8 @@ fn undo_history(app: &mut SheetApp, ui: &mut Ui) {
 
 fn quick_access(app: &mut SheetApp, ui: &mut Ui, t: &Tokens, right_edge: f32) {
     let step = 26.0 + ui.spacing().item_spacing.x;
-    // Leave room for the customization button, the window menu, and an empty drag area.
-    let right_reserved = 3.0 * CONTROL_W + 28.0 + 8.0 + 4.0 * ui.spacing().item_spacing.x + 44.0;
+    // Keep space for the title, compact search, theme and native controls.
+    let right_reserved = if app.ui.quick_access_below { 8.0 } else { 3.0 * CONTROL_W + 180.0 };
     let available = right_edge - ui.next_widget_position().x - right_reserved;
     let visible = ((available / step).floor() as usize).saturating_sub(1);
     let order = app.ui.quick_access.clone();
@@ -244,7 +213,10 @@ fn quick_access(app: &mut SheetApp, ui: &mut Ui, t: &Tokens, right_edge: f32) {
         let Some(&(_, label, icon)) = QUICK_COMMANDS.iter().find(|(known, _, _)| known == id) else { continue };
         let enabled = command_enabled(app, id);
         let resp = icon_button(ui, icon, if enabled { t.text_dim } else { t.text_disabled }, label, vec2(26.0, TITLE_CONTROL_H));
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, app.ui.language.tr(label)));
+        // Preserve the shortcut in Save's accessible name, distinguishing it from dialog actions.
+        if id != "file.save" {
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, app.ui.language.tr(label)));
+        }
         if id == "start" {
             control_keytip(app, ui, &resp, "start");
         }
@@ -275,61 +247,125 @@ fn quick_access(app: &mut SheetApp, ui: &mut Ui, t: &Tokens, right_edge: f32) {
                     ui.separator();
                 }
 
-                ui.label(lang.tr(label));
-                for (index, id) in order.iter().enumerate() {
-                    let Some(&(_, label, _)) = QUICK_COMMANDS.iter().find(|(known, _, _)| known == id) else { continue };
-                    ui.push_id(id, |ui| {
-                        ui.horizontal(|ui| {
-                            let up = ui.add_enabled(index > 0, egui::Button::new("↑")).on_hover_text(lang.tr("Move Up"));
-                            up.widget_info(|| {
-                                egui::WidgetInfo::labeled(egui::Role::Button, index > 0, format!("{}: {}", lang.tr("Move Up"), lang.tr(label)))
-                            });
-                            let down = ui.add_enabled(index + 1 < order.len(), egui::Button::new("↓")).on_hover_text(lang.tr("Move Down"));
-                            down.widget_info(|| {
-                                egui::WidgetInfo::labeled(
-                                    egui::Role::Button,
-                                    index + 1 < order.len(),
-                                    format!("{}: {}", lang.tr("Move Down"), lang.tr(label)),
-                                )
-                            });
-                            let mut selected = true;
-                            if up.clicked() {
-                                app.ui.quick_access.swap(index, index - 1);
-                            } else if down.clicked() {
-                                app.ui.quick_access.swap(index, index + 1);
-                            }
-                            if ui.checkbox(&mut selected, lang.tr(label)).changed() {
-                                app.ui.quick_access.remove(index);
-                            }
-                        });
-                    });
+                ui.strong(lang.tr(label));
+                for &(id, label, _) in &QUICK_COMMANDS[..11] {
+                    quick_checkbox(app, ui, id, label);
                 }
-                if order.len() < QUICK_COMMANDS.len() {
-                    ui.separator();
-                    for &(id, label, _) in QUICK_COMMANDS.iter().filter(|(id, _, _)| !order.iter().any(|chosen| chosen == id)) {
-                        let mut selected = false;
-                        if ui.checkbox(&mut selected, lang.tr(label)).changed() {
-                            app.ui.quick_access.push(id.into());
-                        }
-                    }
+                ui.separator();
+                if ui.button(lang.tr("More commands")).clicked() {
+                    app.ui.quick_access_editor = true;
+                    app.ui.quick_access_filter.clear();
+                    ui.close();
                 }
+                let place = if app.ui.quick_access_below { "Show Above the Ribbon" } else { "Show Below the Ribbon" };
+                if ui.button(lang.tr(place)).clicked() {
+                    app.ui.quick_access_below = !app.ui.quick_access_below;
+                    ui.close();
+                }
+                ui.menu_button(lang.tr("Run command"), |ui| more_commands(app, ui));
             });
         },
     );
 }
 
-fn window_menu(app: &mut SheetApp, ui: &mut Ui) {
-    let lang = app.ui.language;
-    if ui.button(lang.tr("Search commands")).clicked() {
-        app.open_dialog("commandSearch", json!({}));
+fn quick_checkbox(app: &mut SheetApp, ui: &mut Ui, id: &str, label: &str) {
+    let mut chosen = app.ui.quick_access.iter().any(|entry| entry == id);
+    if ui.checkbox(&mut chosen, app.ui.language.tr(label)).changed() {
+        if chosen {
+            app.ui.quick_access.push(id.into());
+        } else {
+            app.ui.quick_access.retain(|entry| entry != id);
+        }
     }
-    if ui.button(lang.tr("Comments")).clicked() {
+}
+
+pub(super) fn below_and_editor(app: &mut SheetApp, ui: &mut Ui) {
+    if !app.chrome.title_bar {
+        return;
+    }
+    let t = Tokens::get(ui.ctx());
+    if app.ui.quick_access_below {
+        egui::Panel::top("quick_access_below")
+            .exact_size(30.)
+            .show_separator_line(false)
+            .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin::symmetric(10, 0)))
+            .show(ui, |ui| {
+                ui.horizontal_centered(|ui| {
+                    let edge = ui.max_rect().right();
+                    quick_access(app, ui, &t, edge);
+                });
+            });
+    }
+    if !app.ui.quick_access_editor {
+        return;
+    }
+    let lang = app.ui.language;
+    let mut open = true;
+    egui::Window::new(lang.tr("Quick access settings"))
+        .id(egui::Id::unique("qat_editor"))
+        .open(&mut open)
+        .collapsible(false)
+        .default_width(480.)
+        .show(ui.ctx(), |ui| {
+            ui.add(egui::TextEdit::singleline(&mut app.ui.quick_access_filter).hint_text(lang.tr("Search commands")));
+            let filter = app.ui.quick_access_filter.trim().to_lowercase();
+            ui.columns(2, |columns| {
+                columns[0].strong(lang.tr("More commands"));
+                egui::ScrollArea::vertical().id_salt("available").max_height(270.).show(&mut columns[0], |ui| {
+                    for &(id, label, _) in QUICK_COMMANDS {
+                        if lang.tr(label).to_lowercase().contains(&filter) || label.to_lowercase().contains(&filter) {
+                            quick_checkbox(app, ui, id, label);
+                        }
+                    }
+                });
+                columns[1].strong(lang.tr("Quick Access Toolbar"));
+                egui::ScrollArea::vertical().id_salt("chosen").max_height(270.).show(&mut columns[1], |ui| {
+                    let order = app.ui.quick_access.clone();
+                    for (index, id) in order.iter().enumerate() {
+                        let Some(&(_, label, _)) = QUICK_COMMANDS.iter().find(|(k, _, _)| k == id) else { continue };
+                        ui.horizontal(|ui| {
+                            for (target, key, arrow) in
+                                [(index.checked_sub(1), "Move Up", "↑"), ((index + 1 < order.len()).then_some(index + 1), "Move Down", "↓")]
+                            {
+                                let button = ui.add_enabled(target.is_some(), egui::Button::new(arrow));
+                                button.widget_info(|| {
+                                    egui::WidgetInfo::labeled(egui::Role::Button, target.is_some(), format!("{}: {}", lang.tr(key), lang.tr(label)))
+                                });
+                                if let Some(to) = target
+                                    && button.clicked()
+                                {
+                                    app.ui.quick_access.swap(index, to);
+                                }
+                            }
+                            if ui.button("×").on_hover_text(lang.tr("Remove")).clicked() {
+                                app.ui.quick_access.remove(index);
+                            }
+                            ui.label(lang.tr(label));
+                        });
+                    }
+                });
+            });
+            ui.separator();
+            ui.horizontal(|ui| {
+                if ui.button(lang.tr("Reset")).clicked() {
+                    app.ui.quick_access = default_quick_access();
+                }
+                if ui.button(lang.tr("Close")).clicked() {
+                    app.ui.quick_access_editor = false;
+                }
+            });
+        });
+    app.ui.quick_access_editor &= open;
+}
+
+pub(super) fn tab_actions(app: &mut SheetApp, ui: &mut Ui) {
+    let share = small_button(ui, Icon::Share, "Share", "Share: export or save a copy", true);
+    egui::Popup::menu(&share).show(|ui| share_choices(app, ui));
+    let comments = small_button(ui, Icon::Comment, "Comments", "Comments", false);
+    control_keytip(app, ui, &comments, "comments");
+    if comments.clicked() {
         app.open_dialog("comments", json!({}));
     }
-    ui.menu_button(lang.tr("Share"), |ui| share_choices(app, ui));
-    ui.menu_button(lang.tr("Display theme"), |ui| theme_choices(app, ui));
-    ui.separator();
-    more_commands(app, ui);
 }
 
 fn share_choices(app: &mut SheetApp, ui: &mut Ui) {
@@ -346,7 +382,7 @@ fn share_choices(app: &mut SheetApp, ui: &mut Ui) {
 }
 
 fn more_commands(app: &mut SheetApp, ui: &mut Ui) {
-    for &(id, label, _) in &QUICK_COMMANDS[5..] {
+    for &(id, label, _) in &QUICK_COMMANDS[5..11] {
         if ui.button(app.ui.language.tr(label)).clicked() {
             run_quick_command(app, id);
         }
@@ -393,7 +429,30 @@ fn paint_title(ui: &Ui, anchor: egui::Pos2, title: &str, dirty: bool, max_w: f32
 /// Width of one window-control button on the title bar.
 pub const CONTROL_W: f32 = 46.0;
 const CONTROL_TITLE_H: f32 = 38.0;
-const RESIZE_BAND: f32 = 5.0;
+const RESIZE_BAND: f32 = 8.0;
+const CORNER: f32 = 16.0;
+
+fn edge_direction(screen: egui::Rect, pos: egui::Pos2) -> Option<egui::ResizeDirection> {
+    use egui::ResizeDirection::*;
+    if !screen.contains(pos) {
+        return None;
+    }
+    let (x, y) = (pos.x - screen.left(), pos.y - screen.top());
+    let (right, bottom) = (screen.width() - x, screen.height() - y);
+    if x.min(right).min(y).min(bottom) > RESIZE_BAND {
+        return None;
+    }
+    Some(match (x < CORNER, right < CORNER, y < CORNER, bottom < CORNER) {
+        (true, _, true, _) => NorthWest,
+        (_, true, true, _) => NorthEast,
+        (true, _, _, true) => SouthWest,
+        (_, true, _, true) => SouthEast,
+        (true, _, _, _) => West,
+        (_, true, _, _) => East,
+        (_, _, true, _) => North,
+        _ => South,
+    })
+}
 
 /// Draw application controls and edge resizing for frameless windows.
 pub fn window_frame(app: &mut SheetApp, ctx: &egui::Context) {
@@ -453,7 +512,9 @@ pub fn window_frame(app: &mut SheetApp, ctx: &egui::Context) {
                         ui.painter().line_segment([m + egui::vec2(5.0, -5.0), m - egui::vec2(5.0, -5.0)], stroke);
                     }
                 }
-                if resp.on_hover_text(label).clicked() {
+                if resp.on_hover_text(label).clicked()
+                    && (maximized || !ctx.input(|i| i.pointer.interact_pos().and_then(|p| edge_direction(screen, p)).is_some()))
+                {
                     match kind {
                         "minimize" => app.run_or_alert("ui.window.minimize", json!({})),
                         "maximize" => app.run_or_alert("ui.window.maximize", json!({"on": !maximized})),
@@ -467,46 +528,46 @@ pub fn window_frame(app: &mut SheetApp, ctx: &egui::Context) {
     if maximized {
         return;
     }
-    let Some(pos) = ctx.input(|i| i.pointer.hover_pos()) else {
-        return;
-    };
-    let l = pos.x <= screen.min.x + RESIZE_BAND;
-    let r = pos.x >= screen.max.x - RESIZE_BAND;
-    let top = pos.y <= screen.min.y + RESIZE_BAND;
-    let b = pos.y >= screen.max.y - RESIZE_BAND;
-    let dir = match (l, r, top, b) {
-        (true, false, true, false) => Some(egui::viewport::ResizeDirection::NorthWest),
-        (false, true, true, false) => Some(egui::viewport::ResizeDirection::NorthEast),
-        (true, false, false, true) => Some(egui::viewport::ResizeDirection::SouthWest),
-        (false, true, false, true) => Some(egui::viewport::ResizeDirection::SouthEast),
-        (true, false, _, _) => Some(egui::viewport::ResizeDirection::West),
-        (false, true, _, _) => Some(egui::viewport::ResizeDirection::East),
-        (_, _, true, false) => Some(egui::viewport::ResizeDirection::North),
-        (_, _, false, true) => Some(egui::viewport::ResizeDirection::South),
-        _ => None,
-    };
-    if let Some(dir) = dir
-        && ctx.input(|i| i.pointer.primary_pressed())
-        && !controls.contains(pos)
-    {
-        let direction = match dir {
-            egui::ResizeDirection::North => "north",
-            egui::ResizeDirection::South => "south",
-            egui::ResizeDirection::East => "east",
-            egui::ResizeDirection::West => "west",
-            egui::ResizeDirection::NorthEast => "northeast",
-            egui::ResizeDirection::NorthWest => "northwest",
-            egui::ResizeDirection::SouthEast => "southeast",
-            egui::ResizeDirection::SouthWest => "southwest",
-        };
-        app.run_or_alert("ui.window.beginResize", json!({"direction": direction}));
+    let (pos, pressed) =
+        ctx.input(|i| (if i.pointer.primary_down() { i.pointer.press_origin() } else { i.pointer.hover_pos() }, i.pointer.primary_pressed()));
+    if let Some(dir) = pos.and_then(|p| edge_direction(screen, p)) {
+        use egui::{CursorIcon, ResizeDirection::*};
+        ctx.set_cursor_icon(match dir {
+            North | South => CursorIcon::ResizeVertical,
+            West | East => CursorIcon::ResizeHorizontal,
+            NorthWest | SouthEast => CursorIcon::ResizeNwSe,
+            NorthEast | SouthWest => CursorIcon::ResizeNeSw,
+        });
+        if pressed {
+            ctx.send_viewport_cmd(egui::ViewportCommand::BeginResize(dir));
+        }
     }
-    app.flush_viewport_commands(ctx);
 }
 
 #[cfg(test)]
 mod title_bar_tests {
     use super::*;
+
+    #[test]
+    fn frame_edges_cover_all_directions_without_claiming_the_interior() {
+        use egui::ResizeDirection::*;
+        let rect = egui::Rect::from_min_size(pos2(0., 0.), vec2(900., 600.));
+        for (x, y, dir) in [
+            (7., 300., West),
+            (893., 300., East),
+            (450., 7., North),
+            (450., 593., South),
+            (12., 4., NorthWest),
+            (894., 11., NorthEast),
+            (5., 590., SouthWest),
+            (889., 595., SouthEast),
+        ] {
+            assert_eq!(edge_direction(rect, pos2(x, y)), Some(dir));
+        }
+        for p in [pos2(877., 19.), pos2(450., 300.), pos2(-1., 10.)] {
+            assert_eq!(edge_direction(rect, p), None);
+        }
+    }
 
     #[test]
     fn mac_title_bar_centres_and_clears_the_traffic_lights() {
