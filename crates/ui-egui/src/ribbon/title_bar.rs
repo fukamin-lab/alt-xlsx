@@ -53,6 +53,18 @@ pub fn title_bar(app: &mut SheetApp, ui: &mut Ui) {
         }
         ui.horizontal_centered(|ui| {
             ui.add_space(TITLE_LEFT_PAD);
+            let id = egui::Id::unique("alt-xlsx.title_app_icon");
+            let icon = ui.ctx().data_mut(|data| data.get_temp::<egui::TextureHandle>(id)).or_else(|| {
+                let png = include_bytes!("../../../../assets/app-icon/hicolor/128x128/apps/io.github.fukaminlab.altxlsx.png");
+                let rgba = image::load_from_memory(png).ok()?.into_rgba8();
+                let pixels = egui::ColorImage::from_rgba_unmultiplied([rgba.width() as usize, rgba.height() as usize], &rgba);
+                let texture = ui.ctx().load_texture("alt-xlsx", pixels, egui::TextureOptions::LINEAR);
+                ui.ctx().data_mut(|data| data.insert_temp(id, texture.clone()));
+                Some(texture)
+            });
+            if let Some(icon) = icon {
+                ui.add(egui::Image::new((icon.id(), vec2(20.0, 20.0))));
+            }
             // AutoSave toggle (saves after each change when the workbook has a file).
             ui.label(egui::RichText::new(app.ui.language.tr("AutoSave")).font(theme::ui_font(12.5)).color(t.text_dim));
             let on = app.ui.autosave;
